@@ -1,0 +1,110 @@
+# HeyClicks
+
+HeyClicks plays recordings of physical keyboards as you type. On Windows it uses Raw Input and event-driven WASAPI shared playback, with WinMM available as a compatibility fallback. On macOS it uses Core Graphics and AVAudioEngine. Recording packs, playback, and settings are local. The app has no service dependency, telemetry, or typing history.
+
+A recording represents a **switch installed in a specific keyboard build**. The mount, plate, case, caps, stabilizers, and modifications can change the sound of the same switch. Descriptions such as *thocky*, *clacky*, *smooth*, and *buttery* are optional sound tags. The switch model, feel, sensing mechanism, and mount each have their own metadata.
+
+## Recording coverage
+
+The bundled library includes ten recorded switch and keycap combinations. Cherry MX Black, Blue, and Brown each come with ABS and PBT keycaps. Cherry MX Red comes with ABS. The library also includes Everglide Crystal Purple, Everglide Oreo, and Topre Purple Hybrid with PBT keycaps. Each pack contains three regular presses, three releases, and dedicated presses for Space, Enter, and Backspace.
+
+Hải Nguyễn recorded these samples for [Mechvibes DX](https://github.com/hainguyents13/mechvibes). [Klonk](https://github.com/GiantRavens/klonk#real-recorded-keyboards) extracted the key events, and HeyClicks selected nine clips per recording and resampled them to 48 kHz. **Recording details** includes the source and full [MIT license notice](library/MECHVIBES-LICENSE.txt) for every pack.
+
+The library also includes an **IBM Model M2 typing demo** recorded by Anonimski and released under CC0. Its three excerpts play on any key press. The [original recording and license](https://commons.wikimedia.org/wiki/File:IBM_M2_sound.ogg) are listed in **Recording details**.
+
+The [recording backlog](library/targets.csv) starts with Outemu Red, Blue, and Brown in the original Tecware Phantom. It tracks Outemu dustproof and low-profile variants separately.
+
+The format also supports silent, long-pole, low-profile, magnetic, optical, and other switches, including vintage designs. Record the same switch on different mounts and builds to hear how those configurations differ. Hold the microphone, surface, and input gain constant for comparable captures.
+
+## Build and run
+
+Install Python 3.10 or later. Python generates the app icon and packages recordings during development. The installed apps use native playback.
+
+### Windows
+
+Use PowerShell on Windows 10 or 11 with .NET Framework 4.x.
+
+```powershell
+.\windows\build.ps1
+```
+
+Open `dist/windows/HeyClicks.exe`. The built-in recordings are embedded in the executable and work offline. Search or filter the switch library, select a recording, and use **Play demo**, **Play one key**, or the **Typing test**. Use **Volume**, **Tone**, **Key releases**, and **Stereo spread** to change playback. Turn on **Play across Windows** to use the selected recording in other Windows apps. Closing Switch Studio sends HeyClicks to the system tray. Use **Quit HeyClicks** from the tray to exit.
+
+### macOS
+
+Install the Xcode Command Line Tools. The universal app targets macOS 12 or later on Apple Silicon and Intel.
+
+```sh
+bash macos/build.sh
+open "dist/macos/HeyClicks.app"
+```
+
+Built-in recordings are included in the app bundle and ready to preview. For global playback, turn on **Play sounds while typing**. In **System Settings → Privacy & Security → Input Monitoring**, allow HeyClicks and reopen it if macOS asks. On macOS 12, use **System Preferences → Security & Privacy → Privacy**.
+
+The local macOS bundle uses an ad hoc signature. Developer ID signing and notarization are needed for normal Gatekeeper acceptance of public downloads.
+
+On Windows, use **Import recording…** in Switch Studio or its tray menu. On macOS, use **Import custom recording…** from the menu bar.
+
+## Make a recording pack
+
+1. Start with a physical assembled keyboard and document the exact switch variant and build. Use a quiet room and a fixed microphone position and input gain. Save the raw recording and a photo of the board and switch as evidence of the capture.
+2. For each of these key groups, capture three distinct presses and three distinct releases. Hold the key between the two events long enough to edit each into its own clip.
+
+   | Group | Physical key |
+   | --- | --- |
+   | `regular` | Alphanumeric key, such as G |
+   | `space` | Spacebar |
+   | `enter` | Main Enter |
+   | `backspace` | Backspace |
+   | `modifier` | Modifier, such as Left Shift |
+   | `navigation` | Navigation key, such as Left Arrow |
+
+3. Save the 36 edited clips as 48 kHz mono 16-bit PCM WAV, each up to half a second. Use filenames such as `space-release-2.wav` with the pattern `<group>-<press|release>-<1|2|3>.wav`. Trim around each event with a few milliseconds of leading room tone. Preserve the transient and natural decay, keep gain consistent across takes, and avoid pitch shifts, compression, and noise gating.
+4. Save a `recording.json` file alongside the WAVs. Use a unique lowercase ID for this build and recording session. Use `Unknown` for hardware details you cannot identify, and `None` when the board has no modifications.
+
+   ```json
+   {
+     "id": "unique-build-session-id",
+     "switchBrand": "Outemu",
+     "switchModel": "Red",
+     "switchFeel": "Linear",
+     "switchMechanism": "Mechanical contact",
+     "board": "Exact make, model, and revision",
+     "mount": "Mount construction",
+     "caseMaterial": "Case material",
+     "plate": "Plate material",
+     "keycaps": "Material and profile",
+     "stabilizers": "Model and treatment",
+     "mods": "Foam, tape, lube, or None",
+     "microphone": "Microphone model",
+     "setup": "Distance, position, desk surface, and reference keys",
+     "recordedBy": "Recorder's preferred credit",
+     "recordedOn": "2026-12-01",
+     "license": "CC0-1.0",
+     "soundTags": []
+   }
+   ```
+
+5. Run the pack builder and import the result to check the sound and credits.
+
+   ```sh
+   python tools/recording_pack.py path/to/capture dist/packs
+   ```
+
+For a contribution to the bundled library, include evidence of the capture and grant CC0 1.0 or CC BY 4.0. Add `source` and `edits` to credit CC BY 4.0 or MIT audio. MIT packs also carry the full copyright and permission text in `licenseNotice`. Use `"Unknown"` for `recordedOn` when the recording date is undocumented. Both desktop build scripts bundle `.heyclicks` files from `library/recordings/`.
+
+## Pack format
+
+The `.heyclicks` container starts with ASCII `HEYCLK01`, a 32-bit little-endian metadata byte count, and the UTF-8 JSON metadata. It then contains 36 clips ordered by event (press, release), key group (table order), and take (1, 2, 3). Each clip has a 32-bit little-endian frame count followed by signed 16-bit little-endian mono PCM at 48 kHz. Both apps choose among the three recorded takes. Playback applies the user's volume and can overlap clips during fast typing.
+
+A pack with `"mode": "typing-demo"` contains three excerpts in take order. The pack builder expects `typing-1.wav` through `typing-3.wav` for this mode. The apps play those clips only on key press, with the same pool for every key. For this mode, use genuine excerpts even when the source cannot identify specific keys and phases.
+
+A pack with `"mode": "switch-preview"` stores nine clips in this order. The regular releases cover all key groups, and the regular presses cover any key without a dedicated clip.
+
+1. `regular-press-1.wav` through `regular-press-3.wav`
+2. `regular-release-1.wav` through `regular-release-3.wav`
+3. `space-press-1.wav`, `enter-press-1.wav`, and `backspace-press-1.wav`
+
+## License
+
+HeyClicks source code is available under the [MIT License](LICENSE). A recording's license and credits are shown in **Recording details**.

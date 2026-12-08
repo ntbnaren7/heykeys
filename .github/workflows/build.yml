@@ -1,0 +1,46 @@
+name: Build desktop apps
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Windows executable
+        run: ./windows/build.ps1
+      - name: Package Windows executable
+        shell: pwsh
+        run: |
+          Compress-Archive -LiteralPath dist/windows/HeyClicks.exe, LICENSE, README.md -DestinationPath 'dist/HeyClicks-Windows.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HeyClicks-Windows
+          path: dist/HeyClicks-Windows.zip
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify universal macOS app
+        run: bash macos/build.sh
+      - name: Package macOS app
+        run: |
+          cp LICENSE dist/macos/
+          cp README.md dist/macos/
+          ditto -c -k --sequesterRsrc dist/macos dist/HeyClicks-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HeyClicks-macOS
+          path: dist/HeyClicks-macOS.zip
+          if-no-files-found: error
