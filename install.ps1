@@ -77,7 +77,8 @@
             foreach ($name in $files) { Move-Item -LiteralPath (Join-Path $folder "$name.new") -Destination (Join-Path $folder $name) -Force }
         } finally { foreach ($name in $files) { Remove-Item -LiteralPath (Join-Path $folder "$name.new") -Force -ErrorAction SilentlyContinue } }
         # "uninstall" deletes this file while it runs. (goto) makes cmd finish with the file before the rest of the line runs.
-        [IO.File]::WriteAllText((Join-Path $bin 'heykeys.cmd'), "@(goto) 2>nul & powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0..\heykeys.ps1`" %*`r`n")
+        # PowerShell's whole address is there because cmd looks in the current folder first, where anyone could have put one.
+        [IO.File]::WriteAllText((Join-Path $bin 'heykeys.cmd'), "@(goto) 2>nul & `"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"%~dp0..\heykeys.ps1`" %*`r`n")
         Set-OnPath $true
         $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
         $link.TargetPath = $exe

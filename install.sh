@@ -110,11 +110,13 @@ install_app() {
     ditto -x -k "$stage/HeyKeys-macOS.zip" "$stage/new" && codesign --verify --strict "$stage/new/HeyKeys.app" 2>/dev/null || fail 'The app could not be unpacked. Nothing was changed; please try again.'
     was_open=false
     if close_app; then was_open=true; fi
+    trap '' HUP INT TERM # Stopping between the next two moves would leave no app at all.
     if [ -e "$app" ]; then mv "$app" "$stage/old" || fail "Could not replace $app."; fi
     if ! mv "$stage/new/HeyKeys.app" "$app"; then
         if [ -e "$stage/old" ]; then mv "$stage/old" "$app"; fi
         fail "Could not write to $place."
     fi
+    trap - HUP INT TERM
     # This may be the script that is running. Moving the new one into place leaves the old one readable until it ends.
     chmod 755 "$stage/heykeys.sh" && mv -f "$stage/heykeys.sh" "$script" || fail "Could not write to $script."
     join_path
