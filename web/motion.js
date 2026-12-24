@@ -108,7 +108,7 @@ if (!still) {
 
 /* Entrances. Each part of a section flows in just after the one before it, from the side it is scrolled in from. */
 
-const PARTS = ".pitch h1,.pitch > div,.board,.playing,header,.panel,.settings,.find,.tray,.meters,#wordsBox,#result > *,.desktop,.counts,#map,.legend,article,.promise,.split h2,.split > div > p,.split li,.split .actions,figure";
+const PARTS = ".pitch h1,.pitch > div,.board,.playing,header,.panel,.settings,.find,.tray,.meters,#wordsBox,#result > *,.desktop,.counts,.map,.legend,.offer > *,.printer,.banner h2,.say,.way";
 
 if (!still) {
   const sections = [...document.querySelectorAll("main > section")];
@@ -178,8 +178,9 @@ function push(key, loud) {
 
 addEventListener("pointerdown", (event) => {
   const key = event.target.closest?.(".keycap");
-  // "Press me" in the details window makes its own sound.
-  if (key && event.button === 0) push(key, key.id !== "sheetKey");
+  // The spelled-out keys and "Press me" make their own sound.
+  if (key && event.button === 0 && !key.dataset.key) push(key, key.id !== "sheetKey");
+  else if (event.button === 0 && event.target.closest?.("#menu a")) push(event.target.closest("a"), true);
 });
 for (const name of ["pointerup", "pointercancel", "blur"]) addEventListener(name, lift);
 // With the keyboard, the key that was typed already makes the sound.

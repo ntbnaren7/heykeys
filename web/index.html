@@ -184,49 +184,70 @@
     <div id="counts" class="counts" hidden><p><b id="people">0</b> <span id="peopleLabel"></span></p><p><b id="keys">0</b> keys pressed on this page</p></div>
     <p id="offline" hidden>The live count isn’t available right now.</p>
     </div>
-    <canvas id="map" role="img" aria-label="Map of where people are typing"></canvas>
+    <div class="map"><canvas id="map" role="img" aria-label="Map of where people are typing"></canvas></div>
     <div class="legend"><ol id="places"></ol><p>We count each browser once, along with its time zone. Never which keys you press.</p></div>
   </div>
 </section>
 
 <section id="download">
   <div class="wrap">
-    <header>
-      <h2>Free. All of it.</h2>
-      <p>A nice-sounding keyboard shouldn’t need a checkout page. Every switch and every feature is included, with no trial, no account, and no licence key.</p>
-    </header>
-    <div class="platforms">
-      <article>
-        <h3>Windows</h3>
-        <p id="windowsSize">Windows 10 and 11</p>
-        <a id="getWindows" class="keycap" download hidden><span>Download for Windows</span></a>
-        <a id="buildWindows" class="keycap plain" href="https://github.com/ntbnaren7/free-clicks#windows"><span>Build it from source</span></a>
-        <p class="small">One file, nothing to install. It isn’t code-signed yet, so Windows may ask you to confirm the first time you open it.</p>
-      </article>
-      <article>
-        <h3>Mac</h3>
-        <p>macOS 12 or later, Apple silicon and Intel</p>
-        <a class="keycap plain" href="https://github.com/ntbnaren7/free-clicks#macos"><span>Build it from source</span></a>
-        <p class="small">A ready-made download is on the way. For now, one command builds it on your Mac.</p>
-      </article>
+    <div class="offer">
+      <h2>Free.<br>All of it.</h2>
+      <p class="lead">A nice-sounding keyboard shouldn’t need a checkout page. No trial, no account, no licence key.</p>
+      <div class="platforms">
+        <a id="getWindows" download hidden class="keycap big"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><b>Windows</b><small id="windowsSize">Download</small></span></a>
+        <a id="buildWindows" href="https://github.com/ntbnaren7/free-clicks#windows" class="keycap big"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><b>Windows</b><small>Build it from source</small></span></a>
+        <a href="https://github.com/ntbnaren7/free-clicks#macos" class="keycap big plain"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9zm0 0v6m0-6h6m-6 6H6.5A2.5 2.5 0 1 0 9 17.5zm0 0h6m0-6h2.5A2.5 2.5 0 1 0 15 6.5zm0 0v6m0 0v2.5a2.5 2.5 0 1 0 2.5-2.5z"/></svg><b>Mac</b><small>Build it from source</small></span></a>
+      </div>
+      <div class="notes">
+        <p>One file, nothing to install. It isn’t code-signed yet, so Windows may ask you to confirm the first time.</p>
+        <p>For macOS 12 or later. A ready-made download is on the way. For now, one command builds it.</p>
+      </div>
     </div>
-    <p class="promise">HeyClicks works offline and never stores or sends what you type.</p>
+    <div class="printer">
+      <div class="paper">
+        <p class="shop"><b>HeyClicks</b><span>Your receipt</span></p>
+        <dl>
+          <div><dt><span data-count>All</span> switches</dt><dd>0.00</dd></div>
+          <div><dt>Press and release sounds</dt><dd>0.00</dd></div>
+          <div><dt>Adding your own recordings</dt><dd>0.00</dd></div>
+          <div><dt>Ads and tracking</dt><dd>None</dd></div>
+          <div class="total"><dt>Total</dt><dd>0.00</dd></div>
+        </dl>
+        <div id="printed" class="bars" aria-hidden="true"></div>
+        <p class="thanks"><b id="printedName"></b>, as a barcode. HeyClicks works offline and never stores or sends what you type.</p>
+      </div>
+    </div>
   </div>
 </section>
 
 <section id="open-source" class="dark">
-  <div class="wrap split">
-    <div>
-      <h2>Open source, so make it yours</h2>
-      <p>The apps, this website, and the code that generates the sounds are all public under the MIT license. Fork it, build something new on it, or help make it better for everyone.</p>
-      <ul>
-        <li><b>Design a switch.</b> Each one is a few numbers in a text file. Change them and listen.</li>
-        <li><b>Record your keyboard.</b> The guide explains how to turn it into a sound pack.</li>
-        <li><b>Improve the apps.</b> C# on Windows, Swift on Mac, plain JavaScript here.</li>
-      </ul>
-      <div class="actions"><a class="keycap" href="https://github.com/ntbnaren7/free-clicks"><span>View on GitHub</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/free-clicks/issues"><span>Report or suggest something</span></a></div>
+  <div class="wrap">
+    <div class="banner">
+      <h2 aria-label="Open source, so make it yours"><span id="spelled" aria-hidden="true"></span></h2>
+      <div class="say">
+        <p>The apps, this website, and the code that generates the sounds are all public under the MIT license. Fork it, build something new on it, or help make it better for everyone.</p>
+        <div class="actions"><a class="keycap" href="https://github.com/ntbnaren7/free-clicks"><span>View on GitHub</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/free-clicks/issues"><span>Suggest something</span></a></div>
+      </div>
     </div>
-    <figure><figcaption>tools/switches.json</figcaption><pre id="source"></pre></figure>
+    <div class="ways">
+      <a class="way design" href="https://github.com/ntbnaren7/free-clicks/blob/main/tools/switches.json">
+        <h3>Design a switch</h3>
+        <p>A few numbers in a text file. These ones make <b id="sourceName"></b>.</p>
+        <pre id="source"></pre>
+        <div class="rings"><svg id="tones" viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true"></svg><ul id="pitches"></ul></div>
+      </a>
+      <a class="way" href="https://github.com/ntbnaren7/free-clicks#make-a-recording-pack">
+        <h3>Record your keyboard</h3>
+        <p>The guide shows how to turn it into a sound pack.</p>
+        <div id="recorded" class="bars" aria-hidden="true"></div>
+      </a>
+      <a class="way" href="https://github.com/ntbnaren7/free-clicks#build-and-run">
+        <h3>Improve the apps</h3>
+        <p>Three small codebases with no dependencies.</p>
+        <div class="stack"><span class="keycap plain"><span>C#<small>Windows</small></span></span><span class="keycap plain"><span>Swift<small>Mac</small></span></span><span class="keycap"><span>JS<small>Web</small></span></span></div>
+      </a>
+    </div>
   </div>
 </section>
 </main>

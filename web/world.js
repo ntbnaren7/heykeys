@@ -2,6 +2,7 @@
 import { $, bus, element, whenVisible } from "./core.js";
 
 const canvas = $("map");
+const EDGE = 44; // Matches .map in style.css.
 const number = new Intl.NumberFormat();
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 let map = null;
@@ -74,7 +75,8 @@ async function load() {
 }
 
 function draw() {
-  const box = canvas.getBoundingClientRect();
+  // The canvas reaches past the map on every side, so dots and pulses near the edge are drawn whole.
+  const box = { width: canvas.clientWidth, height: canvas.clientHeight };
   if (!map || !box.width) return;
   const scale = Math.min(devicePixelRatio, 2);
   if (canvas.width !== Math.round(box.width * scale)) {
@@ -84,18 +86,19 @@ function draw() {
   const paint = canvas.getContext("2d");
   paint.setTransform(scale, 0, 0, scale, 0, 0);
   paint.clearRect(0, 0, box.width, box.height);
-  const unit = box.width / 360;
-  const at = (lat, lon) => [(lon + 180) * unit, (map.top - lat + 2) * unit];
+  const inside = box.width - 2 * EDGE;
+  const unit = inside / 363;
+  const at = (lat, lon) => [EDGE + ((lon - map.left + 360) % 360 + 1) * unit, EDGE + (map.top - lat + 1) * unit];
   const dot = (x, y, radius) => { paint.beginPath(); paint.arc(x, y, radius, 0, 7); paint.fill(); };
   paint.fillStyle = paint.strokeStyle = getComputedStyle(canvas).color;
   paint.globalAlpha = 0.24;
   map.land.forEach((row, r) => [...row].forEach((cell, c) => {
-    if (cell === "#") dot(...at(map.top - r * map.step, -180 + c * map.step + (r % 2 ? map.step / 2 : 0)), Math.max(0.8, unit * 0.85));
+    if (cell === "#") dot(...at(map.top - r * map.step, map.left + c * map.step + (r % 2 ? map.step / 2 : 0)), Math.max(0.8, unit * 0.85));
   }));
   paint.globalAlpha = 1;
   for (const [name, entry] of Object.entries(world?.zones ?? {})) {
     const place = map.zones[name];
-    if (place) dot(...at(place[0], place[1]), Math.min(14, 3 + Math.log10(1 + entry.keys) * 1.6) * Math.max(0.6, box.width / 1100));
+    if (place) dot(...at(place[0], place[1]), Math.min(14, 3 + Math.log10(1 + entry.keys) * 1.6) * Math.max(0.6, inside / 1100));
   }
   const age = (performance.now() - pulse) / 900;
   const here = map.zones[zone];

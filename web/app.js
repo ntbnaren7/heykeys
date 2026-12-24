@@ -6,6 +6,7 @@ import "./details.js";
 import "./typing.js";
 import "./watch.js";
 import "./world.js";
+import "./open.js";
 import { mark } from "./motion.js";
 
 /* Navigation */
@@ -50,18 +51,8 @@ bus.addEventListener("library", () => {
   $("buildWindows").hidden = !!windows;
   if (windows) {
     $("getWindows").href = windows.url;
-    $("windowsSize").textContent = `${(windows.bytes / 1e6).toFixed(0)} MB, Windows 10 and 11`;
+    $("windowsSize").textContent = `Download, ${(windows.bytes / 1e6).toFixed(0)} MB`;
   }
-});
-
-/* The open source section shows the real definition of the selected switch */
-
-const HIDDEN = new Set(["blurb", "tags", "mechanism", "mount", "case", "plate", "caps", "mods"]);
-bus.addEventListener("switch", ({ detail: pack }) => {
-  const model = pack.model ?? state.packs.find((entry) => entry.model)?.model;
-  if (!model) return;
-  $("source").textContent = `{\n${Object.entries(model).filter(([name]) => !HIDDEN.has(name))
-    .map(([name, value]) => `  "${name}": ${JSON.stringify(value).replaceAll(",", ", ")}`).join(",\n")}\n}`;
 });
 
 await refresh();
