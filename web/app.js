@@ -15,6 +15,16 @@ const spy = new IntersectionObserver((entries) => {
 }, { rootMargin: "-45% 0px -50% 0px" });
 for (const section of document.querySelectorAll("main > section")) spy.observe(section);
 
+// The navbar wears the switch's colour, and changes to a light tint of it over sections that already wear it.
+const nav = document.querySelector("nav");
+function dressNav() {
+  const under = [...document.querySelectorAll("main > section")].findLast((section) => section.getBoundingClientRect().top <= nav.offsetHeight / 2);
+  nav.classList.toggle("contrast", !under || under.matches(".hero, #world"));
+}
+addEventListener("scroll", dressNav, { passive: true });
+addEventListener("resize", dressNav);
+dressNav();
+
 function toggleMenu(open) {
   $("menu").classList.toggle("open", open);
   $("menuButton").setAttribute("aria-expanded", open);

@@ -1,5 +1,6 @@
 // The timed typing test. A real text field collects the typing, so phones and input methods work too.
 import { $, best, element, save, whenVisible } from "./core.js";
+import { board } from "./keyboard.js";
 
 const WORDS = ("the of and to in is you that it he was for on are as with his they at be this have from or one had by word but not what all " +
   "were we when your can said there use an each which she do how their if will up other about out many then them these so some her would " +
@@ -129,9 +130,22 @@ field.oninput = () => {
 field.onfocus = field.onblur = () => $("test").classList.toggle("focus", document.activeElement === field);
 $("wordsBox").onclick = () => field.focus({ preventScroll: true });
 for (const button of $("lengths").children) button.onclick = () => { length = Number(button.dataset.length); start(); };
+const again = () => { start(); setTimeout(() => field.focus({ preventScroll: true })); };
 for (const button of document.querySelectorAll("[data-restart]")) {
-  button.onclick = () => { start(); setTimeout(() => field.focus({ preventScroll: true })); };
+  button.onclick = again;
 }
+// Clicking or touching the keyboard types into the test too.
+board($("typingKeyboard"), (id) => {
+  if (id === 27) return again();
+  if (id === 8) field.value = field.value.slice(0, -1);
+  else if (id === 32) field.value += " ";
+  else if (id >= 65 && id <= 90) field.value += String.fromCharCode(id).toLowerCase();
+  else return;
+  field.oninput();
+});
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && visible && !document.querySelector("dialog[open]")) again();
+});
 // Start typing anywhere while the test is on screen.
 whenVisible($("typing"), (now) => { visible = now; }, 0.5);
 addEventListener("keydown", (event) => {

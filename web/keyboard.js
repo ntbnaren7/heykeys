@@ -1,42 +1,52 @@
-// The on-screen keyboard in the hero.
+// The on-screen keyboards in the hero and the typing test: a 65% board, 16 key widths across.
 import { $, RIGHT, bus, element, press, player } from "./core.js";
 
-// [key code, label, width, kind]. "extra" keys are hidden on phones.
-const letters = (text) => text.split("").map((c) => [c.charCodeAt(0), c]);
+// [key code, label, width, kind]. A two-part label is printed as shifted and plain legends.
+// "extra" keys are hidden on phones.
+const alphas = (text) => [...text].map((c) => [c.charCodeAt(0), c]);
+const numbers = [..."1234567890"].map((c, at) => [c.charCodeAt(0), `${"!@#$%^&*()"[at]} ${c}`]);
 const KEYS = [
-  [[192, "`", 1, "extra"], ...letters("1234567890"), [189, "-", 1, "extra"], [187, "=", 1, "extra"], [8, "⌫", 2, "mod"]],
-  [[9, "tab", 1.5, "mod extra"], ...letters("QWERTYUIOP"), [219, "[", 1, "extra"], [221, "]", 1, "extra"], [220, "\\", 1.5, "mod extra"]],
-  [[20, "caps", 1.75, "mod extra"], ...letters("ASDFGHJKL"), [186, ";", 1, "extra"], [222, "'", 1, "extra"], [13, "enter", 2.25, "accent"]],
-  [[16, "shift", 2.25, "mod"], ...letters("ZXCVBNM"), [188, ",", 1, "extra"], [190, ".", 1, "extra"], [191, "/", 1, "extra"], [16 | RIGHT, "shift", 2.75, "mod extra"]],
-  [[17, "ctrl", 1.5, "mod"], [18, "alt", 1.5, "mod"], [32, "", 6.75], [37, "←", 1.3, "mod extra"], [38, "↑", 1.3, "mod extra"], [40, "↓", 1.3, "mod extra"], [39, "→", 1.3, "mod extra"]],
+  [[27, "esc", 1, "accent extra"], ...numbers, [189, "_ -", 1, "extra"], [187, "+ =", 1, "extra"], [8, "back", 2, "mod"], [46, "del", 1, "mod extra"]],
+  [[9, "tab", 1.5, "mod extra"], ...alphas("QWERTYUIOP"), [219, "{ [", 1, "extra"], [221, "} ]", 1, "extra"], [220, "| \\", 1.5, "mod extra"], [33, "pgup", 1, "mod extra"]],
+  [[20, "caps", 1.75, "mod extra"], ...alphas("ASDFGHJKL"), [186, ": ;", 1, "extra"], [222, "\" '", 1, "extra"], [13, "enter", 2.25, "accent"], [34, "pgdn", 1, "mod extra"]],
+  [[16, "shift", 2.25, "mod"], ...alphas("ZXCVBNM"), [188, "< ,", 1, "extra"], [190, "> .", 1, "extra"], [191, "? /", 1, "extra"], [16 | RIGHT, "shift", 1.75, "mod extra"], [38, "↑", 1, "accent extra"], [35, "end", 1, "mod extra"]],
+  [[17, "ctrl", 1.25, "mod"], [91, "win", 1.25, "mod extra"], [18, "alt", 1.25, "mod"], [32, "", 6.25], [18 | RIGHT, "alt", 1.5, "mod extra"], [17 | RIGHT, "ctrl", 1.5, "mod extra"], [37, "←", 1, "accent extra"], [40, "↓", 1, "accent extra"], [39, "→", 1, "accent extra"]],
 ];
-const caps = new Map();
 
-for (const keys of KEYS) {
-  const row = element("div", "row");
-  for (const [id, label, width = 1, kind = ""] of keys) {
-    const cap = element("button", `key ${kind}`);
-    cap.append(element("span", "", label));
-    cap.tabIndex = -1;
-    cap.setAttribute("aria-label", label || "space");
-    cap.style.setProperty("--w", width);
-    cap.onpointerdown = (event) => {
-      event.preventDefault();
-      cap.setPointerCapture(event.pointerId);
-      player.wake();
-      press(id, false);
-    };
-    cap.onpointerup = cap.onpointercancel = () => {
-      if (cap.classList.contains("down")) press(id, true);
-    };
-    caps.set(id, cap);
-    row.append(cap);
+// `pressed` runs with the key code when a key on this board is clicked or touched.
+export function board(host, pressed) {
+  const caps = new Map();
+  for (const keys of KEYS) {
+    const row = element("div", "row");
+    for (const [id, label, width = 1, kind = ""] of keys) {
+      const cap = element("button", `key ${kind}`);
+      const top = element("span");
+      top.append(...label.split(" ").map((legend) => element("b", "", legend)));
+      cap.append(top);
+      cap.tabIndex = -1;
+      cap.setAttribute("aria-label", label.split(" ").pop() || "space");
+      cap.style.setProperty("--w", width);
+      cap.style.setProperty("--span", width * 4);
+      cap.onpointerdown = (event) => {
+        event.preventDefault();
+        cap.setPointerCapture(event.pointerId);
+        player.wake();
+        press(id, false);
+        pressed?.(id);
+      };
+      cap.onpointerup = cap.onpointercancel = () => {
+        if (cap.classList.contains("down")) press(id, true);
+      };
+      caps.set(id, cap);
+      row.append(cap);
+    }
+    host.append(row);
   }
-  $("keyboard").append(row);
+  bus.addEventListener("key", ({ detail }) => caps.get(detail.id)?.classList.toggle("down", !detail.release));
+  bus.addEventListener("textend", () => caps.forEach((cap) => cap.classList.remove("down")));
 }
 
-bus.addEventListener("key", ({ detail }) => caps.get(detail.id)?.classList.toggle("down", !detail.release));
-bus.addEventListener("textend", () => caps.forEach((cap) => cap.classList.remove("down")));
+board($("keyboard"));
 
 // Space should play a sound here, not scroll the page away from the keyboard.
 addEventListener("keydown", (event) => {

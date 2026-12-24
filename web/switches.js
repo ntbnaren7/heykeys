@@ -1,48 +1,62 @@
 // The switch library, the panel for the selected switch, sound settings, and "Help me choose".
 import {
-  $, FEELS, blurbOf, bus, capFor, element, favourites, feelOf, fetchPack, known, playText, player, save, select,
+  $, FEELS, blurbOf, bus, capFor, colorOf, element, favourites, feelOf, fetchPack, known, playText, player, save, select,
   slug, state, stopText, tap, title,
 } from "./core.js";
 
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg>';
+const FILTERS = ["All", ...Object.keys(FEELS), "Recorded", "Favourites"];
 let filter = "All";
 
-function sections() {
+// Every switch in the order of the tester: linear, tactile, clicky, then recordings.
+const ordered = () => [
+  ...Object.keys(FEELS).flatMap((feel) => state.packs.filter((pack) => pack.group === "modelled" && feelOf(pack) === feel)),
+  ...state.packs.filter((pack) => pack.group === "recorded"),
+];
+
+function matches(pack) {
   const query = $("search").value.trim().toLowerCase();
-  const matches = state.packs.filter((pack) =>
-    (filter === "All" || (filter === "Favourites" ? favourites.has(pack.id) : feelOf(pack) === filter)) &&
-    [title(pack), pack.switchFeel, pack.switchMechanism, blurbOf(pack), ...(pack.soundTags ?? [])].join(" ").toLowerCase().includes(query));
-  const modelled = matches.filter((pack) => pack.group === "modelled");
-  return [
-    ...Object.entries(FEELS).map(([feel, text]) => [feel, text, modelled.filter((pack) => feelOf(pack) === feel)]),
-    ["Recorded", "Captured from real keyboards.", matches.filter((pack) => pack.group === "recorded")],
-  ].filter(([, , entries]) => entries.length);
+  const kind = filter === "All" || (filter === "Favourites" ? favourites.has(pack.id) :
+    filter === "Recorded" ? pack.group === "recorded" : feelOf(pack) === filter);
+  return kind && [title(pack), pack.switchFeel, pack.switchMechanism, blurbOf(pack), ...(pack.soundTags ?? [])].join(" ").toLowerCase().includes(query);
 }
 
 function renderLibrary() {
-  $("library").replaceChildren();
-  for (const [heading, text, entries] of sections()) {
-    const grid = element("div", "grid");
-    grid.append(...entries.map(tile));
-    $("library").append(element("h3", "", heading), element("p", "", text), grid);
+  $("library").replaceChildren(...ordered().map(tile));
+  renderFilter();
+}
+
+// Switches that don't match stay in the tester with their keycap pulled off.
+function renderFilter() {
+  let count = 0;
+  for (const node of $("library").children) {
+    const pack = state.packs.find((entry) => entry.id === node.dataset.id);
+    const shown = matches(pack);
+    count += shown;
+    node.classList.toggle("off", !shown);
+    node.classList.toggle("kept", favourites.has(pack.id));
+    node.disabled = !shown;
   }
-  if (!$("library").children.length) {
-    $("library").append(element("p", "empty", filter === "Favourites" && !favourites.size ?
-      "No favourites yet. Press the heart on a switch you like to keep it here." : "No switches match. Try a word like deep, bright, or quiet."));
-  }
+  $("none").hidden = count > 0 || !state.packs.length;
+  $("none").textContent = filter === "Favourites" && !favourites.size ?
+    "No favourites yet. Press the heart on a switch you like to keep it here." : "No switches match. Try a word like deep, bright, or quiet.";
 }
 
 function tile(pack) {
   const button = element("button", "tile");
   button.dataset.id = pack.id;
+  button.title = title(pack);
+  button.setAttribute("aria-label", title(pack));
   button.setAttribute("aria-pressed", pack.id === state.selected?.id);
-  button.append(capFor(pack), element("span", "", title(pack)));
-  if (favourites.has(pack.id)) {
-    const heart = element("span", "heart");
-    heart.innerHTML = HEART;
-    heart.title = "Favourite";
-    button.append(heart);
-  }
+  const cap = capFor(pack);
+  cap.firstChild.textContent = pack.group === "recorded" ? `${pack.switchModel}${known(pack.keycaps) ? ` ${pack.keycaps}` : ""}` : title(pack);
+  // The longest word sets the size of the name, so it always fits the cap. The stem below the cap needs its colour too.
+  button.style.setProperty("--long", Math.max(...cap.textContent.split(" ").map((word) => word.length)));
+  button.style.setProperty("--c", colorOf(pack));
+  const heart = element("span", "heart");
+  heart.innerHTML = HEART;
+  cap.append(heart);
+  button.append(cap);
   button.onpointerenter = () => fetchPack(pack).catch(() => {});
   button.onpointerdown = () => button.classList.add("down");
   button.onpointerup = button.onpointerleave = button.onpointercancel = () => button.classList.remove("down");
@@ -53,9 +67,14 @@ function tile(pack) {
   return button;
 }
 
+// The selected cap moves with every key you type.
+const selectedTile = () => $("library").querySelector("[aria-pressed=true]");
+bus.addEventListener("key", ({ detail }) => { if (!state.audition) selectedTile()?.classList.toggle("down", !detail.release); });
+bus.addEventListener("textend", () => selectedTile()?.classList.remove("down"));
+
 async function step(by) {
-  const visible = sections().flatMap(([, , entries]) => entries);
-  const list = visible.length ? visible : state.packs;
+  const visible = ordered().filter(matches);
+  const list = visible.length ? visible : ordered();
   const at = list.indexOf(state.selected);
   player.wake();
   if (await select(list[at < 0 ? 0 : (at + by + list.length) % list.length])) tap();
@@ -66,13 +85,13 @@ bus.addEventListener("switch", ({ detail: pack }) => {
   for (const node of document.querySelectorAll("[data-name]")) node.textContent = title(pack);
   for (const node of document.querySelectorAll("[data-blurb]")) node.textContent = blurbOf(pack);
   for (const node of document.querySelectorAll("[data-cap]")) node.replaceChildren(capFor(pack));
-  for (const node of document.querySelectorAll(".tile")) node.setAttribute("aria-pressed", node.dataset.id === pack.id);
+  for (const node of document.querySelectorAll(".tile")) {
+    node.setAttribute("aria-pressed", node.dataset.id === pack.id);
+    node.classList.remove("down");
+  }
   const build = [["Feel", "switchFeel"], ["Keycaps", "keycaps"], ["Plate", "plate"], ["Case", "caseMaterial"], ["Mods", "mods"]]
     .filter(([, field]) => known(pack[field]));
   $("build").replaceChildren(...build.flatMap(([label, field]) => [element("dt", "", label), element("dd", "", pack[field])]));
-  const url = new URL(location.href);
-  url.searchParams.set("switch", slug(pack));
-  history.replaceState(null, "", url);
   renderKeep();
 });
 
@@ -88,19 +107,19 @@ $("keep").onclick = () => {
   if (!selected) return;
   if (!favourites.delete(selected.id)) favourites.add(selected.id);
   renderKeep();
-  renderLibrary();
+  renderFilter();
   save();
 };
-$("search").oninput = renderLibrary;
+$("search").oninput = renderFilter;
 $("listen").onclick = () => playText("this is how it sounds");
 for (const button of document.querySelectorAll("[data-step]")) button.onclick = () => step(Number(button.dataset.step));
-for (const name of ["All", ...Object.keys(FEELS), "Favourites"]) {
+for (const name of FILTERS) {
   const button = element("button", "", name);
   button.setAttribute("aria-pressed", name === filter);
   button.onclick = () => {
     filter = name;
     for (const other of $("filters").children) other.setAttribute("aria-pressed", other === button);
-    renderLibrary();
+    renderFilter();
   };
   $("filters").append(button);
 }
@@ -219,7 +238,7 @@ function finishDuel(pack) {
   favourites.add(pack.id);
   state.audition = null;
   select(pack).then((ready) => ready && playText("this is the one"));
-  renderLibrary();
+  renderFilter();
   $("duelTitle").textContent = `It’s ${title(pack)}`;
   $("duelText").textContent = "Selected, and added to your favourites.";
   const winner = element("div", "winner");

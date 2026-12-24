@@ -186,6 +186,7 @@ def main():
     args = parser.parse_args()
     if args.export:
         return export(args.export)
+    ThreadingHTTPServer.request_queue_size = 64  # The default of 5 refuses connections when several pages load at once.
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     server.world = World(args.world)
     print(f"HeyClicks: http://127.0.0.1:{args.port}", flush=True)

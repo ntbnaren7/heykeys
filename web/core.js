@@ -12,8 +12,10 @@ export const FEELS = {
   Tactile: "A bump you can feel, without a click.",
   Clicky: "A bump and an audible click.",
 };
-export const RIGHT = 0x100; // Tells apart the two Shift keys, which share one key code.
-const FALLBACK = { Linear: "#e58f78", Tactile: "#dcb36a", Clicky: "#8fb3e0", Other: "#9fb58a" };
+export const RIGHT = 0x100; // Tells apart left and right Shift, Ctrl, and Alt, which share key codes.
+const OPENING = "inkwell"; // Every visit opens on this switch, unless a ?switch= link names another.
+// Recorded switches have no colour of their own, so they take one from their name.
+const NAMED = { Red: "#d9323b", Blue: "#1f6bd8", Brown: "#ffa04d", Black: "#5a4de0", Purple: "#9440e0", Oreo: "#3dd3e8" };
 const CODES = { " ": 32, "\n": 13, "\b": 8, ";": 186, "=": 187, "+": 187, ",": 188, "-": 189, ".": 190, "/": 191, "?": 191,
   "`": 192, "[": 219, "{": 219, "\\": 220, "]": 221, "}": 221, "'": 222, "’": 222, "(": 57, ")": 48, "!": 49, "$": 52 };
 const loaded = new Map();
@@ -30,7 +32,7 @@ export const best = saved.best ?? {};
 
 export function save() {
   try {
-    localStorage.setItem("heyclicks", JSON.stringify({ id: state.selected?.id, settings: player.settings, favourites: [...favourites], best }));
+    localStorage.setItem("heyclicks", JSON.stringify({ settings: player.settings, favourites: [...favourites], best }));
   } catch { /* private browsing can refuse storage */ }
 }
 
@@ -47,13 +49,24 @@ export const known = (value) => value && value !== "Unknown" && value !== "None"
 export const title = (pack) => pack.mode === "typing-demo" ? pack.board :
   pack.group === "recorded" ? `${pack.switchBrand} ${pack.switchModel}${known(pack.keycaps) ? ` ${pack.keycaps}` : ""}` : pack.switchModel;
 export const feelOf = (pack) => pack.mode !== "typing-demo" && pack.switchFeel in FEELS ? pack.switchFeel : "Other";
-export const colorOf = (pack) => pack.color ?? FALLBACK[feelOf(pack)];
+export const colorOf = (pack) => pack.color ?? NAMED[Object.keys(NAMED).find((name) => pack.switchModel.includes(name))] ?? "#5fdb9a";
 export const slug = (pack) => pack.id.replace(/^modelled-/, "");
 export const blurbOf = (pack) => pack.blurb ?? "Recorded from a real keyboard.";
 
+const DARK = "#1d1a16";
+const LIGHT = "#fffaf2";
+const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+
+// Light or dark text, whichever reads better on this colour.
 export function textOn(hex) {
-  const [r, g, b] = [1, 3, 5].map((at) => (parseInt(hex.slice(at, at + 2), 16) / 255) ** 2.2);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#1d1a16" : "#fffaf2";
+  const [r, g, b] = channels(hex).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? DARK : LIGHT;
+}
+
+// The dark sections use the opposite hue, except for blues and purples: their opposite is a muddy brown.
+function isCool(hex) {
+  const [r, g, b] = channels(hex);
+  return b === Math.max(r, g, b) && (b - Math.min(r, g, b)) > 0 && g - r < 0.8 * (b - Math.min(r, g, b));
 }
 
 export function capFor(pack) {
@@ -83,7 +96,13 @@ export async function select(pack) {
   state.selected = pack;
   const root = document.documentElement.style;
   root.setProperty("--sw", colorOf(pack));
-  root.setProperty("--on-sw", textOn(colorOf(pack)));
+  const text = textOn(colorOf(pack));
+  root.setProperty("--on-sw", text);
+  document.documentElement.classList.toggle("pale", text === DARK);
+  // Main buttons are the text colour, so on hover they flip to the other one.
+  root.setProperty("--flip", text === LIGHT ? DARK : "#fff");
+  root.setProperty("--on-flip", text === LIGHT ? "#fff" : DARK);
+  root.setProperty("--turn", isCool(colorOf(pack)) ? 0 : 170);
   emit("switch", pack);
   save();
   try {
@@ -116,7 +135,7 @@ export async function refresh() {
       state.packs = data.packs;
       const linked = new URLSearchParams(location.search).get("switch");
       const find = (id) => state.packs.find((pack) => pack.id === id || slug(pack) === id);
-      const pack = find(state.selected?.id) ?? find(linked) ?? find(saved.id) ?? find("butterscotch") ?? state.packs[0];
+      const pack = find(state.selected?.id) ?? find(linked) ?? find(OPENING) ?? state.packs[0];
       if (pack && !state.audition) await select(pack);
       emit("library");
     }
@@ -164,7 +183,7 @@ export function playText(text, typed, done) {
 addEventListener("keydown", (event) => {
   if (event.repeat || held.has(event.code)) return;
   if (!event.target.closest("dialog")) stopText();
-  const id = event.code === "ShiftRight" ? 16 | RIGHT : event.keyCode;
+  const id = /^(Shift|Control|Alt)Right$/.test(event.code) ? event.keyCode | RIGHT : event.keyCode;
   held.set(event.code, id);
   press(id, false);
 });

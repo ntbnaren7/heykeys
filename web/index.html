@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeyClicks: free mechanical keyboard sounds</title>
 <meta name="description" content="HeyClicks plays a mechanical switch every time you press a key. Free, open source, and yours to try in the browser.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='8' fill='%23a5662a'/><rect x='6' y='4' width='20' height='19' rx='5' fill='%23e9a94f'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='8' fill='%233d1fae'/><rect x='6' y='4' width='20' height='19' rx='5' fill='%236654ee'/></svg>">
 <link rel="preload" href="fonts/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#switches">Skip to the switches</a>
-<nav aria-label="Main">
+<nav class="contrast" aria-label="Main">
   <a class="logo" href="#top">HeyClicks</a>
   <div id="menu">
     <a href="#switches">Switches</a>
@@ -22,9 +22,9 @@
   </div>
   <div class="now">
     <a href="#switches" class="chip" title="Change switch"><span data-cap></span><span data-name>Loading</span></a>
-    <button id="mute" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-    <a href="#download" class="solid">Download</a>
-    <button id="menuButton" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+    <button id="mute" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <a href="#download" class="solid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
+    <button id="menuButton" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button>
   </div>
 </nav>
 <p id="notice" role="alert" hidden></p>
@@ -39,7 +39,7 @@
         <div class="actions"><a class="solid" href="#download">Download free</a><button class="outline" data-choose>Help me choose</button></div>
       </div>
     </div>
-    <div id="keyboard" role="group" aria-label="On-screen keyboard"></div>
+    <div id="keyboard" class="board" role="group" aria-label="On-screen keyboard"></div>
     <div class="playing">
       <button class="round" data-step="-1" aria-label="Previous switch"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="round" data-step="1" aria-label="Next switch"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -53,7 +53,7 @@
   <div class="wrap">
     <header>
       <h2>Try every switch</h2>
-      <p>Linear, tactile, clicky, loud, or barely there. Press one to hear it, and the whole page will play it.</p>
+      <p>Linear, tactile, clicky, loud, or barely there. Press a cap to hear it, and the whole page will play it.</p>
     </header>
     <div class="tester">
       <aside class="panel" aria-label="Selected switch">
@@ -75,7 +75,7 @@
           <input id="search" type="search" placeholder="Search names or sounds, like thocky" aria-label="Search switches">
           <div id="filters" class="filters" role="group" aria-label="Show"></div>
         </div>
-        <div id="library"></div>
+        <div class="tray"><div id="library" role="group" aria-label="Switches"></div><p id="none" hidden></p></div>
       </div>
     </div>
   </div>
@@ -85,18 +85,19 @@
   <div class="wrap">
     <header>
       <h2>How fast are you?</h2>
-      <p>Start typing whenever you’re ready. The clock waits for your first key.</p>
+      <p>Start typing whenever you’re ready. The clock waits for your first key, and Esc starts over.</p>
     </header>
     <div id="test">
       <div class="meters">
         <p><b id="clock">30</b> seconds</p><p><b id="wpm">0</b> wpm</p><p><b id="accuracy">100</b> % accurate</p>
         <div id="lengths" class="segments" role="group" aria-label="Test length"><button data-length="15">15 s</button><button data-length="30">30 s</button><button data-length="60">60 s</button></div>
+        <button class="outline" data-restart>New words</button>
       </div>
       <div id="wordsBox">
         <input id="field" type="text" aria-label="Type the words shown" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <div id="words" aria-hidden="true"></div>
       </div>
-      <button class="outline" data-restart>New words</button>
+      <div id="typingKeyboard" class="board" role="group" aria-label="On-screen keyboard for the typing test"></div>
     </div>
     <div id="result" hidden>
       <div class="score"><p class="huge"><b id="finalWpm"></b> wpm</p><p id="verdict"></p></div>
@@ -134,9 +135,11 @@
 
 <section id="world">
   <div class="wrap">
+    <div class="tally">
     <header><h2>Everyone typing, everywhere</h2><p>Press a key and you’ll land on the map.</p></header>
     <div id="counts" class="counts" hidden><p><b id="people">0</b> <span id="peopleLabel"></span></p><p><b id="keys">0</b> keys pressed on this page</p></div>
     <p id="offline" hidden>The live count isn’t available right now.</p>
+    </div>
     <canvas id="map" role="img" aria-label="Map of where people are typing"></canvas>
     <div class="legend"><ol id="places"></ol><p>We count each browser once, along with its time zone. Never which keys you press.</p></div>
   </div>
