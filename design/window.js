@@ -34,7 +34,7 @@ export function render() {
   bus.dispatchEvent(new Event("ui"));
 }
 // What the host has changed.
-export function sync(values) {
+function sync(values) {
   Object.assign(ui, values);
   render();
   renderSettings();
@@ -328,9 +328,6 @@ export function askPermission() {
     foot(sheetButton("Not now", () => set({ on: false })), sheetButton("Open System Settings", () => { set({ on: true }); send("grant"); }, "keycap"))]);
 }
 $("sheet").onclick = (event) => { if (event.target === $("sheet")) closeSheet(); };
-export function problem(text) {
-  sheet([heading("That didn’t work"), element("p", "", text), foot(sheetButton("Done"))]);
-}
 // A recording was added, so show it and play it.
 export async function added(id) {
   await refresh();

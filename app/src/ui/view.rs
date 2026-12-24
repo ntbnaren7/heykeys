@@ -998,4 +998,3 @@ fn angle(area: Rect, x: f32, y: f32) -> f32 {
     let (cx, cy) = area.middle();
     (y - cy).atan2(x - cx).to_degrees()
 }
-

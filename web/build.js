@@ -16,7 +16,7 @@ function box(y, height, foot, top, kind = "") {
 const hole = (y, half) => `<polygon class="hole" points="${60 - half},${y} 60,${y + half / 2} ${60 + half},${y} 60,${y - half / 2}"/>`;
 
 const SHAPES = {
-  cap: `<g class="moves-down">${box(44, 21, 32, 22)}<polygon class="dish" points="43,24 60,32.5 77,24 60,15.500"/></g>`.replace(".500", ".5"),
+  cap: `<g class="moves-down">${box(44, 21, 32, 22)}<polygon class="dish" points="43,24 60,32.5 77,24 60,15.5"/></g>`,
   switch: `<g class="moves-down">${box(24, 9, 9, 9, "stem")}</g>${box(48, 10, 24, 24)}${box(38, 13, 23, 15, "lid")}<g class="moves-down">${box(26, 9, 8, 8, "stem")}</g>`,
   plate: box(37, 4, 50, 50) + hole(33, 17),
   case: box(40, 14, 52, 52) + `<polygon class="hole" points="16,26 60,48 104,26 60,4"/>` + `<polygon class="floor" points="24,27 60,45 96,27 60,9"/>`,

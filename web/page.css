@@ -2,7 +2,6 @@
    Every section is one big idea that fills the screen, edge to edge, so none of them has a column to sit in. */
 main > section:not(.hero) { position:relative; display:flex; flex-direction:column; justify-content:flex-start; padding:0; }
 main > section header { margin:0; }
-.unseen { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 /* A control that is a word in a sentence, underlined because it can be pressed. */
 .word { color:inherit; font-weight:750; text-decoration:underline; text-decoration-thickness:.125em; text-underline-offset:.2em; text-decoration-color:color-mix(in srgb,currentColor 45%,transparent); white-space:nowrap; }
 .word:hover { text-decoration-color:currentColor; }

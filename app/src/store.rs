@@ -112,6 +112,7 @@ mod tests {
         assert_eq!(Store::open(path.clone()).text("look"), "now");
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
+
     #[test]
     fn any_settings_file_opens() {
         let folder = std::env::temp_dir().join(format!("heykeys-any-{}", std::process::id()));

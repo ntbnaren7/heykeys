@@ -51,7 +51,7 @@ export function keyPan(key) {
   return 0;
 }
 
-export const keyPitch = (key) => 1 + ((key * 31) % 61 - 30) / 1000;
+const keyPitch = (key) => 1 + ((key * 31) % 61 - 30) / 1000;
 
 export class Player {
   constructor() {

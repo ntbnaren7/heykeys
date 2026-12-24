@@ -252,6 +252,7 @@ mod tests {
         mixer.fill(&mut output, 44_100.0);
         assert!(output.iter().all(|sample| sample.is_finite()));
     }
+
     /// Every built-in switch, every key, at the rates that devices have: always something to hear, and never a broken sample.
     #[test]
     fn every_switch_sounds_at_every_rate() {

@@ -226,6 +226,7 @@ impl Notch {
     }
 
     /// The view was changed without the mouse.
+    #[cfg(target_os = "macos")]
     pub fn changed(&mut self) {
         self.react(|_| {});
     }

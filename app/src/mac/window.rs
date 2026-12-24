@@ -50,7 +50,7 @@ pub fn image(canvas: Canvas) -> Option<CFRetained<CGImage>> {
 
 pub struct Hold {
     pub elements: Elements,
-    /// How far a trackpad has scrolled.
+    /// The mouse is moving the window, so what is under it isn't told.
     dragging: Cell<bool>,
 }
 

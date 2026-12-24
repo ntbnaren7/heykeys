@@ -1,7 +1,7 @@
 // Lettering that fills a box. The font, Anybody, has every width from very narrow to very wide, so a word is first given the
 // width that suits the box, and then scaled the rest of the way.
 export const CAPS = 0.675; // The height of a capital, as a part of the font size.
-export const FACE = 100; // The font size names and words are measured at.
+const FACE = 100; // The font size names and words are measured at.
 
 export function fit(node, width, height, tall = 1, most = 1.5) {
   node.style.fontSize = `${FACE}px`;

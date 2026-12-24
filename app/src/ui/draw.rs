@@ -221,22 +221,15 @@ fn heart(c: &mut Canvas, (cx, cy): (f32, f32), size: f32, color: Color, full: bo
         return;
     }
     let mut points = Vec::new();
-    let mut side = |a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32)| {
-        points.extend((0..=8).map(|step| {
-            let t = step as f32 / 8.0;
-            let u = 1.0 - t;
-            let mix = |a: f32, b: f32, c: f32, d: f32| u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d;
-            (mix(a.0, b.0, c.0, d.0), mix(a.1, b.1, c.1, d.1))
-        }));
-    };
-    side((12.0, 20.0), (12.0, 20.0), (4.0, 15.0), (4.0, 9.3));
+    let side = |points: &mut Vec<(f32, f32)>, xs: [f32; 4], ys: [f32; 4]| points.extend((0..=8).map(|step| {
+        let (t, u) = (step as f32 / 8.0, 1.0 - step as f32 / 8.0);
+        let mix = |[a, b, c, d]: [f32; 4]| u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d;
+        (mix(xs), mix(ys))
+    }));
+    side(&mut points, [12.0, 12.0, 4.0, 4.0], [20.0, 20.0, 15.0, 9.3]);
     arc(&mut points, (8.3, 9.19), 4.3, 178.5, 329.4, 9);
     arc(&mut points, (15.7, 9.19), 4.3, 210.6, 361.5, 9);
-    points.extend((0..=8).map(|step| {
-        let (t, u) = (step as f32 / 8.0, 1.0 - step as f32 / 8.0);
-        let mix = |a: f32, b: f32, c: f32, d: f32| u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d;
-        (mix(20.0, 20.0, 12.0, 12.0), mix(9.3, 15.0, 20.0, 20.0))
-    }));
+    side(&mut points, [20.0, 20.0, 12.0, 12.0], [9.3, 15.0, 20.0, 20.0]);
     let scale = size / 24.0;
     for point in &mut points {
         *point = (cx + (point.0 - 12.0) * scale, cy + (point.1 - 12.0) * scale);
@@ -521,7 +514,6 @@ fn switches(p: &mut Pen) {
     let scroll = v.scroll.min(overflow(v.packs.len()));
     let place = |at: usize| rect(well.x + 6.0 + (at % 8) as f32 * 87.5, well.y + 6.0 + (at / 8) as f32 * (tall + 4.0) - scroll, 83.5, tall);
     let chosen = v.packs.iter().position(|pack| pack.id == v.pack.id);
-    let mut shown = 0;
     let seen: Vec<bool> = v.packs.iter().map(|pack| v.shows(pack)).collect();
     p.c.inside(well.grow(-2.0), |c| {
         for at in (0..v.packs.len()).filter(|at| Some(*at) != chosen).chain(chosen) {
@@ -529,13 +521,12 @@ fn switches(p: &mut Pen) {
         }
     });
     for (at, pack) in v.packs.iter().enumerate().filter(|(at, _)| seen[*at]) {
-        shown += 1;
         let area = place(at).overlap(well);
         if area.h > 0.0 {
             p.hit(Act::Tile(at), area, Role::Choice, pack.title.clone(), Some(at) == chosen);
         }
     }
-    if shown == 0 {
+    if !seen.contains(&true) {
         let words = if v.filter == Filter::Favourites && v.favourites.is_empty() { "No favourites yet. Press the heart beside a switch’s name to keep it here." } else { "No switches match. Try a word like deep, bright, or quiet." };
         let wide = width(words, &BODY) + 40.0;
         let (cx, cy) = tray.middle();
