@@ -209,9 +209,9 @@ $("chatForm").onsubmit = (event) => {
 
 /* Code */
 
-const START = `import { player, pickTake } from "./player.js";
+const START = `import { play } from "./play";
 
-// Every key you press ends up here.
+// The keys you hold down.
 const held = new Set();
 
 `;
@@ -226,8 +226,8 @@ const files = {
 `,
   "notes.md": `# Things to try
 
-- Swap the brass plate for something softer
-- Compare it with Butterscotch
+- Try a softer plate
+- Compare it to Butterscotch
 - `,
 };
 let file = "press.js";
@@ -317,7 +317,7 @@ export const apps = {
   },
   code: {
     editor: () => $("codeInput"),
-    script: ["function press(key) {\n  if (held.has(key)) return;\n  held.add(key);\n  const take = pickTake(key);\n  return player.play(take);\n}\n"],
+    script: ["function press(key) {\n  if (held.has(key)) return;\n  held.add(key);\n  return play(key);\n}\n"],
     begin() { files["press.js"] = START; openFile("press.js"); },
     send() {},
     typed() { bottom($("codeScroll")); },

@@ -4,6 +4,8 @@
 import { Player, parsePack } from "./engine.js";
 
 export const $ = (id) => document.getElementById(id);
+// How much bigger the page is than it was drawn; see the top of style.css. Canvases need it, because they draw in pixels.
+export const zoom = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 export const player = new Player();
 export const bus = new EventTarget();
 export const state = { packs: [], selected: null, audition: null };

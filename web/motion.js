@@ -1,6 +1,6 @@
 // Movement: gliding scroll, sections that flow in as they arrive, and buttons that act like keys.
 // People who ask their system for less motion get none of the scrolling or entrances.
-import { $, player, press } from "./core.js";
+import { $, player, press, zoom } from "./core.js";
 
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const root = document.documentElement;
@@ -42,13 +42,15 @@ export function glide(to) {
   });
 }
 
-// Come to rest on a section when the page stops close to one.
-function settle() {
+// Come to rest on a section when the page stops close to one. It has to be ahead, or only just passed:
+// a single notch of the wheel must never be taken back.
+function settle(way) {
   clearTimeout(settling);
-  if (innerWidth < 1081 || innerHeight < 640) return;
+  // Not where a section is taller than the screen: its end has to stay in reach.
+  if (innerWidth < 1001 || innerHeight + 1 < 820 * zoom()) return;
   settling = setTimeout(() => {
     const near = [...document.querySelectorAll("main > section")].map((section) => section.getBoundingClientRect().top)
-      .find((top) => Math.abs(top) > 1 && Math.abs(top) < innerHeight * 0.22);
+      .find((top) => Math.abs(top) > 1 && Math.abs(top) < innerHeight * (top * way > 0 ? 0.22 : 0.08));
     if (near !== undefined) glide(scrollY + near);
   }, 160);
 }
@@ -64,6 +66,7 @@ function inner(node, by) {
 
 function follow() {
   let before = performance.now();
+  let way = 1;
   set = scrollY;
   frame = requestAnimationFrame(function next(now) {
     if (goal === null || taken()) return halt();
@@ -71,8 +74,9 @@ function follow() {
     if (Math.abs(left) < 0.6) {
       move(goal);
       goal = null;
-      return settle();
+      return settle(way);
     }
+    way = Math.sign(left);
     move(set + left * (1 - Math.exp(-(now - before) / 110)));
     before = now;
     frame = requestAnimationFrame(next);
@@ -87,7 +91,7 @@ if (!still) {
     if (!notch || inner(event.target, event.deltaY)) return halt();
     event.preventDefault();
     const by = event.deltaMode === 1 ? event.deltaY * 34 : event.deltaMode === 2 ? event.deltaY * innerHeight : event.deltaY;
-    const next = limit((goal ?? scrollY) + by * 1.15);
+    const next = limit((goal ?? scrollY) + by * 1.15 * zoom());
     const moving = goal !== null;
     if (!moving) halt();
     goal = next;

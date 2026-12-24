@@ -1,8 +1,7 @@
 // The live count. The page reports how many keys were pressed and the browser's time zone, never which keys.
-import { $, bus, element, whenVisible } from "./core.js";
+import { $, bus, element, whenVisible, zoom } from "./core.js";
 
 const canvas = $("map");
-const EDGE = 44; // Matches .map in style.css.
 const number = new Intl.NumberFormat();
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 let map = null;
@@ -86,9 +85,11 @@ function draw() {
   const paint = canvas.getContext("2d");
   paint.setTransform(scale, 0, 0, scale, 0, 0);
   paint.clearRect(0, 0, box.width, box.height);
-  const inside = box.width - 2 * EDGE;
+  const big = zoom();
+  const edge = 44 * big; // Matches .map in style.css.
+  const inside = box.width - 2 * edge;
   const unit = inside / 363;
-  const at = (lat, lon) => [EDGE + ((lon - map.left + 360) % 360 + 1) * unit, EDGE + (map.top - lat + 1) * unit];
+  const at = (lat, lon) => [edge + ((lon - map.left + 360) % 360 + 1) * unit, edge + (map.top - lat + 1) * unit];
   const dot = (x, y, radius) => { paint.beginPath(); paint.arc(x, y, radius, 0, 7); paint.fill(); };
   paint.fillStyle = paint.strokeStyle = getComputedStyle(canvas).color;
   paint.globalAlpha = 0.24;
@@ -98,15 +99,15 @@ function draw() {
   paint.globalAlpha = 1;
   for (const [name, entry] of Object.entries(world?.zones ?? {})) {
     const place = map.zones[name];
-    if (place) dot(...at(place[0], place[1]), Math.min(14, 3 + Math.log10(1 + entry.keys) * 1.6) * Math.max(0.6, inside / 1100));
+    if (place) dot(...at(place[0], place[1]), big * Math.min(14, 3 + Math.log10(1 + entry.keys) * 1.6) * Math.max(0.6, inside / big / 1100));
   }
   const age = (performance.now() - pulse) / 900;
   const here = map.zones[zone];
   if (here && pulse && age < 1) {
     paint.globalAlpha = 1 - age;
-    paint.lineWidth = 2.5;
+    paint.lineWidth = 2.5 * big;
     paint.beginPath();
-    paint.arc(...at(here[0], here[1]), 6 + age * 34, 0, 7);
+    paint.arc(...at(here[0], here[1]), (6 + age * 34) * big, 0, 7);
     paint.stroke();
     if (visible) frame = requestAnimationFrame(draw);
   }

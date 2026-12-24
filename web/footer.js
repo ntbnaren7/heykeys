@@ -15,7 +15,7 @@ const LAYOUTS = {
   macro: ["1o 1mx2", "1x3", "1x2 1a"],
 };
 
-// [layout, colours, x, y, turn, x and y on small screens]. x is pixels from the middle; on small screens, percent across.
+// [layout, colours, x, y, turn, x and y on small screens]. x is sixteenths of a rem from the middle; on small screens, percent across.
 const DESK = [
   ["tkl", "dark", -438, 104, -9, 24, 66],
   ["macro", "bright", -228, 62, 15, 57, 50],
@@ -59,14 +59,14 @@ function draw(name) {
     wide = Math.max(wide, x);
   });
   const [w, h] = [wide + 5, rows.length * U + (rows.length === 6 && name !== "seventyfive" ? 4 : 0) + 9];
-  return `<svg viewBox="0 0 ${w} ${h + 5}" style="width:${w}px;height:${h + 5}px">${box("lip", 0, 5, w, h, 8)}${box("case", 0, 0, w, h, 8)}${keys}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${h + 5}" style="width:${w / 16}rem;height:${(h + 5) / 16}rem">${box("lip", 0, 5, w, h, 8)}${box("case", 0, 0, w, h, 8)}${keys}</svg>`;
 }
 
 const boards = DESK.map(([name, colours, x, y, turn, mx, my], at) => {
   const mini = document.createElement("div");
   mini.className = `mini ${colours}${mx === undefined ? " spare" : ""}`;
   mini.innerHTML = draw(name);
-  for (const [key, value] of Object.entries({ x: `${x}px`, y: `${y}px`, turn: `${turn}deg`, mx: `${mx ?? 0}%`, my: `${my ?? 0}px`, i: at })) mini.style.setProperty(`--${key}`, value);
+  for (const [key, value] of Object.entries({ x: `${x / 16}rem`, y: `${y / 16}rem`, turn: `${turn}deg`, mx: `${mx ?? 0}%`, my: `${(my ?? 0) / 16}rem`, i: at })) mini.style.setProperty(`--${key}`, value);
   $("desk").append(mini);
   return [...mini.querySelectorAll(".k")];
 });

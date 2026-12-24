@@ -1,5 +1,5 @@
 // "Watch it work": a small desktop whose apps really work. Type into them, or let the demo do it.
-import { $, bus, playText, player, state, stopText, whenVisible } from "./core.js";
+import { $, bus, playText, player, state, stopText, whenVisible, zoom } from "./core.js";
 import { apps, focus, insert } from "./apps.js";
 
 const NAMES = Object.keys(apps);
@@ -108,9 +108,10 @@ function draw() {
   const scale = Math.min(devicePixelRatio, 2);
   canvas.width = canvas.offsetWidth * scale;
   canvas.height = canvas.offsetHeight * scale;
-  const [width, height] = [canvas.offsetWidth, canvas.offsetHeight];
+  const big = zoom();
+  const [width, height] = [canvas.offsetWidth / big, canvas.offsetHeight / big];
   const paint = canvas.getContext("2d");
-  paint.scale(scale, scale);
+  paint.scale(scale * big, scale * big);
   paint.fillStyle = getComputedStyle(canvas).color;
   const bars = Math.floor(width / 5);
   const span = 0.08 * 48000; // 80 ms across

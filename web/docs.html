@@ -33,7 +33,7 @@
 <div id="top" class="docs">
   <div class="hub">
     <div class="stay">
-      <h1>How to use HeyKeys</h1>
+      <h1>How to<br>use HeyKeys</h1>
       <div class="pad">
         <div class="screen">
           <input id="topic" type="search" placeholder="Find a topic" aria-label="Find a topic">
@@ -61,7 +61,7 @@
 <article id="windows">
 <h2>Windows</h2>
 <p>You need 64-bit Windows 10 or 11. Open PowerShell, paste this, and press <kbd>Enter</kbd>:</p>
-<pre>irm https://raw.githubusercontent.com/ntbnaren7/heykeys/main/install.ps1 | iex</pre>
+<pre>irm https://raw.githubusercontent.com/<wbr>ntbnaren7/<wbr>heykeys/<wbr>main/<wbr>install.ps1 | iex</pre>
 <p>HeyKeys opens when it’s ready. After that, these work in any terminal:</p>
 <pre>heykeys            open it
 heykeys version    see which version you have
@@ -74,15 +74,15 @@ heykeys uninstall  remove every bit of it</pre>
 <div class="actions"><a class="keycap" href="https://github.com/ntbnaren7/heykeys/releases/latest/download/HeyKeys.exe"><span>Download for Windows</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/heykeys/tree/main/app"><span>Read the code</span></a></div>
 <p>Closing the window keeps HeyKeys playing from the system tray. Click its icon to open it again, or right-click it to pause or quit.</p>
 <h3>Start it with Windows</h3><p>Open <b>Settings</b> in HeyKeys and turn on <b>Start with Windows</b>. It starts quietly in the tray.</p>
-<h3>Build it yourself</h3><p>You need Rust, and Python 3.10 or later.</p><pre>.\app\build.ps1</pre>
+<h3>Build it yourself</h3><p>You need Rust, and Python 3.10 or later.</p><pre>.\<wbr>app\<wbr>build.ps1</pre>
 </article>
 <article id="mac">
 <h2>Mac</h2>
 <p>HeyKeys runs on macOS 12 or later, on both Apple silicon and Intel. A ready-made download is on the way. Until then, you can build it with Python 3.10 or later and Apple’s Command Line Tools.</p>
-<pre>git clone https://github.com/ntbnaren7/heykeys.git
+<pre>git clone https://github.com/<wbr>ntbnaren7/<wbr>heykeys.git
 cd heykeys
-bash macos/build.sh
-open dist/macos/HeyKeys.app</pre>
+bash macos/<wbr>build.sh
+open dist/<wbr>macos/<wbr>HeyKeys.app</pre>
 <p>Choose a sound, then turn on <b>Play sounds while typing</b>. HeyKeys stays in the menu bar, where you can switch it on and off.</p>
 <p>The Mac app is simpler than the Windows one for now. Search, tone, stereo and the typing test aren’t in it yet.</p>
 </article>
@@ -116,20 +116,20 @@ open dist/macos/HeyKeys.app</pre>
 <h2>Adding a sound pack</h2>
 <p>A sound pack is one file ending in <code>.heykeys</code>. HeyKeys copies it into its own library, so you can delete the original afterwards.</p>
 <ol><li>On Windows, choose <b>Import recording…</b> in the window or the tray menu.</li><li>On a Mac, choose <b>Import custom recording…</b> in the menu bar.</li><li>Pick the file. It’s selected as soon as it’s in.</li></ol>
-<p>Added packs are kept here:</p><pre>%LOCALAPPDATA%\HeyKeys\Recordings</pre><pre>~/Library/Application Support/HeyKeys/Recordings</pre>
+<p>Added packs are kept here:</p><pre>%LOCALAPPDATA%\<wbr>HeyKeys\<wbr>Recordings</pre><pre>~/<wbr>Library/<wbr>Application Support/<wbr>HeyKeys/<wbr>Recordings</pre>
 </article>
 <article id="design">
 <h2>Design a switch</h2>
 <p>The built-in switches are made from numbers, not recordings. Each one describes how a stem lands and how the keycap, housing, plate and case ring afterwards. Change the numbers and you have a new switch.</p>
 <ol><li>Get <a href="https://github.com/ntbnaren7/heykeys">the source code</a> and start the website with the command below.</li><li>Open <code>tools/switches.json</code>, copy a switch you like, and give the copy its own <code>id</code> and <code>name</code>.</li><li>Change its numbers, save, and come back to the browser. The new sound is ready to try.</li></ol>
-<pre>python tools/web.py</pre>
+<pre>python tools/<wbr>web.py</pre>
 <p>The parts called <code>caseBank</code>, <code>plateBank</code>, <code>capBank</code> and <code>housingBank</code> set the character. Their first number is a pitch in hertz, and their last is how loud that part is. To hear your switch in the apps, build them again.</p>
 </article>
 <article id="record">
 <h2>Record your keyboard</h2>
 <p>You can turn a keyboard you own into a sound pack with a microphone and a quiet room.</p>
-<ol><li>Keep the microphone in one place and its level fixed.</li><li>Record three presses and three releases for each of the six groups: regular, space, enter, backspace, modifier and navigation. Hold each key long enough to tell the two sounds apart.</li><li>Cut them into 36 clips of up to half a second, saved as 48 kHz mono 16-bit WAV. Name them like <code>space-release-2.wav</code>.</li><li>Describe the keyboard in a <code>recording.json</code> file beside them. <a href="https://github.com/ntbnaren7/heykeys#make-a-recording-pack">Copy the example</a> to start.</li><li>Build the pack, then import it.</li></ol>
-<pre>python tools/recording_pack.py path/to/capture dist/packs</pre>
+<ol><li>Keep the microphone in one place and its level fixed.</li><li>Record three presses and three releases for each of the six groups: regular, space, enter, backspace, modifier and navigation. Hold each key long enough to tell the two sounds apart.</li><li>Cut them into 36 clips of up to half a second, saved as 48 kHz mono 16-bit WAV. Name each one like <code>space-release-2.wav</code>.</li><li>Describe the keyboard in a <code>recording.json</code> file beside them. <a href="https://github.com/ntbnaren7/heykeys/blob/main/CONTRIBUTING.md#record-your-keyboard">Copy the example</a> to start.</li><li>Build the pack, then import it.</li></ol>
+<pre>python tools/<wbr>recording_pack.py path/<wbr>to/<wbr>capture dist/<wbr>packs</pre>
 <p>Leave the clips natural. Pitch changes, compression and noise gates take away what makes a keyboard sound like itself.</p>
 </article>
 <article id="format">
@@ -142,7 +142,7 @@ open dist/macos/HeyKeys.app</pre>
 <h2>Privacy</h2>
 <p>HeyKeys never stores or sends what you type. The apps work offline, have no account, and don’t track you. A key press picks a sound and is then forgotten.</p>
 <p>The apps save only your settings and the sound packs you add.</p>
-<p>This website counts each browser once, how many keys were pressed, and the time zone, which is what lights up the map. It also adds up visits and clicks, such as how often the download button is used, without noting who clicked. It never counts which keys. Your settings and favourites stay in your browser.</p>
+<p>This website counts each browser once, how many keys were pressed, and the time zone, which is what lights up the map. It also adds up visits and clicks, like how often Download is pressed, without noting who clicked. It never counts which keys. Your settings and favourites stay in your browser.</p>
 </article>
 <article id="trouble">
 <h2>Fix a problem</h2>
@@ -160,7 +160,7 @@ open dist/macos/HeyKeys.app</pre>
 <p>You can also remove it from <b>Settings</b>, <b>Apps</b>, <b>Installed apps</b>.</p>
 <p>If you downloaded it by hand, or you’re on a Mac:</p>
 <ol><li>Quit HeyKeys from the tray or the menu bar.</li><li>Delete <b>HeyKeys.exe</b> or <b>HeyKeys.app</b>.</li><li>If you added sound packs, delete the <a href="#import">folder they’re kept in</a>.</li></ol>
-<p>On Windows, your settings are in <code>%LOCALAPPDATA%\HeyKeys</code>. Delete that folder too.</p>
+<p>On Windows, your settings are in <code>%LOCALAPPDATA%\HeyKeys</code>. Delete it too.</p>
 </article>
   </div>
 </div>
