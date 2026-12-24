@@ -62,12 +62,10 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Build
         run: bash app/build.sh
-      - name: Package
-        run: ditto -c -k --sequesterRsrc --keepParent dist/macos/HeyKeys.app dist/HeyKeys-macOS-Rust.zip
       - uses: actions/upload-artifact@v4
         with:
           name: HeyKeys-macOS-Rust
-          path: dist/HeyKeys-macOS-Rust.zip
+          path: dist/macos/HeyKeys-macOS.zip
           if-no-files-found: error
 
   macos:

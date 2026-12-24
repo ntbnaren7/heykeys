@@ -279,7 +279,12 @@ pub fn run() {
     let mtm = MainThreadMarker::new().expect("HeyKeys starts on the main thread");
     let own = std::process::id() as i32;
     let others: Vec<_> = NSRunningApplication::runningApplicationsWithBundleIdentifier(&NSString::from_str(ID)).into_iter().filter(|app| app.processIdentifier() != own).collect();
-    if std::env::args().any(|argument| argument == "--quit") {
+    // Uninstalling asks for this, because no other program can take HeyKeys off the list of what opens at login.
+    let forget = std::env::args().any(|argument| argument == "--forget");
+    if forget {
+        login::start(false);
+    }
+    if forget || std::env::args().any(|argument| argument == "--quit") {
         for other in others {
             other.terminate();
         }

@@ -1,12 +1,12 @@
 name: Release
 
-# Push a tag such as v0.2.0, matching the version in app/Cargo.toml, to publish the Windows app.
+# Push a tag such as v0.2.0, matching the version in app/Cargo.toml, to publish the apps for Windows and macOS.
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   windows:
@@ -22,9 +22,50 @@ jobs:
         run: ./app/build.ps1 -Test
       - name: Build
         run: ./app/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/windows/HeyKeys.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Update Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Test
+        run: bash app/build.sh --test
+      - name: Build
+        run: bash app/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/macos/HeyKeys-macOS.zip
+          if-no-files-found: error
+
+  # One release for both, so that its heykeys.json always lists both.
+  publish:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
       - name: Collect the files
-        run: python tools/release.py $env:GITHUB_REF_NAME
+        run: python tools/release.py "$GITHUB_REF_NAME"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-Item dist/release/*).FullName --title "HeyKeys $env:GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" dist/release/* --title "HeyKeys $GITHUB_REF_NAME" --generate-notes --verify-tag

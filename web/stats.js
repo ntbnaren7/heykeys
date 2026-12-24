@@ -122,7 +122,7 @@ function draw() {
     return element("div", "", element("dt", name), value, Object.assign(element("dd", more), { className: "small" }));
   }));
   bars($("sources"), [["Install command", command], ["Website", website], ["Straight from GitHub", app - command - website]]);
-  bars($("clicks"), [["All links and buttons", site.clicks], ["Download for Windows", site.download], ["Copied the install line", site.install], ["Opened GitHub", site.github]]);
+  bars($("clicks"), [["All links and buttons", site.clicks], ["Download", site.download], ["Copied the install line", site.install], ["Opened GitHub", site.github]]);
   $("versions").replaceChildren(
     element("thead", "", element("tr", "", ...["Version", "Released", "By command", "All"].map((name) => element("th", name)))),
     element("tbody", "", ...releases.map((release) => element("tr", "", ...[release.version, day.format(new Date(release.date)), number.format(release.command), number.format(release.app)].map((text) => element("td", text))))));

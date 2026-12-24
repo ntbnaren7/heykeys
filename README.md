@@ -22,7 +22,15 @@ Paste this into PowerShell on Windows 10 or 11:
 irm https://raw.githubusercontent.com/ntbnaren7/heykeys/main/install.ps1 | iex
 ```
 
-Or download [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/latest/download/HeyKeys.exe) and open it. On a Mac, [build it from source](CONTRIBUTING.md#macos) for now.
+Or paste this into Terminal on a Mac with macOS 12 or later:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ntbnaren7/heykeys/main/install.sh | bash
+```
+
+On a Mac, HeyKeys asks for Input Monitoring so that it can hear your keys, and asks again after every update.
+
+You can also download [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/latest/download/HeyKeys.exe) for Windows and open it.
 
 ## What you get
 
@@ -44,7 +52,7 @@ Or download [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/latest/d
 
 ## Built in Rust
 
-The Windows app is written in Rust with no browser inside it. It draws its own window, mixes its own sound, and depends on nothing but `serde_json` and Microsoft's bindings to Windows. The Mac app is the same code with bindings to macOS, and isn't released yet.
+The app is written in Rust with no browser inside it. It draws its own window, mixes its own sound, and depends on nothing but `serde_json` and bindings to Windows and macOS.
 
 ## Contribute
 

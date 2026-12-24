@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-HeyKeys plays keyboard switch sounds as the user types: synthesized ("modelled") switches by default, plus recordings of physical keyboards. The desktop app is being rebuilt in Rust in `app/`, for Windows and macOS. Only the Windows one is released. The older apps, Windows (C#/WinForms, `windows/`) and macOS (Swift/AppKit, `macos/`), stay until the Rust app replaces them. Python tooling builds the recording packs that every app reads. There are no services or telemetry, and typing is never logged. The Rust app depends only on `serde_json` and bindings to the operating system; everything else has no third-party dependencies.
+HeyKeys plays keyboard switch sounds as the user types: synthesized ("modelled") switches by default, plus recordings of physical keyboards. The desktop app is being rebuilt in Rust in `app/`, for Windows and macOS. The older apps, Windows (C#/WinForms, `windows/`) and macOS (Swift/AppKit, `macos/`), stay until the Rust app replaces them. Python tooling builds the recording packs that every app reads. There are no services or telemetry, and typing is never logged. The Rust app depends only on `serde_json` and bindings to the operating system; everything else has no third-party dependencies.
 
 ## Commands
 
@@ -65,12 +65,13 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - Settings are in `%LOCALAPPDATA%\HeyKeys\settings.json` (`~/Library/Application Support/HeyKeys` on a Mac), imports in `Recordings` beside it. On Windows the app shares a mutex with the C# app so that only one runs.
 - `design/` with `tools/preview.py` is a browser preview of the Mac and Windows designs. It has its own copy of the window in HTML and nothing in the app uses it.
 
-### Installing and releases on Windows
+### Installing and releases
 
 - `install.ps1` is both the installer (`irm … | iex`) and, saved as `heykeys.ps1` in `%LOCALAPPDATA%\Programs\HeyKeys`, the `heykeys` command. `bin\heykeys.cmd` there is what PATH finds. Keep it ASCII and working in Windows PowerShell 5.1 as well as 7.
-- The network code is only in that script. The app never connects to anything.
-- If HeyKeys starts leaving something new on the PC, `Uninstall-App` or `Clear-Traces` has to remove it.
-- To release: raise `version` in `app/Cargo.toml` (and `Cargo.lock`), then push the tag `v` plus that version. `.github/workflows/release.yml` tests, builds, and publishes `HeyKeys.exe`, `heykeys.ps1`, and `heykeys.json` (the version and SHA-256 hashes, from `tools/release.py`). `install.ps1` is served from `main`.
+- `install.sh` is the same for the Mac (`curl … | bash`), and is saved as `~/.heykeys/bin/heykeys`. The app goes in `~/Applications`, or stays in `/Applications` if it is there already. Keep it ASCII and working in bash 3.2. Give both scripts the same commands and nearly the same words.
+- The network code is only in those scripts. The app never connects to anything.
+- If HeyKeys starts leaving something new on the computer, `Uninstall-App` or `Clear-Traces`, or `uninstall_app` on the Mac, has to remove it. `HeyKeys --forget` stops it opening at login on a Mac, which only the app itself can do.
+- To release: raise `version` in `app/Cargo.toml` (and `Cargo.lock`), then push the tag `v` plus that version. `.github/workflows/release.yml` tests and builds on both systems, then publishes one release with `HeyKeys.exe`, `heykeys.ps1`, `HeyKeys-macOS.zip`, `heykeys.sh`, and `heykeys.json` (the version and SHA-256 hashes, from `tools/release.py`). `install.ps1` and `install.sh` are served from `main`.
 - To test without a release, serve the same layout (`latest/download/heykeys.json`, `download/v0.2.0/…`) locally and set `HEYKEYS_RELEASES` to its address.
 
 ### The Mac side
@@ -82,11 +83,10 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - Nothing uses `drawRect:`. `surface.rs` copies each changed part into one `IOSurface` that the layer shows. `drawRect:` took more than twice the memory and over half as much CPU again.
 - `memory.rs` is the global allocator: blocks of 512 KB or more come from `mmap`, because macOS' own allocator keeps freed pictures of the window.
 - Keys need Input Monitoring. Without it the tap isn't created, `Application::sendEvent:` feeds the keys typed in HeyKeys' own windows, `Sheet::Ask` explains, and `App::listen` looks again every second. A program started from a terminal uses the terminal's permission, so test this with the built app.
-- Ad hoc signing loses that permission on every rebuild. `HEYKEYS_SIGN` names a certificate for `app/build.sh`.
+- There is no signing certificate, on purpose: the user allows Input Monitoring again after every install, update, or rebuild. The old answer still looks switched on in System Settings but does nothing, so `install.sh` clears it with `tccutil reset ListenEvent app.heykeys.desktop`. Do the same after a rebuild.
 - macOS never says when Caps Lock comes up, so `View::heard` lifts it after 90 ms.
 - The traffic lights are the real ones, moved onto the `LIGHTS` patch by `Window::arrange` each time macOS puts them back. The window is an app in the Dock only while it is open.
 - `HEYKEYS_HOME=folder` keeps settings and recordings somewhere else, for trying things without touching the real ones.
-- There is no Mac installer or release yet: `install.ps1` and `release.yml` are for Windows only.
 
 ## Runtime structure of the older apps
 

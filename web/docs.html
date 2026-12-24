@@ -78,44 +78,52 @@ heykeys uninstall  remove every bit of it</pre>
 </article>
 <article id="mac">
 <h2>Mac</h2>
-<p>HeyKeys runs on macOS 12 or later, on both Apple silicon and Intel. A ready-made download is on the way. Until then, you can build it with Python 3.10 or later and Apple’s Command Line Tools.</p>
-<pre>git clone https://github.com/<wbr>ntbnaren7/<wbr>heykeys.git
-cd heykeys
-bash macos/<wbr>build.sh
-open dist/<wbr>macos/<wbr>HeyKeys.app</pre>
-<p>Choose a sound, then turn on <b>Play sounds while typing</b>. HeyKeys stays in the menu bar, where you can switch it on and off.</p>
-<p>The Mac app is simpler than the Windows one for now. Search, tone, stereo and the typing test aren’t in it yet.</p>
+<p>You need macOS 12 or later, on Apple silicon or Intel. Open Terminal, paste this, and press <kbd>Return</kbd>:</p>
+<pre>curl -fsSL https://raw.githubusercontent.com/<wbr>ntbnaren7/<wbr>heykeys/<wbr>main/<wbr>install.sh | bash</pre>
+<p>HeyKeys opens when it’s ready, and asks to <a href="#permission">hear your keys</a>. After that, these work in every new terminal window:</p>
+<pre>heykeys            open it
+heykeys version    see which version you have
+heykeys check      look for an update
+heykeys update     get the update
+heykeys quit       close it completely
+heykeys uninstall  remove every bit of it</pre>
+<p>Closing the window keeps HeyKeys playing. It lives in the notch, or in the menu bar if your Mac has no notch or you like that better. Click it to open the window, or right-click it to pause or quit.</p>
+<h3>Start it with your Mac</h3><p>Open <b>Settings</b> in HeyKeys and turn on <b>Open at login</b>. This needs macOS 13 or later.</p>
+<h3>Or download it by hand</h3>
+<ol><li>Download the zip, open it, and drag <b>HeyKeys</b> to your Applications folder.</li><li>Open it. It isn’t signed by Apple yet, so macOS stops it the first time.</li><li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down, and choose <b>Open Anyway</b>.</li></ol>
+<div class="actions"><a class="keycap" href="https://github.com/ntbnaren7/heykeys/releases/latest/download/HeyKeys-macOS.zip"><span>Download for Mac</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/heykeys/tree/main/app"><span>Read the code</span></a></div>
+<h3>Build it yourself</h3><p>You need Rust, Python 3.10 or later, and Apple’s Command Line Tools.</p><pre>bash app/<wbr>build.sh --quick</pre>
 </article>
 <article id="permission">
 <h2>Input Monitoring</h2>
 <p>macOS asks before any app may notice key presses outside its own window. HeyKeys needs that to know when to play.</p>
 <ol><li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, then <b>Input Monitoring</b>. The app has a button that takes you there.</li><li>Turn on HeyKeys.</li><li>If macOS asks, quit HeyKeys and open it again.</li></ol>
 <p>On macOS 12, the same list is under <b>System Preferences</b>, <b>Security &amp; Privacy</b>, <b>Privacy</b>. HeyKeys can only listen. It can’t change or block what you type.</p>
-<p>If you built the app again and it went quiet, remove it from the list and add it back.</p>
+<p>macOS wants this again after every install and update, because HeyKeys isn’t signed by Apple. <code>heykeys update</code> clears the old answer, so you only have to turn it on once more. If you replaced the app by hand and it went quiet, remove HeyKeys from the list and add it back.</p>
 </article>
 <article id="choose">
 <h2>Choosing a switch</h2>
 <p>There are <span data-count>dozens of</span> switches. Most are built from a model of a keyboard, and ten are recordings of real ones. They come in three kinds. Press one to hear a switch of that kind.</p>
 <div class="demo feels"><div id="feelLinear"><h3>Linear</h3><p>Smooth all the way down.</p><small></small><button class="keycap"><span>Hear one</span></button></div><div id="feelTactile"><h3>Tactile</h3><p>A bump you can feel, without a click.</p><small></small><button class="keycap plain"><span>Hear one</span></button></div><div id="feelClicky"><h3>Clicky</h3><p>A bump and an audible click.</p><small></small><button class="keycap plain"><span>Hear one</span></button></div></div>
 <p>You’re hearing <b data-name></b>. Not sure where to start? <a data-page href="./#switches">Try them all</a>, or use <b>Help me choose</b> on the front page to compare a few without seeing their names.</p>
-<p>In the Windows app, search by name or by sound, such as “thocky”. On a Mac, choose from the <b>Sound</b> menu.</p>
+<p>In the app, search by name or by sound, such as “thocky”.</p>
 </article>
 <article id="tone">
 <h2>Volume and tone</h2>
 <p>Volume is separate from your computer’s own, so the clicks can sit quietly under your music. Tone tilts every switch towards the low or the high end.</p>
 <div class="demo"><div id="toneKeys" class="segments" role="group" aria-label="Tone"><button data-tone="-1">Warm</button><button data-tone="0">Original</button><button data-tone="1">Bright</button></div></div>
-<p>Warm softens the top of the sound, and bright sharpens it. Tone is in the Windows app and on this website.</p>
+<p>Warm softens the top of the sound, and bright sharpens it. Tone is in the app and on this website.</p>
 </article>
 <article id="feel">
 <h2>Key releases and stereo</h2>
 <p>A real switch makes a second, lighter sound as it comes back up. Turn it off if you like things quieter. Stereo places the left half of the keyboard to your left and the right half to your right, which is best on headphones.</p>
 <div class="demo options"><label class="switch">Key release <input id="release" type="checkbox"><span></span></label><label class="switch">Stereo <input id="stereo" type="checkbox"><span></span></label><div class="keys"><button class="keycap plain" data-play="65"><span>A</span></button><button class="keycap plain" data-play="76"><span>L</span></button></div></div>
-<p>Hold a key to hear its press and release apart. Stereo is in the Windows app and on this website.</p>
+<p>Hold a key to hear its press and release apart. Stereo is in the app and on this website.</p>
 </article>
 <article id="import">
 <h2>Adding a sound pack</h2>
 <p>A sound pack is one file ending in <code>.heykeys</code>. HeyKeys copies it into its own library, so you can delete the original afterwards.</p>
-<ol><li>On Windows, choose <b>Import recording…</b> in the window or the tray menu.</li><li>On a Mac, choose <b>Import custom recording…</b> in the menu bar.</li><li>Pick the file. It’s selected as soon as it’s in.</li></ol>
+<ol><li>Open <b>Settings</b> in HeyKeys and choose <b>Add a recording</b>.</li><li>Pick the file. It’s selected as soon as it’s in.</li></ol>
 <p>Added packs are kept here:</p><pre>%LOCALAPPDATA%\<wbr>HeyKeys\<wbr>Recordings</pre><pre>~/<wbr>Library/<wbr>Application Support/<wbr>HeyKeys/<wbr>Recordings</pre>
 </article>
 <article id="design">
@@ -150,17 +158,17 @@ open dist/<wbr>macos/<wbr>HeyKeys.app</pre>
 <details><summary>Windows says the audio output is unavailable</summary><p>Check that Windows has a working output device, then press a key. HeyKeys tries again by itself, and follows along when you change headphones or speakers.</p></details>
 <details><summary>My Mac is silent</summary><p>Check <a href="#permission">Input Monitoring</a>. It’s nearly always that.</p></details>
 <details><summary>The sound comes late</summary><p>Bluetooth headphones add a delay that no app can remove. Use wired headphones or your speakers to compare.</p></details>
-<details><summary>A sound pack won’t import</summary><p>Every pack needs its own ID, so one that’s already in your library is refused. The Windows app says exactly what is wrong with a pack.</p></details>
+<details><summary>A sound pack won’t import</summary><p>Every pack needs its own ID, so one that’s already in your library is refused. The app says exactly what is wrong with a pack.</p></details>
 <details><summary>This website is silent</summary><p>Browsers allow sound only after you press or click something on the page. Check the speaker in the navbar too.</p></details>
 <p>Still stuck? <a href="https://github.com/ntbnaren7/heykeys/issues">Tell us what happened</a>.</p>
 </article>
 <article id="remove">
 <h2>Remove it</h2>
-<p>On Windows, if you installed it from PowerShell, this removes HeyKeys, its settings and everything you added to it:</p><pre>heykeys uninstall</pre>
-<p>You can also remove it from <b>Settings</b>, <b>Apps</b>, <b>Installed apps</b>.</p>
-<p>If you downloaded it by hand, or you’re on a Mac:</p>
-<ol><li>Quit HeyKeys from the tray or the menu bar.</li><li>Delete <b>HeyKeys.exe</b> or <b>HeyKeys.app</b>.</li><li>If you added sound packs, delete the <a href="#import">folder they’re kept in</a>.</li></ol>
-<p>On Windows, your settings are in <code>%LOCALAPPDATA%\HeyKeys</code>. Delete it too.</p>
+<p>If you installed it from PowerShell or Terminal, this removes HeyKeys, its settings and everything you added to it:</p><pre>heykeys uninstall</pre>
+<p>On Windows, you can also remove it from <b>Settings</b>, <b>Apps</b>, <b>Installed apps</b>.</p>
+<p>If you downloaded it by hand:</p>
+<ol><li>Quit HeyKeys from the tray, the notch or the menu bar.</li><li>Delete <b>HeyKeys.exe</b> or <b>HeyKeys.app</b>.</li><li>If you added sound packs, delete the <a href="#import">folder they’re kept in</a>.</li></ol>
+<p>Your settings are in <code>%LOCALAPPDATA%\HeyKeys</code> on Windows, and <code>~/Library/Application Support/HeyKeys</code> on a Mac. Delete that folder too.</p>
 </article>
   </div>
 </div>

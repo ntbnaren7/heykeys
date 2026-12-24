@@ -5,8 +5,8 @@
 
 The same numbers, and a chart by day, are at https://heykeys.vercel.app/stats, behind the owner's password.
 
-GitHub counts every download of HeyKeys.exe: new installs, updates, and the website's button. Only the install line and
-`heykeys update` also fetch heykeys.ps1, so its count is the command's share. The app itself never reports anything, so the number of people is not known. The downloads of the newest version are the closest thing to it.
+GitHub counts every download of HeyKeys.exe and HeyKeys-macOS.zip: new installs, updates, and the website's buttons. Only
+the install line and `heykeys update` also fetch heykeys.ps1 or heykeys.sh, so their count is the command's share. The app itself never reports anything, so the number of people is not known. The downloads of the newest version are the closest thing to it.
 """
 
 import argparse
@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 RELEASES = "https://api.github.com/repos/ntbnaren7/heykeys/releases?per_page=100"
-SITE = {"visits": "Visits", "clicks": "Clicks on links and buttons", "download": "Clicks on Download for Windows",
+SITE = {"visits": "Visits", "clicks": "Clicks on links and buttons", "download": "Clicks on Download",
         "install": "Copies of the install line", "github": "Clicks to GitHub"}
 
 
@@ -44,12 +44,15 @@ def main():
     args = parser.parse_args()
     with urlopen(Request(RELEASES, headers={"User-Agent": "stats"}), timeout=20) as answer:
         releases = json.load(answer)
-    print("\nDownloads of HeyKeys.exe")
-    counts = [(release["tag_name"], asset["download_count"]) for release in releases for asset in release["assets"] if asset["name"] == "HeyKeys.exe"]
-    for version, count in counts:
-        row(version, count)
-    total = sum(count for _, count in counts)
-    command = min(total, sum(asset["download_count"] for release in releases for asset in release["assets"] if asset["name"] == "heykeys.ps1"))
+    def count(release, *names):
+        return sum(asset["download_count"] for asset in release["assets"] if asset["name"] in names)
+
+    print("\nDownloads of the app")
+    for release in releases:
+        row(f"{release['tag_name']} for Windows", count(release, "HeyKeys.exe"))
+        row(f"{release['tag_name']} for Mac", count(release, "HeyKeys-macOS.zip"))
+    total = sum(count(release, "HeyKeys.exe", "HeyKeys-macOS.zip") for release in releases)
+    command = min(total, sum(count(release, "heykeys.ps1", "heykeys.sh") for release in releases))
     row("Total", total)
     row("With the install command", command)
     row("Website and GitHub", total - command)

@@ -72,8 +72,8 @@ export async function snapshot() {
   if (!answer.ok) throw new Error(`GitHub answered ${answer.status}`);
   const releases = (await answer.json()).filter(({ draft }) => !draft).map(({ tag_name: version, published_at: date, assets }) => {
     const of = (file) => assets.find(({ name }) => name === file)?.download_count ?? 0;
-    // Only the install line and `heykeys update` fetch heykeys.ps1, once each, so its count is the command's share.
-    return { version, date, app: of("HeyKeys.exe"), command: of("heykeys.ps1"), looks: of("heykeys.json") };
+    // Only the install line and `heykeys update` fetch heykeys.ps1 or heykeys.sh, once each, so their count is the command's share.
+    return { version, date, app: of("HeyKeys.exe") + of("HeyKeys-macOS.zip"), command: of("heykeys.ps1") + of("heykeys.sh"), looks: of("heykeys.json") };
   });
   const github = { at: new Date().toISOString(), releases };
   const sum = (name) => releases.reduce((total, release) => total + release[name], 0);

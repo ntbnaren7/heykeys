@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Builds dist/macos/HeyKeys.app for both kinds of Mac.
 #   --quick builds only for this Mac. --test runs the tests instead.
-#   HEYKEYS_SIGN names the certificate to sign with. Without it the app is signed for this Mac only, and macOS asks for
-#   Input Monitoring again after every build that changed something.
+#   The app has no certificate, so macOS wants Input Monitoring allowed again after every build that changed something.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,9 +46,10 @@ version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 cp Info.plist "$app/Contents/"
 plutil -insert CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
 plutil -insert CFBundleVersion -string "$version" "$app/Contents/Info.plist"
-codesign --sign "${HEYKEYS_SIGN:--}" --options runtime "$app"
+codesign --sign - "$app"
 codesign --verify --strict "$app"
 
 rm -rf "$out/HeyKeys.app"
 mv "$app" "$out/"
+ditto -c -k --keepParent "$out/HeyKeys.app" "$out/HeyKeys-macOS.zip" # What a release holds.
 echo "$out/HeyKeys.app"

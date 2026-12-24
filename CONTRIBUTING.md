@@ -48,7 +48,11 @@ open "dist/macos/HeyKeys.app"
 
 `bash app/build.sh --quick` builds only for your own Mac.
 
-HeyKeys asks for **Input Monitoring** the first time, so that it can hear keys in other apps. The build has an ad hoc signature, so macOS asks again after each one that changed something. If HeyKeys is already on in the list but hears nothing, remove it there and add it again. To keep the permission, set `HEYKEYS_SIGN` to the name of your own signing certificate.
+HeyKeys asks for **Input Monitoring** the first time, so that it can hear keys in other apps. macOS ties that permission to one exact build. After a new one, HeyKeys can still look switched on in the list but hear nothing. This clears the old answer, so that it asks again:
+
+```sh
+tccutil reset ListenEvent app.heykeys.desktop
+```
 
 ### Website
 

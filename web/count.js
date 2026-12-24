@@ -19,7 +19,7 @@ document.addEventListener("click", (event) => {
   const link = target.href ?? "";
   if (link.includes(RELEASE)) add("download");
   else if (link.startsWith("https://github.com/")) add("github");
-  else if (target.matches(".copy") && target.parentElement.textContent.includes("install.ps1")) add("install");
+  else if (target.matches(".copy") && target.parentElement.textContent.match(/install\.(ps1|sh)/)) add("install");
 }, true);
 document.addEventListener("visibilitychange", () => { if (document.hidden) send(); });
 setInterval(send, 8000);
