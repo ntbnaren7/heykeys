@@ -26,7 +26,7 @@ pub struct Hit {
     pub on: bool,
 }
 
-pub const LOGO: Rect = rect(24.0, 12.0, 46.0, 32.0);
+const LOGO: Rect = rect(24.0, 12.0, 46.0, 32.0);
 pub const LIBRARY: Rect = rect(322.0, 48.0, 758.0, 526.0);
 pub const DECK: Rect = rect(331.0, 583.0, 728.0, 102.0);
 pub const METERS: Rect = rect(322.0, 54.0, 520.0, 54.0);
@@ -231,7 +231,7 @@ fn aside(p: &mut Pen) {
     let pack = v.pack;
     p.c.fill(rect(0.0, 0.0, PANE, SIZE.1), 0.0, t.pane);
     let (accent, on_accent, on) = (t.accent, t.on_accent, t.on_switch);
-    logo(p.c, LOGO, accent, on_accent, f32::from(u8::from(v.down)));
+    logo(p.c, LOGO, accent, on_accent, 0.0);
 
     let long = pack.title.split(' ').map(|word| word.chars().count()).max().unwrap_or(1) as f32;
     let name = tight((222.0 / (long * 0.56)).min(38.0), 880.0, -0.04);

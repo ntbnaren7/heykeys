@@ -423,7 +423,6 @@ impl View {
         } else if self.page == Page::Typing {
             self.dirty.extend(self.area(Act::Key(id)).map(|area| area.grow(2.0)));
         }
-        self.touch(draw::LOGO.grow(2.0));
     }
 
     fn play(&mut self, id: u16, release: bool) {
