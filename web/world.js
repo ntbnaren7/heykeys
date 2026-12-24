@@ -297,7 +297,9 @@ async function load() {
     await chart();
     const response = await fetch("api/world", { cache: "no-store" });
     if (!response.ok) throw new Error();
-    show(await response.json());
+    const data = await response.json();
+    // This can be a few seconds older than the answer to the last report. The counts only ever grow.
+    if (!world || data.keys >= world.keys) show(data);
   } catch {
     offline();
   }

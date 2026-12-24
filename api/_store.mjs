@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const { zones } = JSON.parse(readFileSync(new URL("../web/map.json", import.meta.url), "utf8"));
 const COUNTED = ["visits", "clicks", "download", "install", "github"]; // What web/count.js adds up.
-const PLACE = process.env.VERCEL_ENV === "production" ? "" : "preview:"; // Previews must not touch the real totals.
+export const PLACE = process.env.VERCEL_ENV === "production" ? "" : "preview:"; // Previews must not touch the real totals.
 const WORLD = `${PLACE}world`;
 const SITE = `${PLACE}site`;
 const DAYS = `${PLACE}days`; // "2026-12-24:visits" and so on, in UTC. The download counts in it are running totals.
@@ -109,8 +109,23 @@ export async function answer(work) {
   }
 }
 
+// How often each address asked in this minute. It is only in this server's memory, and empty again a minute later.
+const asked = new Map();
+let minute = 0;
+
+/** Whether an address asks far more often than a room full of people would. That keeps one script from filling the counters. */
+export function busy(request) {
+  const now = Math.floor(Date.now() / 60_000);
+  if (now !== minute) asked.clear();
+  minute = now;
+  const address = request.headers.get("x-real-ip") ?? "";
+  asked.set(address, (asked.get(address) ?? 0) + 1);
+  return asked.get(address) > 240;
+}
+
 /** Read a short JSON object and pass it on, or refuse it. */
 export async function take(request, work) {
+  if (busy(request)) return reply({}, 429);
   const text = await request.text();
   let message = null;
   if (text.length <= 500 && request.headers.get("content-type")?.startsWith("application/json")) {

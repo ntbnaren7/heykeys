@@ -95,7 +95,7 @@ class World:
         with self.lock:
             self.data["keys"] += keys
             self.data["people"] += visit.get("new") is True
-            if zone in ZONES:
+            if isinstance(zone, str) and zone in ZONES:
                 entry = self.data["zones"].setdefault(zone, {"people": 0, "keys": 0})
                 entry["keys"] += keys
                 entry["people"] += visit.get("new") is True
@@ -151,7 +151,8 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        size = int(self.headers.get("Content-Length") or 0)
+        size = self.headers.get("Content-Length", "")
+        size = int(size) if size.isdecimal() and size.isascii() else 0
         take = {"/api/world": self.server.world.add, "/api/count": self.server.world.count}.get(self.path)
         if not take or self.headers.get_content_type() != "application/json" or size > 500:
             return self.send_error(400)

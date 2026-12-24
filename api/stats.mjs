@@ -1,6 +1,6 @@
 // The owner's numbers, behind a password that is only in Vercel's settings (STATS_PASSWORD).
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { answer, reply, stats, store, take } from "./_store.mjs";
+import { PLACE, answer, reply, stats, store, take } from "./_store.mjs";
 
 const password = process.env.STATS_PASSWORD;
 const STAY = 90 * 24 * 60 * 60; // Seconds until the browser has to ask again.
@@ -21,9 +21,10 @@ export const GET = (request) => allowed(request) ? answer(stats) : reply({}, 401
 export const POST = (request) => take(request, async ({ password: given }) => {
   if (!password || typeof given !== "string") return null;
   // The address itself isn't kept, only a mark made from it, and that is gone after ten minutes.
-  const key = `tries:${sign(request.headers.get("x-real-ip") ?? "").slice(0, 24)}`;
+  const key = `${PLACE}tries:${sign(request.headers.get("x-real-ip") ?? "").slice(0, 24)}`;
   const [tries] = await store([["INCR", key], ["EXPIRE", key, 600, "NX"]]);
-  if (tries > TRIES) return reply({}, 429);
+  // Without a count there is no guessing either.
+  if (!(tries <= TRIES)) return reply({}, 429);
   if (!same(given.trim(), password)) return reply({}, 401);
   await store([["DEL", key]]);
   const until = Math.floor(Date.now() / 1000) + STAY;
