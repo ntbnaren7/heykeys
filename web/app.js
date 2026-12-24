@@ -11,7 +11,7 @@ import "./computers.js";
 import "./open.js";
 import "./footer.js";
 import "./count.js";
-import { mark } from "./motion.js";
+import "./motion.js";
 
 /* Navigation */
 
@@ -20,12 +20,10 @@ const spy = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     for (const link of links) link.toggleAttribute("aria-current", link.hash === `#${entry.target.id}`);
-    mark(links.find((link) => link.hasAttribute("aria-current")));
+    $("where").textContent = links.find((link) => link.hasAttribute("aria-current"))?.firstChild.textContent ?? "Menu";
   }
 }, { rootMargin: "-45% 0px -50% 0px" });
 for (const section of document.querySelectorAll("main > section")) spy.observe(section);
-
-addEventListener("resize", () => mark(links.find((link) => link.hasAttribute("aria-current"))));
 
 /* Facts that come from the build */
 

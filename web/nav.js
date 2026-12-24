@@ -1,19 +1,21 @@
-// The navbar, shared by the website and the docs: the phone menu, and the sound button.
+// The row of keys at the bottom of every page: its space bar says where you are and opens the menu, which fills the screen.
 import { $, bus, change, player, slug, state, tap } from "./core.js";
 
-function toggleMenu(open) {
-  $("menu").classList.toggle("open", open);
-  $("menuButton").setAttribute("aria-expanded", open);
-}
-$("menuButton").onclick = () => toggleMenu(!$("menu").classList.contains("open"));
-$("menu").onclick = (event) => { if (event.target.closest("a")) toggleMenu(false); };
-addEventListener("keydown", (event) => { if (event.key === "Escape") toggleMenu(false); });
+const bar = $("bar");
+const menu = $("menu");
+$("menuButton").onclick = () => menu.showModal();
+menu.addEventListener("click", (event) => { if (event.target.closest("a")) menu.close(); });
 
-// The strip behind the navbar comes with the first bit of scrolling, and leaves at the top.
-const bar = document.querySelector("body > nav");
-const lift = () => bar.classList.toggle("top", scrollY < 12);
-addEventListener("scroll", lift, { passive: true });
-lift();
+// It leaves when the footer arrives, which has links of its own.
+new IntersectionObserver(([entry]) => bar.classList.toggle("away", entry.isIntersecting), { rootMargin: "0px 0px -30% 0px" }).observe(document.querySelector("footer"));
+
+// The space bar fills up as the page goes by.
+const along = () => bar.style.setProperty("--along", Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+addEventListener("scroll", along, { passive: true });
+addEventListener("resize", along);
+along();
+bus.addEventListener("key", ({ detail }) => { if (detail.id === 32) $("menuButton").classList.toggle("pressed", !detail.release); });
+bus.addEventListener("textend", () => $("menuButton").classList.remove("pressed"));
 
 function renderMute() {
   const { muted } = player.settings;

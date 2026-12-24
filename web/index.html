@@ -12,22 +12,26 @@
 </head>
 <body>
 <a class="skip" href="#switches">Skip to the switches</a>
-<nav class="top" aria-label="Main">
-  <a class="logo" href="#top" aria-label="HeyKeys"><b>hey</b></a>
-  <div id="menu">
-    <i id="marker" aria-hidden="true"></i>
-    <a href="#switches">Switches</a>
-    <a href="#watch">Watch it work</a>
-    <a href="#open-source">Open source</a>
-    <a data-page href="docs.html">Docs</a>
-    <a data-page href="notes.html">Build notes</a>
-  </div>
-  <div class="now">
-    <button id="mute" class="keycap dome" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></span></button>
-    <a href="#download" class="keycap small"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>Download</span></a>
-    <button id="menuButton" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button>
-  </div>
+<nav id="bar" aria-label="Main">
+  <a class="logo" href="#top" aria-label="HeyKeys, back to the start"><b>hey</b></a>
+  <button id="menuButton" class="keycap plain" aria-haspopup="dialog" aria-controls="menu"><span><b id="where">Menu</b><i aria-hidden="true"></i></span></button>
+  <button id="mute" class="keycap plain" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></span></button>
+  <a href="#download" class="keycap"><span>Get it</span></a>
 </nav>
+<dialog id="menu" aria-label="Menu">
+  <ul>
+    <li style="--i:0"><a href="#switches"><b>Switches</b><span>All of them, on one tester.</span></a></li>
+    <li style="--i:1"><a href="#typing"><b>Typing test</b><span>How fast are you, and how good does it sound?</span></a></li>
+    <li style="--i:2"><a href="#watch"><b>Watch it work</b><span>From your key to your ears.</span></a></li>
+    <li style="--i:3"><a href="#computers"><b>On your computer</b><span>The app on a Mac and on a PC.</span></a></li>
+    <li style="--i:4"><a href="#world"><b>Right now</b><span>Who’s typing, and where.</span></a></li>
+    <li style="--i:5"><a href="#download"><b>Get HeyKeys</b><span>Free, for Windows and Mac.</span></a></li>
+    <li style="--i:6"><a href="#open-source"><b>Open source</b><span>See how it’s made, and change it.</span></a></li>
+    <li style="--i:7"><a data-page href="docs.html"><b>Docs</b><span>Set it up, or make a switch of your own.</span></a></li>
+    <li style="--i:8"><a data-page href="notes.html"><b>Build notes</b><span>What went into every version.</span></a></li>
+  </ul>
+  <form method="dialog"><button class="keycap plain"><span>Close</span></button></form>
+</dialog>
 <p id="notice" role="alert" hidden></p>
 
 <main>

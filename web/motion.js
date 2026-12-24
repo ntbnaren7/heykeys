@@ -148,16 +148,6 @@ if (!still) {
   }
 }
 
-/* The highlight in the navbar slides between links */
-
-const marker = $("marker");
-export function mark(link) {
-  marker.classList.toggle("on", !!link?.offsetWidth);
-  if (!link?.offsetWidth) return;
-  marker.style.width = `${link.offsetWidth}px`;
-  marker.style.translate = `${link.offsetLeft}px`;
-}
-
 /* Buttons shaped like keys go down, sound, and come back up like keys */
 
 const DOWN = 110; // Even the quickest click stays down this many milliseconds, so it can be seen.

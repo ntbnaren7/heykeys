@@ -3,12 +3,8 @@ import { $, bus, colorOf, element, player, refresh, select, state, tap, textOn, 
 import "./nav.js";
 import "./footer.js";
 import "./count.js";
-import { glide, mark } from "./motion.js";
+import { glide } from "./motion.js";
 
-const here = document.querySelector("#menu [aria-current]");
-mark(here);
-document.fonts.ready.then(() => mark(here));
-addEventListener("resize", () => mark(here));
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* A board seen from above one corner, with its version on three keycaps. The oldest has no caps yet. */

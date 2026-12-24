@@ -6,12 +6,7 @@ import "./nav.js";
 import "./footer.js";
 import "./count.js";
 import { knob } from "./knob.js";
-import { glide, mark } from "./motion.js";
-
-const here = document.querySelector("#menu [aria-current]");
-mark(here);
-document.fonts.ready.then(() => mark(here));
-addEventListener("resize", () => mark(here));
+import { glide } from "./motion.js";
 
 /* The pad stays beside the page: one key for each topic, and a knob. Both follow the scrolling, and both can lead it. */
 
