@@ -46,7 +46,8 @@ version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 cp Info.plist "$app/Contents/"
 plutil -insert CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
 plutil -insert CFBundleVersion -string "$version" "$app/Contents/Info.plist"
-codesign --sign - "$app"
+# With the hardened runtime, no other program can put its code into HeyKeys to hear keys with the permission it was given.
+codesign --sign - --options runtime "$app"
 codesign --verify --strict "$app"
 
 rm -rf "$out/HeyKeys.app"

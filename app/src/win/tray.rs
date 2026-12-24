@@ -2,6 +2,7 @@
 
 use crate::ui::logo;
 use crate::ui::paint::{Canvas, hex, rect};
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -37,25 +38,27 @@ pub fn keycap(size: i32, color: u32, down: bool) -> Icon {
     }
 }
 
+/// Windows may hand this thread another message while it changes the icon, and that can come back here. So nothing in it
+/// stays borrowed during those calls.
 pub struct Tray {
     window: HWND,
-    icons: [Icon; 2],
-    down: bool,
+    icons: RefCell<[Icon; 2]>,
+    down: Cell<bool>,
 }
 
 impl Tray {
     pub fn new(window: HWND) -> Self {
         let blank = || Icon(HICON::default());
-        Tray { window, icons: [blank(), blank()], down: false }
+        Tray { window, icons: RefCell::new([blank(), blank()]), down: Cell::new(false) }
     }
 
     fn data(&self, flags: NOTIFY_ICON_DATA_FLAGS) -> NOTIFYICONDATAW {
-        NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.window, uID: ID, uFlags: flags, uCallbackMessage: CLICKED, hIcon: self.icons[usize::from(self.down)].0, ..Default::default() }
+        NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.window, uID: ID, uFlags: flags, uCallbackMessage: CLICKED, hIcon: self.icons.borrow()[usize::from(self.down.get())].0, ..Default::default() }
     }
 
-    pub fn dress(&mut self, color: u32, tip: &str) {
+    pub fn dress(&self, color: u32, tip: &str) {
         let size = unsafe { GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForWindow(self.window)) };
-        let old = std::mem::replace(&mut self.icons, [keycap(size, color, false), keycap(size, color, true)]);
+        let old = self.icons.replace([keycap(size, color, false), keycap(size, color, true)]);
         let mut data = self.data(NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP);
         write(&mut data.szTip, tip);
         unsafe {
@@ -66,9 +69,8 @@ impl Tray {
         drop(old);
     }
 
-    pub fn dip(&mut self, down: bool) {
-        if self.down != down {
-            self.down = down;
+    pub fn dip(&self, down: bool) {
+        if self.down.replace(down) != down {
             let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &self.data(NIF_ICON)) };
         }
     }

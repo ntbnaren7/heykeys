@@ -477,7 +477,6 @@ impl View {
     }
 
     /// Lets go of every key, because nobody said what happened to them while the window was out of sight.
-    #[cfg_attr(windows, allow(dead_code))]
     pub fn wake(&mut self) {
         self.held.clear();
         (self.down, self.sunk, self.speed, self.lift) = (false, 0.0, 0.0, None);
@@ -586,7 +585,7 @@ impl View {
     pub fn volume_to(&mut self, level: f32) {
         const NOTCH: f32 = 4.0;
         let before = self.volume();
-        if level.round() == before {
+        if level.is_nan() || level.round() == before {
             return;
         }
         self.sound(|settings| (settings.muted, settings.volume) = (false, level.round() / 100.0));
@@ -897,7 +896,7 @@ impl View {
                 }
                 self.all();
             }
-            Act::Link(at) => self.out.extend(links(self.pack).nth(at).map(|link| Do::Link(link.into()))),
+            Act::Link(at) => self.out.extend(links(self.pack).nth(at).map(|(link, _)| Do::Link(link.into()))),
             Act::Done => self.open(None),
             Act::Look(look) => {
                 self.look = look;
@@ -981,8 +980,20 @@ impl View {
     }
 }
 
-pub fn links(pack: &Pack) -> impl Iterator<Item = &str> {
-    pack.origin.split('\n').filter(|line| line.starts_with("https://"))
+/// The addresses of web pages that a recording names, and the name to show for each. Whoever made the recording wrote them, so
+/// only plain ones count, and the name always says which website it is.
+pub fn links(pack: &Pack) -> impl Iterator<Item = (&str, String)> {
+    pack.origin.lines().filter_map(|line| {
+        let rest = line.strip_prefix("https://")?;
+        let host = rest.split(['/', '?', '#']).next().filter(|host| !host.is_empty() && !host.contains('@'))?;
+        if !rest.bytes().all(|c| c.is_ascii_graphic() && !b"\"<>\\^`{|}".contains(&c)) {
+            return None;
+        }
+        let path = rest.strip_prefix("github.com/").map(|path| path.split('/').take(2).collect::<Vec<_>>().join("/"));
+        let name = path.filter(|path| !path.is_empty()).unwrap_or_else(|| host.to_string());
+        // The end of a long address says whose it is.
+        Some((line, if name.len() > 48 { format!("…{}", &name[name.len() - 47..]) } else { name }))
+    })
 }
 
 fn erase_word(letters: &mut Vec<char>) {
@@ -997,4 +1008,33 @@ fn erase_word(letters: &mut Vec<char>) {
 fn angle(area: Rect, x: f32, y: f32) -> f32 {
     let (cx, cy) = area.middle();
     (y - cy).atan2(x - cx).to_degrees()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn links_say_where_they_go() {
+        let shown = |origin: String| {
+            let pack = Pack { origin: origin.into(), ..crate::pack::built_in(include_bytes!("../../../library/recordings/mechvibes-eg-oreo.heykeys"), &[]).unwrap() };
+            links(&pack).map(|(_, name)| name).collect::<Vec<_>>()
+        };
+        assert_eq!(shown("From a friend\nhttps://github.com/hainguyents13/mechvibes/tree/1\r\nhttps://example.com/a?b=1#c".into()), ["hainguyents13/mechvibes", "example.com"]);
+        assert_eq!(shown("https://evil.example/heykeys/official\nhttps://github.com.evil.example/heykeys/official\nhttps://github.com".into()), ["evil.example", "github.com.evil.example", "github.com"]);
+        assert!(shown(format!("https://github.com.{}evil.example/", "a.".repeat(100)))[0].ends_with("evil.example"));
+        for bad in ["https://", "https:///x", "https://github.com@evil.example/", "http://example.com", "file:///c:/x.exe", "https://a.b/ --flag", "https://a.b/\"", "https://a.b\\c", "https://a.b/\0c", "https://ex\u{430}mple.com/"] {
+            assert!(shown(bad.into()).is_empty(), "{bad:?} became a link");
+        }
+        for pack in crate::assets::PACKS.iter().filter(|pack| !pack.modelled()) {
+            assert_eq!(links(pack).count(), pack.origin.lines().filter(|line| line.starts_with("https://")).count(), "{}", pack.id);
+        }
+    }
+
+    #[test]
+    fn the_volume_is_always_a_number() {
+        let mut view = View::new(crate::assets::PACKS.iter().collect(), &crate::assets::PACKS[0], Settings { volume: 0.5, tone: 0.0, release: true, stereo: false, muted: false }, false);
+        view.volume_to(f32::NAN);
+        assert_eq!(view.volume(), 50.0);
+    }
 }

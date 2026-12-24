@@ -39,7 +39,8 @@ impl Item {
     pub fn dress(&self, mtm: MainThreadMarker, color: u32, name: &str, on: bool) {
         self.caps.replace([keycap(SIZE, color, false), keycap(SIZE, color, true)]);
         if let Some(button) = self.button(mtm) {
-            button.setTitle(&NSString::from_str(&format!(" {name}")));
+            // macOS hides an item that is too wide, and an added recording can have any name.
+            button.setTitle(&NSString::from_str(&format!(" {}", name.chars().take(40).collect::<String>())));
             button.setToolTip(Some(&NSString::from_str(if on { "HeyKeys" } else { "HeyKeys, paused" })));
         }
         self.show(mtm);

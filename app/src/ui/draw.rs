@@ -1095,9 +1095,9 @@ impl Pen<'_> {
             Sheet::Ask => return self.ask(y, from),
             Sheet::About { notice } => {
                 let made = format!("{} HeyKeys works this sound out from a model of the build. There’s no recording behind it.", pack.blurb);
-                self.paragraph(&mut y, if pack.modelled() { &made } else if pack.edits.is_empty() { &pack.blurb } else { &pack.edits }, &BODY, ink, 15.0 * LINE);
+                self.paragraph(&mut y, if pack.ours() { &made } else if pack.edits.is_empty() { &pack.blurb } else { &pack.edits }, &BODY, ink, 15.0 * LINE);
                 y += 18.0;
-                let author = if pack.modelled() { "" } else { &pack.author };
+                let author = if pack.ours() { "" } else { &pack.author };
                 let facts = [("Mechanism", &*pack.mechanism), ("Keycaps", &pack.keycaps), ("Mount", &pack.mount), ("Plate", &pack.plate), ("Case", &pack.case), ("Mods", &pack.mods), ("Recorded by", author), ("License", &pack.license)];
                 let facts: Vec<_> = facts.into_iter().filter(|fact| known(fact.1)).collect();
                 let (small, strong) = (style(13.0, 500.0), style(15.0, 750.0));
@@ -1115,12 +1115,10 @@ impl Pen<'_> {
                     y += tall + 12.0;
                 }
                 y -= 12.0;
-                if !pack.modelled() {
-                    for (at, link) in links(pack).enumerate() {
+                if !pack.ours() {
+                    for (at, (_, name)) in links(pack).enumerate() {
                         y += 9.0;
                         let x = self.c.text(318.0, top(y, 21.75, &BODY), "Source: ", &BODY, ink);
-                        let path = link.trim_start_matches("https://").split('/').skip(1).take(2).collect::<Vec<_>>().join("/");
-                        let name = if path.is_empty() { link.trim_start_matches("https://").to_string() } else { path };
                         let write = top(y, 21.75, &BODY);
                         let end = self.c.text(x, write, &name, &BODY, ink);
                         self.c.fill(rect(x, write + 2.5, end - x, 1.0), 0.0, ink);
@@ -1273,7 +1271,7 @@ pub(super) mod tests {
         Box::leak(Box::new(Pack {
             id: format!("strange-{at}").into(), title: if at.is_multiple_of(3) { "W".repeat(300).into() } else { word(0).into() }, label: word(0).into(), model: word(1).into(), feel: word(2).into(),
             mechanism: word(3).into(), keycaps: word(4).into(), mount: long.clone().into(), plate: word(5).into(), case: word(6).into(), mods: word(7).into(), author: long.into(), license: "MIT".into(),
-            notice: format!("{}\n\n{}", "x".repeat(900), word(1).repeat(400)).into(), origin: "https://\nhttps://example.com/é\nnothing".into(), edits: word(8).into(), blurb: word(1).into(),
+            notice: format!("{}\n\n{}", "x".repeat(900), word(1).repeat(400)).into(), origin: "https://\nhttps://example.com/é\nhttps://example.com/a\nnothing".into(), edits: word(8).into(), blurb: word(1).into(),
             tags: format!("{} {}  {}", word(0), word(1), word(8)).into(), color: 0x5fdb9a, mode: [Mode::Full, Mode::TypingDemo, Mode::SwitchPreview][at % 3], source: Source::BuiltIn(&[]),
         }))
     }

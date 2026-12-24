@@ -26,7 +26,7 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::Com::*;
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories};
 use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, SetProcessWorkingSetSize};
 use windows::Win32::UI::Controls::Dialogs::*;
 use windows::Win32::UI::Controls::{MARGINS, WM_MOUSELEAVE};
@@ -67,7 +67,7 @@ struct App {
     scale: Cell<f32>,
     active: Cell<bool>,
     focus: Cell<Option<Act>>,
-    tray: RefCell<Tray>,
+    tray: Tray,
     icons: RefCell<Vec<Icon>>,
     taskbar: u32,
 }
@@ -78,6 +78,8 @@ thread_local! {
 
 pub fn run() {
     unsafe {
+        // Libraries come only from Windows itself, never from the folder that HeyKeys was downloaded to.
+        let _ = SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);
         if std::env::args().any(|argument| argument == "--quit") {
             // How the heykeys command closes the copy that is running.
             if let Ok(window) = FindWindowW(CLASS, None) {
@@ -88,6 +90,9 @@ pub fn run() {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         // The name the earlier app used, so the two never play over each other.
         let instance = CreateMutexW(None, true, w!("Local\\HeyKeys.Desktop"));
+        if instance.is_err() {
+            return tell("HeyKeys is already running as an administrator. Quit it from its tray icon, then start this one.");
+        }
         if GetLastError() == ERROR_ALREADY_EXISTS {
             match FindWindowW(CLASS, None) {
                 Ok(window) => {
@@ -123,7 +128,7 @@ pub fn run() {
         let usual = find(store::DEFAULT_SWITCH).unwrap_or(packs[0]);
         let app: &'static App = Box::leak(Box::new(App {
             window, audio, keyboard: Keyboard::start(audio, window), store: RefCell::new(store), packs: RefCell::new(packs), pack: Cell::new(usual), recordings,
-            view: RefCell::new(None), spread: RefCell::new(None), scale: Cell::new(1.0), active: Cell::new(false), focus: Cell::new(None), tray: RefCell::new(Tray::new(window)), icons: RefCell::default(),
+            view: RefCell::new(None), spread: RefCell::new(None), scale: Cell::new(1.0), active: Cell::new(false), focus: Cell::new(None), tray: Tray::new(window), icons: RefCell::default(),
             taskbar: RegisterWindowMessageW(w!("TaskbarCreated")),
         }));
         APP.set(Some(app));
@@ -139,7 +144,7 @@ pub fn run() {
             let _ = TranslateMessage(&message);
             DispatchMessageW(&message);
         }
-        app.tray.borrow().remove();
+        app.tray.remove();
         app.store.borrow().save();
         drop(instance);
     }
@@ -186,7 +191,7 @@ impl App {
     fn dress(&self) {
         let (pack, on) = (self.pack.get(), self.store.borrow().flag("on"));
         let tip = if on { format!("HeyKeys, {}", pack.title) } else { "HeyKeys, paused".to_string() };
-        self.tray.borrow_mut().dress(if on { pack.color } else { GREY }, &tip);
+        self.tray.dress(if on { pack.color } else { GREY }, &tip);
         let icons = unsafe {
             let dpi = GetDpiForWindow(self.window);
             [(SM_CXSMICON, ICON_SMALL), (SM_CXICON, ICON_BIG)].map(|(metric, kind)| {
@@ -224,7 +229,7 @@ impl App {
         let place: Vec<i32> = self.store.borrow().get("place").as_array().into_iter().flatten().filter_map(|side| Some(side.as_i64()? as i32)).collect();
         unsafe {
             let corner = place.first_chunk::<2>().map(|[left, top]| POINT { x: *left, y: *top });
-            let screen = MonitorFromPoint(corner.map_or(POINT::default(), |at| POINT { x: at.x + 60, y: at.y + 30 }), MONITOR_DEFAULTTOPRIMARY);
+            let screen = MonitorFromPoint(corner.map_or(POINT::default(), |at| POINT { x: at.x.saturating_add(60), y: at.y.saturating_add(30) }), MONITOR_DEFAULTTOPRIMARY);
             let (work, width, height) = self.measure(screen);
             let (left, top) = corner.map_or(((work.left + work.right - width) / 2, (work.top + work.bottom - height) / 2), |at| {
                 (at.x.min(work.right - width).max(work.left), at.y.min(work.bottom - height).max(work.top))
@@ -281,7 +286,7 @@ impl App {
         self.settle();
         if !self.store.borrow().flag("told") {
             self.keep("told", true.into());
-            self.tray.borrow().say("HeyKeys is still playing", "Click its keycap by the clock to open it again, or right-click it to quit.");
+            self.tray.say("HeyKeys is still playing", "Click its keycap by the clock to open it again, or right-click it to quit.");
         }
     }
 
@@ -326,7 +331,7 @@ impl App {
         match wish {
             Do::Play(id, release) => {
                 self.audio.play(id, release);
-                self.tray.borrow_mut().dip(!release);
+                self.tray.dip(!release);
             }
             Do::Tick => self.audio.tick(),
             Do::Choose(pack) => {
@@ -463,7 +468,7 @@ impl App {
         match message {
             HEARD => {
                 let (id, release) = (wparam.0 as u16, wparam.0 >> 16 != 0);
-                self.tray.borrow_mut().dip(!release);
+                self.tray.dip(!release);
                 self.with(|view| view.heard(id, release));
             }
             IMPORT => self.import(),
@@ -561,6 +566,10 @@ impl App {
             WM_ACTIVATE => {
                 self.active.set(wparam.0 & 0xffff != 0);
                 self.listen();
+                // Nobody may hear the keys that are still down come up.
+                if !self.active.get() && self.view.try_borrow().is_ok_and(|view| view.as_ref().is_some_and(|view| !view.held.is_empty())) {
+                    self.with(View::wake);
+                }
                 return None;
             }
             WM_PAINT => {

@@ -112,13 +112,19 @@ impl Pack {
             id: text("id").into(), title: title.into(), label: label.into(), feel: text("switchFeel").into(),
             mechanism: text("switchMechanism").into(), mount: text("mount").into(), plate: text("plate").into(), case: text("caseMaterial").into(),
             mods: text("mods").into(), author: text("recordedBy").into(), license: text("license").into(), notice: text("licenseNotice").into(),
-            origin: text("source").into(), edits: text("edits").into(), blurb: "Recorded from a real keyboard.".into(), tags: tags.into(),
+            origin: text("source").into(), edits: text("edits").into(),
+            blurb: if mode == Mode::Modelled { "Made from a model of a switch." } else { "Recorded from a real keyboard." }.into(), tags: tags.into(),
             keycaps: keycaps.into(), model: model.into(), color, mode, source,
         }
     }
 
     pub fn modelled(&self) -> bool {
         self.mode == Mode::Modelled
+    }
+
+    /// Whether this is one of HeyKeys' own models. One that the user added has an author and a license to name.
+    pub fn ours(&self) -> bool {
+        self.modelled() && matches!(self.source, Source::BuiltIn(_))
     }
 }
 
@@ -207,11 +213,14 @@ pub fn built_in(data: &[u8], source: &'static [u8]) -> Result<Pack, String> {
 }
 
 pub fn load(pack: &Pack) -> Result<Sound, String> {
-    let clips = match &pack.source {
-        Source::BuiltIn(data) => squeeze::open(data, pack.mode.clips()),
-        Source::File(path) => parse(&read(path)?)?.2,
-    };
-    Ok(Sound { mode: pack.mode, clips })
+    match &pack.source {
+        Source::BuiltIn(data) => Ok(Sound { mode: pack.mode, clips: squeeze::open(data, pack.mode.clips()) }),
+        Source::File(path) => {
+            // The file may have been replaced since it was listed, by one with fewer clips.
+            let (mode, _, clips) = parse(&read(path)?)?;
+            Ok(Sound { mode, clips })
+        }
+    }
 }
 
 /// Adds the packs in the user's folder to `packs`. Damaged packs are skipped, and the first pack with an ID wins.
@@ -226,24 +235,24 @@ pub fn discover(packs: &mut Vec<&'static Pack>, folder: &Path) {
     }
 }
 
-/// Copies a pack into the user's folder. The copy is checked before it takes its final name.
+/// Copies a pack into the user's folder. It is read once, so what was checked is what is kept.
 pub fn import(path: &Path, folder: &Path, others: &[&'static Pack]) -> Result<Pack, String> {
-    let pack = describe(path)?;
+    let data = read(path)?;
+    let (mode, metadata, _) = parse(&data)?;
+    // An ID can be a name that Windows keeps for itself, such as "con", so it never stands alone.
+    let target = folder.join(format!("pack-{}.heykeys", metadata["id"].as_str().unwrap_or_default()));
+    let staging = target.with_extension("tmp");
+    let pack = Pack::new(mode, &metadata, Source::File(target.clone()));
     if others.iter().any(|other| other.id == pack.id) {
         return Err("A recording with this ID is already in your library.".into());
     }
     let failed = |error: std::io::Error| format!("The recording could not be copied: {error}.");
     fs::create_dir_all(folder).map_err(failed)?;
-    let staging = folder.join(format!("{}.tmp", pack.id));
-    let target = folder.join(format!("pack-{}.heykeys", pack.id));
-    let result = fs::copy(path, &staging).map_err(failed)
-        .and_then(|_| describe(&staging))
-        .and_then(|_| fs::rename(&staging, &target).map_err(failed));
-    if result.is_err() {
+    fs::write(&staging, &data).and_then(|()| fs::rename(&staging, &target)).map_err(|error| {
         let _ = fs::remove_file(&staging);
-    }
-    result?;
-    describe(&target)
+        failed(error)
+    })?;
+    Ok(pack)
 }
 
 #[cfg(test)]
@@ -358,6 +367,48 @@ mod tests {
         assert!(matches!(&entry.source, Source::File(path) if path.starts_with(&folder)));
         assert!(import(&source, &folder, &[Box::leak(Box::new(entry))]).is_err());
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    /// The same recording with another ID, of any length.
+    fn renamed(data: &[u8], id: &str) -> Vec<u8> {
+        let size = u32::from_le_bytes(*data[8..].first_chunk().unwrap()) as usize;
+        let mut metadata: Map<String, Value> = serde_json::from_slice(&data[12..12 + size]).unwrap();
+        metadata.insert("id".into(), id.into());
+        let json = serde_json::to_vec(&metadata).unwrap();
+        [b"HEYKEY01".as_slice(), &(json.len() as u32).to_le_bytes(), &json, &data[12 + size..]].concat()
+    }
+
+    #[test]
+    fn names_that_windows_keeps_can_be_added() {
+        let folder = std::env::temp_dir().join(format!("heykeys-names-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let good = read(&library("recordings/mechvibes-eg-oreo.heykeys")).unwrap();
+        for id in ["con", "nul", "aux", "com1"] {
+            fs::write(folder.join("new.heykeys"), renamed(&good, id)).unwrap();
+            let pack = import(&folder.join("new.heykeys"), &folder.join("kept"), &[]).unwrap();
+            assert_eq!(pack.id, id);
+            assert_eq!(load(&pack).unwrap().clips.len(), 9);
+        }
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_was_replaced_still_plays() {
+        use crate::mixer::{Mixer, Settings};
+        let folder = std::env::temp_dir().join(format!("heykeys-replaced-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("pack.heykeys");
+        fs::copy(library("modelled/modelled-butterscotch.heykeys"), &file).unwrap();
+        let pack = describe(&file).unwrap();
+        fs::copy(library("recordings/mechvibes-eg-oreo.heykeys"), &file).unwrap();
+        let mut mixer = Mixer::new(Settings { volume: 1.0, tone: 0.0, release: true, stereo: false, muted: false });
+        drop(mixer.load(Some(std::sync::Arc::new(load(&pack).unwrap()))));
+        for key in 0..=255 {
+            mixer.play(key, false);
+            mixer.play(key, true);
+            mixer.fill(&mut [0.0; 64], 48_000.0);
+        }
         fs::remove_dir_all(folder).unwrap();
     }
 }

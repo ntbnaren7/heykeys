@@ -1,3 +1,4 @@
-# Keeps the Visual C++ runtime inside the exe, so nobody has to install it.
+# Keeps the Visual C++ runtime inside the exe, so nobody has to install it. The second flag has Windows look for its own
+# libraries only in its own folder, and never beside the exe, where a download could have left another one.
 [target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/DEPENDENTLOADFLAG:0x800"]

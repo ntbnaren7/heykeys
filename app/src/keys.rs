@@ -1,6 +1,10 @@
 //! Key rules shared with the Windows app and web/engine.js. Every key has a Windows virtual-key code, so a key keeps
 //! the same pitch and side on every system. `RIGHT` marks the right Shift, Control, and Option.
 
+use std::time::Instant;
+#[cfg(any(windows, test))]
+use std::time::Duration;
+
 pub const RIGHT: u16 = 0x100;
 pub const FN: u16 = 0xff;
 pub const CAPS_LOCK: u16 = 0x14;
@@ -107,7 +111,11 @@ pub fn mac_modifier(code: u16) -> Option<u64> {
 }
 
 /// Pairs every release with its press, so holding a key makes one sound. `C` tells physical keys apart.
-pub struct Held<C>(Vec<(C, u16)>);
+pub struct Held<C>(Vec<(C, u16, Instant)>);
+
+/// Longer than Windows ever waits before it repeats a key that is held down.
+#[cfg(any(windows, test))]
+const LOST: Duration = Duration::from_millis(2500);
 
 impl<C: PartialEq> Held<C> {
     pub fn new() -> Self {
@@ -116,11 +124,24 @@ impl<C: PartialEq> Held<C> {
 
     /// Returns the key to play. A release gives the ID its press had, even if Num Lock or Shift has since changed it.
     pub fn change(&mut self, code: C, id: u16, release: bool) -> Option<u16> {
-        let at = self.0.iter().position(|(held, _)| *held == code);
+        let at = self.0.iter().position(|(held, ..)| *held == code);
         match (at, release) {
             (Some(at), true) => Some(self.0.swap_remove(at).1),
-            (None, false) => { self.0.push((code, id)); Some(id) }
+            (None, false) => { self.0.push((code, id, Instant::now())); Some(id) }
             _ => None,
+        }
+    }
+
+    /// Call this before `change` where the system doesn't say whether a press is a repeat. A held key repeats all the time, so
+    /// one that was quiet for long came up unheard, as happens when the PC is locked or an administrator's window is in front.
+    #[cfg(any(windows, test))]
+    pub fn repeats(&mut self, code: C, now: Instant) {
+        if let Some(at) = self.0.iter().position(|(held, ..)| *held == code) {
+            if now.saturating_duration_since(self.0[at].2) > LOST {
+                self.0.swap_remove(at);
+            } else {
+                self.0[at].2 = now;
+            }
         }
     }
 
@@ -168,5 +189,18 @@ mod tests {
         assert_eq!(held.change(1, 0x61, false), None);
         assert_eq!(held.change(1, 0x23, true), Some(0x61));
         assert_eq!(held.change(1, 0x23, true), None);
+    }
+
+    #[test]
+    fn a_lost_release_silences_nothing() {
+        let (mut held, start) = (Held::new(), Instant::now());
+        let after = |seconds: f32| start + Duration::from_secs_f32(seconds);
+        assert_eq!(held.change(1, 0x4c, false), Some(0x4c));
+        for step in 1..20 {
+            held.repeats(1, after(step as f32 * 2.0));
+            assert_eq!(held.change(1, 0x4c, false), None, "a held key sounded again");
+        }
+        held.repeats(1, after(60.0));
+        assert_eq!(held.change(1, 0x4c, false), Some(0x4c));
     }
 }

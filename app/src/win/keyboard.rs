@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::ffi::c_void;
 use std::sync::mpsc;
 use std::thread;
+use std::time::Instant;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::*;
@@ -20,6 +21,7 @@ struct State {
     audio: &'static Audio,
     window: HWND,
     held: Held<(isize, u32)>,
+    on: bool,
 }
 
 thread_local! {
@@ -41,7 +43,7 @@ impl Keyboard {
         let window = Handle(window);
         thread::Builder::new().name("HeyKeys keyboard".into()).spawn(move || {
             let Handle(window) = { window };
-            STATE.set(Some(State { audio, window, held: Held::new() }));
+            STATE.set(Some(State { audio, window, held: Held::new(), on: false }));
             unsafe {
                 let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
                 let instance = GetModuleHandleW(None).unwrap_or_default().into();
@@ -67,6 +69,10 @@ unsafe extern "system" fn heard(window: HWND, message: u32, wparam: WPARAM, lpar
     match message {
         LISTEN => {
             let on = wparam.0 != 0;
+            // Nothing changes when HeyKeys' own window comes to the front, and the keys held right then still come up.
+            if STATE.with_borrow_mut(|state| state.as_mut().is_none_or(|state| std::mem::replace(&mut state.on, on) == on)) {
+                return LRESULT(0);
+            }
             let device = RAWINPUTDEVICE {
                 usUsagePage: 1, usUsage: 6, dwFlags: if on { RIDEV_INPUTSINK | RIDEV_DEVNOTIFY } else { RIDEV_REMOVE },
                 hwndTarget: if on { window } else { HWND::default() },
@@ -115,7 +121,10 @@ fn key(source: isize, input: RAWKEYBOARD) {
         scan => u32::from(scan) | (flags & (RI_KEY_E0 | RI_KEY_E1)) << 16,
     };
     STATE.with_borrow_mut(|state| {
-        let Some(State { audio, window, held }) = state else { return };
+        let Some(State { audio, window, held, .. }) = state else { return };
+        if !release {
+            held.repeats((source, place), Instant::now());
+        }
         let Some(id) = held.change((source, place), id, release) else { return };
         audio.play(id, release);
         let _ = unsafe { PostMessageW(Some(*window), super::HEARD, WPARAM(usize::from(id) | usize::from(release) << 16), LPARAM(0)) };
