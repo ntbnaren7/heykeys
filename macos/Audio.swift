@@ -4,6 +4,7 @@ import Foundation
 final class Audio {
     private let engine = AVAudioEngine()
     private let nodes = (0..<16).map { _ in AVAudioPlayerNode() }
+    private var lastTakes = [Int](repeating: 0, count: 12)
     private var samples: [AVAudioPCMBuffer] = []
     private var mode: String?
     private var nextVoice = 0
@@ -45,14 +46,42 @@ final class Audio {
         engine.stop()
     }
 
-    func play(category: Int, release: Bool, volume: Float) throws {
+    func play(key: Int, category: Int, release: Bool, volume: Float) throws {
         guard volume > 0, !samples.isEmpty, mode != "typing-demo" || !release else { return }
         try start()
-        let sound = Recording.clipIndex(mode: mode, category: category, release: release, take: Int.random(in: 0..<3))
+        // Never play the same take twice in a row for one kind of key.
+        let count = Recording.takeCount(mode: mode)
+        let group = (release ? 6 : 0) + category
+        var take = Int.random(in: 0..<count)
+        if take == lastTakes[group] { take = (take + 1) % count }
+        lastTakes[group] = take
+        let sound = Recording.clipIndex(mode: mode, category: category, release: release, take: take)
         let node = nodes[nextVoice]
         nextVoice = (nextVoice + 1) % nodes.count
+        var buffer = samples[sound]
         node.volume = volume
-        node.scheduleBuffer(samples[sound], at: nil, options: .interrupts, completionHandler: nil)
+        if mode == "modelled" {
+            // Each physical key keeps its own slight pitch, and each press varies a little.
+            let rate = 1 + Float(key * 31 % 61 - 30) / 1000 + Float.random(in: -0.02...0.02)
+            buffer = repitched(buffer, rate: rate) ?? buffer
+            node.volume = volume * Float.random(in: 0.88...1)
+        }
+        node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
         if !node.isPlaying { node.play() }
+    }
+
+    private func repitched(_ source: AVAudioPCMBuffer, rate: Float) -> AVAudioPCMBuffer? {
+        let last = Int(source.frameLength) - 1
+        let frames = Int(Float(last) / rate)
+        guard frames > 0, let input = source.floatChannelData?[0],
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+              let output = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = AVAudioFrameCount(frames)
+        for frame in 0..<frames {
+            let position = Float(frame) * rate
+            let index = min(Int(position), last - 1)
+            output[frame] = input[index] + (input[index + 1] - input[index]) * (position - Float(index))
+        }
+        return buffer
     }
 }

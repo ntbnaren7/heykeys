@@ -23,15 +23,18 @@ struct Recording {
     }
 
     private static let clipCount = 36
+    private static let modelledClipCount = 60
     private static let maxFrames = 24_000
     private static let metadataLimit = 32_768
     let url: URL
     let metadata: Metadata
     let clips: [Data]
     var id: String { metadata.id }
+    var isModelled: Bool { metadata.mode == "modelled" }
     var isTypingDemo: Bool { metadata.mode == "typing-demo" }
     var name: String {
         if isTypingDemo { return "\(metadata.board) (typing demo)" }
+        if isModelled { return "\(metadata.switchModel) (\(metadata.switchFeel))" }
         if metadata.mode == "switch-preview", metadata.board == "Unknown" {
             let keycap = metadata.keycaps == "Unknown" ? "" : " (\(metadata.keycaps) keycaps)"
             return "\(metadata.switchBrand) \(metadata.switchModel)\(keycap)"
@@ -40,12 +43,14 @@ struct Recording {
     }
     var details: String {
         let m = metadata
+        let source: String = isModelled ? "Mount: \(m.mount)" : "Microphone: \(m.microphone)"
+        let maker: String = isModelled ? "Made by \(m.recordedBy)" : "Recorded by \(m.recordedBy)"
         var lines = [
             "\(m.switchFeel) / \(m.switchMechanism)",
             "Case: \(m.caseMaterial)   Plate: \(m.plate)",
             "Keycaps: \(m.keycaps)", "Stabilizers: \(m.stabilizers)", "Modifications: \(m.mods)",
-            "", "Microphone: \(m.microphone)", "Setup: \(m.setup)",
-            "Recorded by \(m.recordedBy)" + (m.recordedOn == "Unknown" ? "" : " on \(m.recordedOn)"),
+            "", source, "Setup: \(m.setup)",
+            maker + (m.recordedOn == "Unknown" ? "" : " on \(m.recordedOn)"),
             "License: \(m.license)"
         ]
         if let tags = m.soundTags, !tags.isEmpty {
@@ -61,13 +66,15 @@ struct Recording {
         return lines.joined(separator: "\n")
     }
 
+    static func takeCount(mode: String?) -> Int { mode == "modelled" ? 5 : 3 }
+
     static func clipIndex(mode: String?, category: Int, release: Bool, take: Int) -> Int {
         switch mode {
         case "typing-demo": return take
         case "switch-preview":
             if !release && (1...3).contains(category) { return 5 + category }
             return (release ? 3 : 0) + take
-        default: return ((release ? 6 : 0) + category) * 3 + take
+        default: return ((release ? 6 : 0) + category) * takeCount(mode: mode) + take
         }
     }
 
@@ -79,7 +86,7 @@ struct Recording {
 
     static func read(_ url: URL, loadAudio: Bool) throws -> Recording {
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= 12 + metadataLimit + clipCount * (4 + maxFrames * 2)
+        guard size <= 12 + metadataLimit + modelledClipCount * (4 + maxFrames * 2)
         else { throw PackError.invalidFormat }
         let data = try Data(contentsOf: url, options: .mappedIfSafe)
         guard data.starts(with: "HEYCLK01".utf8) else { throw PackError.invalidFormat }
@@ -119,6 +126,7 @@ struct Recording {
         case nil: storedClipCount = clipCount
         case "typing-demo": storedClipCount = 3
         case "switch-preview": storedClipCount = 9
+        case "modelled": storedClipCount = modelledClipCount
         default: throw PackError.invalidFormat
         }
         var clips: [Data] = []
@@ -149,7 +157,10 @@ struct Recording {
                       seen.insert(entry.id).inserted else { return nil }
                 return entry
             }
-            return recordings.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            return recordings.sorted {
+                if $0.isModelled != $1.isModelled { return $0.isModelled }
+                return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+            }
         }
     }
 }

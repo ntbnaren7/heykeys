@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeyClicks: free mechanical keyboard sounds</title>
+<meta name="description" content="HeyClicks plays a mechanical switch every time you press a key. Free, open source, and yours to try in the browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='8' fill='%23a5662a'/><rect x='6' y='4' width='20' height='19' rx='5' fill='%23e9a94f'/></svg>">
+<link rel="preload" href="fonts/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#switches">Skip to the switches</a>
+<nav aria-label="Main">
+  <a class="logo" href="#top">HeyClicks</a>
+  <div id="menu">
+    <a href="#switches">Switches</a>
+    <a href="#typing">Typing test</a>
+    <a href="#watch">Watch it work</a>
+    <a href="#world">World</a>
+    <a href="#open-source">Open source</a>
+  </div>
+  <div class="now">
+    <a href="#switches" class="chip" title="Change switch"><span data-cap></span><span data-name>Loading</span></a>
+    <button id="mute" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <a href="#download" class="solid">Download</a>
+    <button id="menuButton" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+  </div>
+</nav>
+<p id="notice" role="alert" hidden></p>
+
+<main>
+<section id="top" class="hero">
+  <div class="wrap">
+    <div class="pitch">
+      <h1>Make your keyboard sound like a better one</h1>
+      <div>
+        <p>HeyClicks plays a mechanical switch every time you press a key. Pick from <span data-count>dozens of</span> of them. It’s free, and it always will be.</p>
+        <div class="actions"><a class="solid" href="#download">Download free</a><button class="outline" data-choose>Help me choose</button></div>
+      </div>
+    </div>
+    <div id="keyboard" role="group" aria-label="On-screen keyboard"></div>
+    <div class="playing">
+      <button class="round" data-step="-1" aria-label="Previous switch"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="round" data-step="1" aria-label="Next switch"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <p><b data-name></b> <span data-blurb></span></p>
+      <p class="hint">Go on, press any key.</p>
+    </div>
+  </div>
+</section>
+
+<section id="switches">
+  <div class="wrap">
+    <header>
+      <h2>Try every switch</h2>
+      <p>Linear, tactile, clicky, loud, or barely there. Press one to hear it, and the whole page will play it.</p>
+    </header>
+    <div class="tester">
+      <aside class="panel" aria-label="Selected switch">
+        <div class="top"><span data-cap class="large"></span>
+          <button id="keep" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg></button></div>
+        <h3 data-name aria-live="polite"></h3>
+        <p data-blurb></p>
+        <dl id="build"></dl>
+        <div class="actions"><button id="listen" class="solid">Listen</button><button id="details" class="quiet">More about it</button></div>
+        <div class="settings">
+          <label class="volume">Volume <input id="volume" type="range" min="0" max="100"></label>
+          <div id="tone" class="segments" role="group" aria-label="Tone"><button data-tone="-1">Warm</button><button data-tone="0">Original</button><button data-tone="1">Bright</button></div>
+          <label class="switch"><input id="release" type="checkbox"><span></span>Key release</label>
+          <label class="switch"><input id="stereo" type="checkbox"><span></span>Stereo</label>
+        </div>
+      </aside>
+      <div>
+        <div class="find">
+          <input id="search" type="search" placeholder="Search names or sounds, like thocky" aria-label="Search switches">
+          <div id="filters" class="filters" role="group" aria-label="Show"></div>
+        </div>
+        <div id="library"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="typing" class="dark">
+  <div class="wrap">
+    <header>
+      <h2>How fast are you?</h2>
+      <p>Start typing whenever you’re ready. The clock waits for your first key.</p>
+    </header>
+    <div id="test">
+      <div class="meters">
+        <p><b id="clock">30</b> seconds</p><p><b id="wpm">0</b> wpm</p><p><b id="accuracy">100</b> % accurate</p>
+        <div id="lengths" class="segments" role="group" aria-label="Test length"><button data-length="15">15 s</button><button data-length="30">30 s</button><button data-length="60">60 s</button></div>
+      </div>
+      <div id="wordsBox">
+        <input id="field" type="text" aria-label="Type the words shown" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <div id="words" aria-hidden="true"></div>
+      </div>
+      <button class="outline" data-restart>New words</button>
+    </div>
+    <div id="result" hidden>
+      <div class="score"><p class="huge"><b id="finalWpm"></b> wpm</p><p id="verdict"></p></div>
+      <div>
+        <div id="chart" role="img" aria-label="Speed for each second of the test"></div>
+        <dl><div><dt>Accuracy</dt><dd id="finalAccuracy"></dd></div><div><dt>Keys pressed</dt><dd id="finalKeys"></dd></div><div><dt>Your best</dt><dd id="finalBest"></dd></div></dl>
+        <button class="solid" data-restart>Go again</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="watch">
+  <div class="wrap">
+    <header>
+      <h2>Watch it work</h2>
+      <p>HeyClicks sits quietly in your tray and plays along in whatever app you’re using.</p>
+    </header>
+    <div class="demo">
+      <div class="desktop">
+        <div class="window"><div class="bar"><span id="windowTitle"></span><i></i><i></i><i></i></div><div id="screen"></div></div>
+        <div class="taskbar"><span>HeyClicks is playing <b data-name></b></span><span data-cap></span></div>
+      </div>
+      <div class="inspect">
+        <div class="actions"><button id="play" class="solid">Play</button>
+          <div id="scenes" class="segments" role="group" aria-label="App"><button data-scene="mail">Mail</button><button data-scene="chat">Chat</button><button data-scene="code">Code</button></div></div>
+        <h3>The last key you heard</h3>
+        <canvas id="wave" role="img" aria-label="Waveform of the last key"></canvas>
+        <dl><div><dt>Take</dt><dd id="take">–</dd></div><div><dt>Pitch</dt><dd id="pitch">–</dd></div><div><dt>Length</dt><dd id="lasts">–</dd></div></dl>
+        <p>Real keys never sound the same twice, so these don’t either. The same take is never played twice in a row, and every key has its own slight pitch.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="world">
+  <div class="wrap">
+    <header><h2>Everyone typing, everywhere</h2><p>Press a key and you’ll land on the map.</p></header>
+    <div id="counts" class="counts" hidden><p><b id="people">0</b> <span id="peopleLabel"></span></p><p><b id="keys">0</b> keys pressed on this page</p></div>
+    <p id="offline" hidden>The live count isn’t available right now.</p>
+    <canvas id="map" role="img" aria-label="Map of where people are typing"></canvas>
+    <div class="legend"><ol id="places"></ol><p>We count each browser once, along with its time zone. Never which keys you press.</p></div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <header>
+      <h2>Free. All of it.</h2>
+      <p>A nice-sounding keyboard shouldn’t need a checkout page. Every switch and every feature is included, with no trial, no account, and no licence key.</p>
+    </header>
+    <div class="platforms">
+      <article>
+        <h3>Windows</h3>
+        <p id="windowsSize">Windows 10 and 11</p>
+        <a id="getWindows" class="solid" download hidden>Download for Windows</a>
+        <a id="buildWindows" class="outline" href="https://github.com/ntbnaren7/free-clicks#windows">Build it from source</a>
+        <p class="small">One file, nothing to install. It isn’t code-signed yet, so Windows may ask you to confirm the first time you open it.</p>
+      </article>
+      <article>
+        <h3>Mac</h3>
+        <p>macOS 12 or later, Apple silicon and Intel</p>
+        <a class="outline" href="https://github.com/ntbnaren7/free-clicks#macos">Build it from source</a>
+        <p class="small">A ready-made download is on the way. For now, one command builds it on your Mac.</p>
+      </article>
+    </div>
+    <p class="promise">HeyClicks works offline and never stores or sends what you type.</p>
+  </div>
+</section>
+
+<section id="open-source" class="dark">
+  <div class="wrap split">
+    <div>
+      <h2>Open source, so make it yours</h2>
+      <p>The apps, this website, and the code that generates the sounds are all public under the MIT license. Fork it, build something new on it, or help make it better for everyone.</p>
+      <ul>
+        <li><b>Design a switch.</b> Each one is a few numbers in a text file. Change them and listen.</li>
+        <li><b>Record your keyboard.</b> The guide explains how to turn it into a sound pack.</li>
+        <li><b>Improve the apps.</b> C# on Windows, Swift on Mac, plain JavaScript here.</li>
+      </ul>
+      <div class="actions"><a class="solid" href="https://github.com/ntbnaren7/free-clicks">View on GitHub</a><a class="outline" href="https://github.com/ntbnaren7/free-clicks/issues">Report or suggest something</a></div>
+    </div>
+    <figure><figcaption>tools/switches.json</figcaption><pre id="source"></pre></figure>
+  </div>
+</section>
+</main>
+
+<footer class="dark"><div class="wrap"><a class="logo" href="#top">HeyClicks</a><p>Free and open source under the MIT license.</p><a href="https://github.com/ntbnaren7/free-clicks">GitHub</a></div></footer>
+
+<dialog id="sheet" aria-labelledby="sheetName">
+  <h2 id="sheetName"></h2><dl id="sheetList"></dl><pre id="sheetNotice"></pre>
+  <form method="dialog"><button class="solid">Close</button></form>
+</dialog>
+<dialog id="duel" aria-labelledby="duelTitle">
+  <form method="dialog"><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <h2 id="duelTitle"></h2><p id="duelText"></p><div id="duelBody"></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

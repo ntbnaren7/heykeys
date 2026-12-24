@@ -10,6 +10,8 @@ using System.Web.Script.Serialization;
 internal sealed class Recording
 {
     private const int ClipCount = 36;
+    private const int ModelledTakes = 5;
+    private const int ModelledClipCount = 60;
     private const int MaxFrames = 24000;
     private const string ResourcePrefix = "HeyClicks.Recordings.";
     private static readonly string[] Fields = {
@@ -22,6 +24,7 @@ internal sealed class Recording
     public readonly short[][] Clips;
     public readonly bool IsTypingDemo;
     public readonly bool IsSwitchPreview;
+    public readonly bool IsModelled;
     public readonly bool IsBuiltIn;
     public string Id { get { return Field("id"); } }
     public string SwitchName
@@ -30,11 +33,14 @@ internal sealed class Recording
         {
             if (IsTypingDemo)
                 return Board;
+            if (IsModelled)
+                return Field("switchModel");
             return Field("switchBrand") + " " + Field("switchModel");
         }
     }
     public string Feel { get { return Field("switchFeel"); } }
     public string Keycaps { get { return Field("keycaps"); } }
+    public string Plate { get { return Field("plate"); } }
     public string Board { get { return Field("board"); } }
     public string SearchText { get { return SwitchName + " " + Feel + " " + Keycaps + " " + Board + " " + Field("switchBrand"); } }
     public string CardDetail
@@ -43,6 +49,8 @@ internal sealed class Recording
         {
             if (IsTypingDemo)
                 return "Typing demo";
+            if (IsModelled)
+                return Feel + "  /  Modelled";
             if (Board != "Unknown")
                 return Feel + "  /  " + Board;
             return Keycaps == "Unknown" ? Feel : Feel + "  /  " + Keycaps;
@@ -61,12 +69,13 @@ internal sealed class Recording
         Clips = clips;
         IsTypingDemo = mode == "typing-demo";
         IsSwitchPreview = mode == "switch-preview";
+        IsModelled = mode == "modelled";
         IsBuiltIn = isBuiltIn;
     }
 
     private string Field(string name) { return (string)metadata[name]; }
 
-    public int TakeCount { get { return 3; } }
+    public int TakeCount { get { return IsModelled ? ModelledTakes : 3; } }
 
     public int ClipIndex(int category, bool release, int take)
     {
@@ -78,13 +87,15 @@ internal sealed class Recording
                 return 5 + category;
             return (release ? 3 : 0) + take;
         }
-        return ((release ? 6 : 0) + category) * 3 + take;
+        return ((release ? 6 : 0) + category) * TakeCount + take;
     }
 
     public override string ToString()
     {
         if (IsTypingDemo)
             return Field("board") + " (typing demo)";
+        if (IsModelled)
+            return SwitchName + " (modelled switch)";
         if (IsSwitchPreview && Board == "Unknown")
             return SwitchName + (Keycaps == "Unknown" ? "" : " (" + Keycaps + " keycaps)");
         return Field("switchBrand") + " " + Field("switchModel") + " / " + Field("board") +
@@ -105,9 +116,9 @@ internal sealed class Recording
                 "Stabilizers: " + Field("stabilizers"),
                 "Modifications: " + Field("mods"),
                 "",
-                "Microphone: " + Field("microphone"),
+                IsModelled ? "Mount: " + Field("mount") : "Microphone: " + Field("microphone"),
                 "Setup: " + Field("setup"),
-                "Recorded by " + Field("recordedBy") +
+                (IsModelled ? "Made by " : "Recorded by ") + Field("recordedBy") +
                     (Field("recordedOn") == "Unknown" ? "" : " on " + Field("recordedOn")),
                 "License: " + Field("license")
             };
@@ -146,7 +157,7 @@ internal sealed class Recording
         using (var stream = open())
         using (var reader = new BinaryReader(stream))
         {
-            if (stream.Length > 12 + 32768 + ClipCount * (4 + MaxFrames * 2))
+            if (stream.Length > 12 + 32768 + ModelledClipCount * (4 + MaxFrames * 2))
                 throw new InvalidDataException("The recording pack is too large.");
             if (Encoding.ASCII.GetString(reader.ReadBytes(8)) != "HEYCLK01")
                 throw new InvalidDataException("This file is not a HeyClicks recording pack.");
@@ -206,13 +217,14 @@ internal sealed class Recording
             object modeValue;
             bool hasMode = metadata.TryGetValue("mode", out modeValue);
             string mode = modeValue as string;
-            if (hasMode && mode != "typing-demo" && mode != "switch-preview")
+            if (hasMode && mode != "typing-demo" && mode != "switch-preview" && mode != "modelled")
                 throw new InvalidDataException("The recording mode is unsupported.");
             int clipCount = ClipCount;
             switch (mode)
             {
                 case "typing-demo": clipCount = 3; break;
                 case "switch-preview": clipCount = 9; break;
+                case "modelled": clipCount = ModelledClipCount; break;
             }
             var clips = loadAudio ? new short[clipCount][] : null;
             for (int i = 0; i < clipCount; i++)
@@ -260,8 +272,10 @@ internal sealed class Recording
         }
         recordings.Sort((left, right) =>
         {
-            int builtInFirst = right.IsBuiltIn.CompareTo(left.IsBuiltIn);
-            return builtInFirst != 0 ? builtInFirst :
+            int order = right.IsBuiltIn.CompareTo(left.IsBuiltIn);
+            if (order == 0)
+                order = right.IsModelled.CompareTo(left.IsModelled);
+            return order != 0 ? order :
                 StringComparer.OrdinalIgnoreCase.Compare(left.Label, right.Label);
         });
         return recordings;

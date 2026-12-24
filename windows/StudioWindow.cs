@@ -100,7 +100,7 @@ internal sealed class StudioWindow : Form
         {
             Bounds = new Rectangle(15, 141, 242, 335), FlowDirection = FlowDirection.TopDown,
             WrapContents = false, AutoScroll = true,
-            BackColor = Paper, AccessibleName = "Switch recordings"
+            BackColor = Paper, AccessibleName = "Switches"
         };
         library.Controls.AddRange(new Control[] { search, filter, resultCount, cards });
         library.SizeChanged += delegate
@@ -125,7 +125,7 @@ internal sealed class StudioWindow : Form
         switchDetail = TextLabel("", 22, 119, 395, 25, SmallFont, Mist);
         switchName.Anchor = switchDetail.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
         Demo = ActionButton("▶  Play demo", 22, 154, 133, 34, Mint, Night, Mint);
-        Details = ActionButton("Recording details", 165, 154, 147, 34, Night, Color.White, Color.FromArgb(87, 115, 107));
+        Details = ActionButton("Sound details", 165, 154, 147, 34, Night, Color.White, Color.FromArgb(87, 115, 107));
         switchButton = new SwitchButton
         {
             Bounds = new Rectangle(446, 11, 170, 179), Anchor = AnchorStyles.Right | AnchorStyles.Top
@@ -217,8 +217,8 @@ internal sealed class StudioWindow : Form
     {
         selected = entry;
         switchFeel.Text = entry == null ? "" : (entry.IsTypingDemo ? "RECORDED TYPING DEMO" :
-            entry.Feel.ToUpperInvariant() + "  /  RECORDED SWITCH");
-        switchName.Text = entry == null ? "Choose a recording" : entry.SwitchName;
+            entry.Feel.ToUpperInvariant() + (entry.IsModelled ? "  /  MODELLED SWITCH" : "  /  RECORDED SWITCH"));
+        switchName.Text = entry == null ? "Choose a switch" : entry.SwitchName;
         switchDetail.Text = entry == null ? "Import a recording to try it here." :
             (entry.IsTypingDemo ? "Recorded typing excerpts" :
                 RecordingContext(entry));
@@ -259,20 +259,22 @@ internal sealed class StudioWindow : Form
         }
         cards.ResumeLayout(true);
         cards.AutoScrollPosition = Point.Empty;
-        resultCount.Text = matches.Count == 1 ? "1 recording" :
-            (matches.Count == 0 ? "No matching recordings" : matches.Count + " recordings");
+        resultCount.Text = matches.Count == 1 ? "1 switch" :
+            (matches.Count == 0 ? "No matching switches" : matches.Count + " switches");
     }
 
     private static void StyleCard(Button button, bool isSelected)
     {
         button.BackColor = isSelected ? ActiveCard : Paper;
         button.FlatAppearance.BorderColor = isSelected ? Color.FromArgb(92, 129, 79) : Line;
-        button.AccessibleDescription = isSelected ? "Selected recording" : "Select recording";
+        button.AccessibleDescription = isSelected ? "Selected switch" : "Select switch";
         button.Invalidate();
     }
 
     private static string RecordingContext(Recording entry)
     {
+        if (entry.IsModelled)
+            return entry.Keycaps + " keycaps  /  " + entry.Plate + " plate";
         if (entry.Board == "Unknown" && entry.Keycaps == "Unknown")
             return "Keyboard build unspecified";
         if (entry.Board == "Unknown")
@@ -308,7 +310,7 @@ internal sealed class StudioWindow : Form
     {
         using (var dialog = new Form
         {
-            Text = "Recording details", StartPosition = FormStartPosition.CenterParent,
+            Text = "Sound details", StartPosition = FormStartPosition.CenterParent,
             ClientSize = new Size(560, 430), Padding = new Padding(16), BackColor = Paper,
             Font = BodyFont, ShowIcon = false, ShowInTaskbar = false, MinimizeBox = false,
             AutoScaleMode = AutoScaleMode.Dpi
@@ -317,7 +319,7 @@ internal sealed class StudioWindow : Form
             var content = new TextBox
             {
                 Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
-                Text = details, BackColor = Paper, ForeColor = Ink, AccessibleName = "Recording details"
+                Text = details, BackColor = Paper, ForeColor = Ink, AccessibleName = "Sound details"
             };
             var close = ActionButton("Close", 0, 0, 100, 38, Paper, Ink, Line);
             close.Dock = DockStyle.Bottom;

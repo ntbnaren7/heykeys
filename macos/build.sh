@@ -12,7 +12,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/Recordings"
 cp "$root/macos/Info.plist" "$app/Contents/"
 python3 "$root/tools/icon.py" "$app/Contents/Resources/HeyClicks.icns"
 shopt -s nullglob
-for recording in "$root"/library/recordings/*.heyclicks; do
+for recording in "$root"/library/modelled/*.heyclicks "$root"/library/recordings/*.heyclicks; do
     cp "$recording" "$app/Contents/Resources/Recordings/"
 done
 

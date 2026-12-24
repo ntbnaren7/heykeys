@@ -1,4 +1,4 @@
-"""Package original, edited keyboard recordings for native HeyClicks playback."""
+"""Package edited keyboard recordings or modelled switches for native HeyClicks playback."""
 
 import argparse
 import datetime
@@ -16,6 +16,11 @@ SWITCH_PREVIEW_CLIPS = (
     "regular-press-1.wav", "regular-press-2.wav", "regular-press-3.wav",
     "regular-release-1.wav", "regular-release-2.wav", "regular-release-3.wav",
     "space-press-1.wav", "enter-press-1.wav", "backspace-press-1.wav",
+)
+MODELLED_TAKES = 5
+MODELLED_CLIPS = tuple(
+    f"{key}-{event}-{take}.wav"
+    for event in EVENTS for key in KEYS for take in range(1, MODELLED_TAKES + 1)
 )
 MAX_FRAMES = 24_000
 FIELDS = (
@@ -50,8 +55,8 @@ def read_manifest(path):
     result = {field: manifest[field] for field in FIELDS}
     result["soundTags"] = [tag.strip() for tag in tags]
     if "mode" in manifest:
-        if manifest["mode"] not in ("typing-demo", "switch-preview"):
-            raise ValueError("mode must be typing-demo or switch-preview")
+        if manifest["mode"] not in ("typing-demo", "switch-preview", "modelled"):
+            raise ValueError("mode must be typing-demo, switch-preview, or modelled")
         result["mode"] = manifest["mode"]
     for field in ("source", "edits"):
         value = manifest.get(field)
@@ -88,6 +93,8 @@ def make_pack(directory):
         names = (f"typing-{take}.wav" for take in TAKES)
     elif manifest.get("mode") == "switch-preview":
         names = SWITCH_PREVIEW_CLIPS
+    elif manifest.get("mode") == "modelled":
+        names = MODELLED_CLIPS
     else:
         names = (f"{key}-{event}-{take}.wav" for event in EVENTS for key in KEYS for take in TAKES)
     clips = [read_take(directory / name) for name in names]

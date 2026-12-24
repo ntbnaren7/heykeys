@@ -15,7 +15,7 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
                                    target: nil, action: nil)
     private let pack = NSPopUpButton()
     private let preview = NSButton(title: "Preview", target: nil, action: nil)
-    private let details = NSButton(title: "Recording details", target: nil, action: nil)
+    private let details = NSButton(title: "Sound details", target: nil, action: nil)
     private let volume = NSSlider(value: 55, minValue: 0, maxValue: 100, target: nil, action: nil)
     private let volumeText = NSTextField(labelWithString: "")
     private let status = NSTextField(labelWithString: "")
@@ -27,9 +27,9 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
     private var previewTimer: Timer?
     private var permissionTimer: Timer?
     private var enabled = false
-    private lazy var keyboard = Keyboard { [weak self] kind, up in
+    private lazy var keyboard = Keyboard { [weak self] key, kind, up in
         guard let self, !up || self.release.state == .on else { return }
-        self.play(kind: kind, up: up)
+        self.play(key: key, kind: kind, up: up)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -65,7 +65,7 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
         let title = NSTextField(labelWithString: "HeyClicks")
         title.font = .systemFont(ofSize: 32, weight: .bold)
         place(title, in: content, 24, 20, 384, 40)
-        let subtitle = NSTextField(labelWithString: "Recordings of physical keyboards")
+        let subtitle = NSTextField(labelWithString: "Modelled and recorded keyboard switches")
         subtitle.font = .systemFont(ofSize: 14)
         subtitle.textColor = muted
         place(subtitle, in: content, 26, 66, 380, 22)
@@ -153,7 +153,8 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
         entries = Recording.discover()
         pack.removeAllItems()
         for entry in entries { pack.addItem(withTitle: entry.name + " · " + entry.id) }
-        if !entries.isEmpty { pack.selectItem(at: entries.firstIndex { $0.id == id } ?? 0) }
+        if !entries.isEmpty { pack.selectItem(at: entries.firstIndex { $0.id == id }
+            ?? entries.firstIndex { $0.id == "modelled-butterscotch" } ?? 0) }
         chooseRecording()
     }
 
@@ -292,9 +293,9 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
         try audio?.start()
     }
 
-    private func play(kind: Int, up: Bool) {
+    private func play(key: Int, kind: Int, up: Bool) {
         do {
-            try audio?.play(category: kind, release: up,
+            try audio?.play(key: key, category: kind, release: up,
                             volume: Float(volume.intValue) / 100)
         } catch {
             updateState("Audio output changed. Open settings and try Preview.")
@@ -304,7 +305,7 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
     @objc private func previewSound() {
         do {
             try startAudio()
-            play(kind: 1, up: false)
+            play(key: 49, kind: 1, up: false)
             if !enabled {
                 previewTimer?.invalidate()
                 previewTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: false) { [weak self] _ in

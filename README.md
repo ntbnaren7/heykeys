@@ -1,16 +1,27 @@
 # HeyClicks
 
-HeyClicks plays recordings of physical keyboards as you type. On Windows it uses Raw Input and event-driven WASAPI shared playback, with WinMM available as a compatibility fallback. On macOS it uses Core Graphics and AVAudioEngine. Recording packs, playback, and settings are local. The app has no service dependency, telemetry, or typing history.
+HeyClicks makes your keyboard sound like a mechanical one as you type, using modelled switches that contain no recorded audio, or recordings of physical keyboards. On Windows it uses Raw Input and event-driven WASAPI shared playback, with WinMM available as a compatibility fallback. On macOS it uses Core Graphics and AVAudioEngine. Recording packs, playback, and settings are local. The app has no service dependency, telemetry, or typing history.
 
 A recording represents a **switch installed in a specific keyboard build**. The mount, plate, case, caps, stabilizers, and modifications can change the sound of the same switch. Descriptions such as *thocky*, *clacky*, *smooth*, and *buttery* are optional sound tags. The switch model, feel, sensing mechanism, and mount each have their own metadata.
+
+## Modelled switches
+
+The 53 built-in modelled switches (23 linear, 15 tactile, and 15 clicky) are synthesized by `tools/switch_synth.py`. A keystroke is treated as a series of collisions: the stem landing, bouncing, and settling, plus a tactile bump, click bar, or spring where the design has one. Each collision excites damped resonators for the keycap, switch housing, plate, and case. The names and builds are original designs and do not represent any manufacturer's product.
+
+Every switch has five presses and five releases for each of the six key groups. During playback the apps avoid repeating a take, give each key its own slight pitch, and vary pitch and loudness a little on every press.
+
+To change a switch or add one, edit `tools/switches.json` and regenerate the packs. Python is the only requirement.
+
+```sh
+python tools/switch_synth.py               # all switches
+python tools/switch_synth.py flint cricket # selected switches
+```
 
 ## Recording coverage
 
 The bundled library includes ten recorded switch and keycap combinations. Cherry MX Black, Blue, and Brown each come with ABS and PBT keycaps. Cherry MX Red comes with ABS. The library also includes Everglide Crystal Purple, Everglide Oreo, and Topre Purple Hybrid with PBT keycaps. Each pack contains three regular presses, three releases, and dedicated presses for Space, Enter, and Backspace.
 
-Hải Nguyễn recorded these samples for [Mechvibes DX](https://github.com/hainguyents13/mechvibes). [Klonk](https://github.com/GiantRavens/klonk#real-recorded-keyboards) extracted the key events, and HeyClicks selected nine clips per recording and resampled them to 48 kHz. **Recording details** includes the source and full [MIT license notice](library/MECHVIBES-LICENSE.txt) for every pack.
-
-The library also includes an **IBM Model M2 typing demo** recorded by Anonimski and released under CC0. Its three excerpts play on any key press. The [original recording and license](https://commons.wikimedia.org/wiki/File:IBM_M2_sound.ogg) are listed in **Recording details**.
+Hải Nguyễn recorded these samples for [Mechvibes DX](https://github.com/hainguyents13/mechvibes). [Klonk](https://github.com/GiantRavens/klonk#real-recorded-keyboards) extracted the key events, and HeyClicks selected nine clips per recording and resampled them to 48 kHz. **Sound details** includes the source and full [MIT license notice](library/MECHVIBES-LICENSE.txt) for every pack.
 
 The [recording backlog](library/targets.csv) starts with Outemu Red, Blue, and Brown in the original Tecware Phantom. It tracks Outemu dustproof and low-profile variants separately.
 
@@ -20,6 +31,18 @@ The format also supports silent, long-pole, low-profile, magnetic, optical, and 
 
 Install Python 3.10 or later. Python generates the app icon and packages recordings during development. The installed apps use native playback.
 
+### Web
+
+The website lets people try every switch, take a timed typing test, watch a demo, and download the Windows app. **Help me choose** runs a blind comparison of eight switches.
+
+```sh
+python tools/web.py
+```
+
+Open `http://127.0.0.1:4173`. After you edit `tools/switches.json`, return to the browser tab and the edited switches regenerate. The page plays sounds only while it has focus, so global playback still needs a desktop app. `python tools/web.py --export DIR` writes a static copy for hosting.
+
+The Windows download appears when `dist/windows/HeyClicks.exe` exists, so build the app first. The world section counts visitors, key presses, and time zones through `/api/world`, and never records which keys were pressed. The local server keeps the totals in `.local/world.json`. A static copy needs a host that provides the same endpoint; without one, the section says that the count is unavailable.
+
 ### Windows
 
 Use PowerShell on Windows 10 or 11 with .NET Framework 4.x.
@@ -28,7 +51,7 @@ Use PowerShell on Windows 10 or 11 with .NET Framework 4.x.
 .\windows\build.ps1
 ```
 
-Open `dist/windows/HeyClicks.exe`. The built-in recordings are embedded in the executable and work offline. Search or filter the switch library, select a recording, and use **Play demo**, **Play one key**, or the **Typing test**. Use **Volume**, **Tone**, **Key releases**, and **Stereo spread** to change playback. Turn on **Play across Windows** to use the selected recording in other Windows apps. Closing Switch Studio sends HeyClicks to the system tray. Use **Quit HeyClicks** from the tray to exit.
+Open `dist/windows/HeyClicks.exe`. The built-in switches are embedded in the executable and work offline. Search or filter the switch library, select a recording, and use **Play demo**, **Play one key**, or the **Typing test**. Use **Volume**, **Tone**, **Key releases**, and **Stereo spread** to change playback. Turn on **Play across Windows** to use the selected recording in other Windows apps. Closing Switch Studio sends HeyClicks to the system tray. Use **Quit HeyClicks** from the tray to exit.
 
 ### macOS
 
@@ -39,7 +62,7 @@ bash macos/build.sh
 open "dist/macos/HeyClicks.app"
 ```
 
-Built-in recordings are included in the app bundle and ready to preview. For global playback, turn on **Play sounds while typing**. In **System Settings → Privacy & Security → Input Monitoring**, allow HeyClicks and reopen it if macOS asks. On macOS 12, use **System Preferences → Security & Privacy → Privacy**.
+Built-in switches are included in the app bundle and ready to preview. For global playback, turn on **Play sounds while typing**. In **System Settings → Privacy & Security → Input Monitoring**, allow HeyClicks and reopen it if macOS asks. On macOS 12, use **System Preferences → Security & Privacy → Privacy**.
 
 The local macOS bundle uses an ad hoc signature. Developer ID signing and notarization are needed for normal Gatekeeper acceptance of public downloads.
 
@@ -105,6 +128,8 @@ A pack with `"mode": "switch-preview"` stores nine clips in this order. The regu
 2. `regular-release-1.wav` through `regular-release-3.wav`
 3. `space-press-1.wav`, `enter-press-1.wav`, and `backspace-press-1.wav`
 
+A pack with `"mode": "modelled"` uses the standard order with five takes instead of three, for 60 clips. Both apps read it.
+
 ## License
 
-HeyClicks source code is available under the [MIT License](LICENSE). A recording's license and credits are shown in **Recording details**.
+HeyClicks source code is available under the [MIT License](LICENSE). A recording's license and credits are shown in **Sound details**.

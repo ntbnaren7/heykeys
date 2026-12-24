@@ -2,12 +2,12 @@ import CoreGraphics
 import Foundation
 
 final class Keyboard {
-    private let play: (Int, Bool) -> Void
+    private let play: (Int, Int, Bool) -> Void
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
     private var held: [Int: Int] = [:]
 
-    init(play: @escaping (Int, Bool) -> Void) { self.play = play }
+    init(play: @escaping (Int, Int, Bool) -> Void) { self.play = play }
 
     func start() -> Bool {
         if tap != nil { return true }
@@ -58,7 +58,7 @@ final class Keyboard {
                 record(key, category: 4, release: event.flags.rawValue & flag == 0)
             } else if key == 57 {
                 // Caps Lock delivers toggle transitions instead of physical down/up pairs.
-                play(4, false)
+                play(key, 4, false)
             }
             return
         }
@@ -82,9 +82,9 @@ final class Keyboard {
 
     private func record(_ key: Int, category: Int, release: Bool) {
         if release {
-            if let category = held.removeValue(forKey: key) { play(category, true) }
+            if let category = held.removeValue(forKey: key) { play(key, category, true) }
         } else if held.updateValue(category, forKey: key) == nil {
-            play(category, false)
+            play(key, category, false)
         }
     }
 }

@@ -32,7 +32,7 @@ internal static class Program
 
 internal sealed class Clicks : ApplicationContext
 {
-    private const string DefaultRecordingId = "mechvibes-cherrymx-red-abs";
+    private const string DefaultRecordingId = "modelled-butterscotch";
     private static readonly int[] DemoKeys = {
         'A', 'S', 'D', 'F', (int)Keys.Space, 'J', 'K', 'L', (int)Keys.Back, 'P', (int)Keys.Enter
     };
@@ -283,7 +283,7 @@ internal sealed class Clicks : ApplicationContext
 
     private void UpdateState(string error)
     {
-        window.Status.Text = error ?? (recording == null ? "Choose a playable recording." :
+        window.Status.Text = error ?? (recording == null ? "Choose a playable switch." :
             (enabled ? "Keyboard playback active across Windows" : "Keyboard playback active in the typing test"));
         window.Global.Enabled = trayToggle.Enabled = recording != null;
         window.Release.Enabled = recording != null && !recording.IsTypingDemo;
@@ -324,7 +324,7 @@ internal sealed class Clicks : ApplicationContext
         {
             float pan = window.Stereo.Checked ? Keyboard.Pan(key) : 0f;
             int category = Keyboard.Category(key);
-            audio.Play(recording, category, up, window.Volume.Value / 100f, window.Tone.SelectedIndex - 1, pan);
+            audio.Play(recording, category, up, window.Volume.Value / 100f, window.Tone.SelectedIndex - 1, pan, key);
         }
         if (!up && window.Visible)
             window.ShowActivity();

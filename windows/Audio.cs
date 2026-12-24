@@ -30,10 +30,10 @@ internal sealed class Audio : IDisposable
 
     public bool Failed { get { return failed; } }
 
-    public void Play(Recording recording, int category, bool release, float volume, int tone, float pan)
+    public void Play(Recording recording, int category, bool release, float volume, int tone, float pan, int key)
     {
         if (volume > 0 && (!recording.IsTypingDemo || !release))
-            mixer.Play(recording, category, release, volume, tone, pan);
+            mixer.Play(recording, category, release, volume, tone, pan, key);
     }
 
     private void Render()
@@ -108,16 +108,31 @@ internal sealed class AudioMixer
     private readonly Voice[] voices = new Voice[16];
     private readonly object gate = new object();
     private readonly Random random = new Random();
+    private readonly int[] lastTakes = new int[12];
     private int nextVoice;
     private bool ready;
 
-    public void Play(Recording recording, int category, bool release, float volume, int tone, float pan)
+    public void Play(Recording recording, int category, bool release, float volume, int tone, float pan, int key)
     {
         lock (gate)
         {
             if (!ready)
                 return;
-            int sound = recording.ClipIndex(category, release, random.Next(recording.TakeCount));
+            // Never play the same take twice in a row for one kind of key.
+            int count = recording.TakeCount;
+            int group = (release ? 6 : 0) + category;
+            int take = random.Next(count);
+            if (take == lastTakes[group])
+                take = (take + 1) % count;
+            lastTakes[group] = take;
+            int sound = recording.ClipIndex(category, release, take);
+            double rate = 1;
+            if (recording.IsModelled)
+            {
+                // Each physical key keeps its own slight pitch, and each press varies a little.
+                rate = 1 + (key * 31 % 61 - 30) / 1000.0 + (random.NextDouble() - 0.5) * 0.04;
+                volume *= 1 - 0.12f * (float)random.NextDouble();
+            }
             int slot = nextVoice;
             for (int i = 0; i < voices.Length; i++)
             {
@@ -131,7 +146,7 @@ internal sealed class AudioMixer
             nextVoice = (slot + 1) % voices.Length;
             voices[slot] = new Voice
             {
-                Sample = recording.Clips[sound], Tone = tone,
+                Sample = recording.Clips[sound], Tone = tone, Rate = rate,
                 LeftGain = volume * (1 - Math.Max(0, pan)),
                 RightGain = volume * (1 + Math.Min(0, pan))
             };
@@ -157,11 +172,12 @@ internal sealed class AudioMixer
                     Array.Clear(mix, 0, frames * 2);
                     active = true;
                 }
+                double advance = step * voice.Rate;
                 for (int frame = 0; frame < frames && voice.Position < voice.Sample.Length; frame++)
                 {
                     int index = (int)voice.Position;
                     float sample = voice.Sample[index];
-                    if (sampleRate != SourceRate)
+                    if (advance != 1)
                     {
                         int next = Math.Min(index + 1, voice.Sample.Length - 1);
                         sample += (voice.Sample[next] - sample) * (float)(voice.Position - index);
@@ -173,7 +189,7 @@ internal sealed class AudioMixer
                     }
                     mix[frame * 2] += sample * voice.LeftGain;
                     mix[frame * 2 + 1] += sample * voice.RightGain;
-                    voice.Position += step;
+                    voice.Position += advance;
                 }
                 if (voice.Position >= voice.Sample.Length)
                     voice.Sample = null;
@@ -201,7 +217,7 @@ internal sealed class AudioMixer
     private struct Voice
     {
         public short[] Sample;
-        public double Position;
+        public double Position, Rate;
         public int Tone;
         public float LeftGain, RightGain, Low;
     }
