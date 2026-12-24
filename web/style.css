@@ -92,13 +92,13 @@ body > nav { --fg:var(--ink); --bg:oklch(from var(--sw) max(.91,l + .09) .055 h)
 .now .round { width:34px; height:34px; border-radius:10px; background:none; }
 .now .round:hover { background:var(--faint); }
 /* The sound button stays down while muted, and its speaker jumps with every sound. */
-.now #mute { --cap:var(--accent); --leg:oklch(from var(--accent) .24 .07 h); --shine:.3; width:42px; height:40px; margin:0; padding:1px 4px 6px; border-radius:16px 16px 18px 18px; box-shadow:0 0 0 2.5px oklch(from var(--sw) .8 .07 h),0 3px 5px rgb(0 0 0/.3); }
+.now #mute { --cap:var(--accent); --leg:oklch(from var(--accent) .24 .07 h); --shine:.3; width:33px; height:32px; margin:0; padding:1px 3px 5px; border-radius:13px 13px 14px 14px; box-shadow:0 0 0 2px oklch(from var(--sw) .8 .07 h),0 3px 5px rgb(0 0 0/.3); }
 .now #mute:hover { --cap:oklch(from var(--accent) calc(l + .06) c h); --leg:oklch(from var(--accent) .24 .07 h); translate:none; }
-.now #mute span { display:grid; padding:0; border-radius:14px; }
-.now #mute svg { width:20px; height:20px; stroke-width:2.1; }
-.now #mute.pressed span { translate:0 4px; }
+.now #mute span { display:grid; padding:0; border-radius:11px; }
+.now #mute svg { width:17px; height:17px; stroke-width:2.1; }
+.now #mute.pressed span { translate:0 3px; }
 .now #mute[aria-pressed=true] { --cap:oklch(from var(--sw) .74 .035 h); --leg:oklch(from var(--sw) .3 .05 h); }
-.now #mute[aria-pressed=true] span { translate:0 4px; }
+.now #mute[aria-pressed=true] span { translate:0 3px; }
 #mute svg { transform-origin:40% 50%; }
 #mute.hit svg { scale:1.2; rotate:-7deg; }
 #mute .off,#mute[aria-pressed=true] .on { display:none; }
