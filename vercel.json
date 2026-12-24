@@ -4,8 +4,15 @@
   "installCommand": "",
   "buildCommand": "touch library/modelled/*.heykeys && python3 tools/web.py --export dist/site",
   "outputDirectory": "dist/site",
-  "cleanUrls": false,
+  "rewrites": [{ "source": "/stats", "destination": "/stats.html" }],
+  "schedules": {
+    "downloads": { "schedule": "0 * * * *", "path": "/api/snapshot", "requestMethod": "GET" }
+  },
   "headers": [
+    {
+      "source": "/stats(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "X-Frame-Options", "value": "DENY" }, { "key": "Referrer-Policy", "value": "no-referrer" }]
+    },
     {
       "source": "/packs/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]

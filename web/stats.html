@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>HeyKeys numbers</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/stats.css">
+</head>
+<body class="numbers">
+<form id="door" hidden>
+  <a class="logo" href="/" aria-label="HeyKeys website"><b>hey</b></a>
+  <h1>Who’s there?</h1>
+  <input type="text" name="username" value="heykeys" autocomplete="username" hidden>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <p id="wrong" role="alert"></p>
+  <button class="keycap"><span>Open</span></button>
+</form>
+
+<main id="stats" hidden>
+  <header class="masthead">
+    <a class="logo" href="/" aria-label="HeyKeys website"><b>hey</b></a>
+    <h1>Your numbers</h1>
+    <p id="fresh" class="small" role="status"></p>
+    <button id="refresh" class="keycap small"><span>Refresh</span></button>
+    <button id="leave" class="keycap plain small"><span>Sign out</span></button>
+  </header>
+
+  <dl id="tiles"></dl>
+
+  <section class="card" id="daily">
+    <div class="top">
+      <h2 id="title"></h2>
+      <div class="segments" id="metrics" role="group" aria-label="What to show"></div>
+      <div class="segments" id="spans" role="group" aria-label="How many days"></div>
+    </div>
+    <div class="plot" id="plot"><div id="lines" aria-hidden="true"></div><div id="columns" aria-hidden="true"></div><div id="tip" aria-hidden="true" hidden></div></div>
+    <div class="dates" id="dates" aria-hidden="true"></div>
+    <p class="small" id="note"></p>
+    <details><summary>Show as a table</summary><div class="scroll"><table id="table"></table></div></details>
+  </section>
+
+  <div class="pair">
+    <section class="card"><h2>Where downloads come from</h2><ul class="rank" id="sources"></ul>
+      <p class="small">GitHub counts every download. “Install command” covers installs and updates. “Website” is presses of Download, counted since the site went online. Whatever is left is put down to GitHub, so that last one is an estimate.</p></section>
+    <section class="card"><h2>Clicks on the website</h2><ul class="rank" id="clicks"></ul></section>
+    <section class="card"><h2>Downloads by version</h2><div class="scroll"><table id="versions"></table></div></section>
+    <section class="card"><h2>Keys pressed by country</h2><ul class="rank" id="places"></ul></section>
+  </div>
+</main>
+<script type="module" src="/stats.js"></script>
+</body>
+</html>

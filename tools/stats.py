@@ -3,8 +3,10 @@
     python tools/stats.py            the live website, with the key that `vercel env pull .local/site.env` saves
     python tools/stats.py --local    the copy that tools/web.py runs
 
-GitHub counts every download of HeyKeys.exe: new installs, updates, and the website's button. The app itself never reports
-anything, so the number of people is not known. The downloads of the newest version are the closest thing to it.
+The same numbers, and a chart by day, are at https://heykeys.vercel.app/stats, behind the owner's password.
+
+GitHub counts every download of HeyKeys.exe: new installs, updates, and the website's button. Only the install line and
+`heykeys update` also fetch heykeys.ps1, so its count is the command's share. The app itself never reports anything, so the number of people is not known. The downloads of the newest version are the closest thing to it.
 """
 
 import argparse
@@ -46,7 +48,11 @@ def main():
     counts = [(release["tag_name"], asset["download_count"]) for release in releases for asset in release["assets"] if asset["name"] == "HeyKeys.exe"]
     for version, count in counts:
         row(version, count)
-    row("Total", sum(count for _, count in counts))
+    total = sum(count for _, count in counts)
+    command = min(total, sum(asset["download_count"] for release in releases for asset in release["assets"] if asset["name"] == "heykeys.ps1"))
+    row("Total", total)
+    row("With the install command", command)
+    row("Website and GitHub", total - command)
     settings, local = ROOT / ".local/site.env", ROOT / ".local/world.json"
     world = None
     if args.local:

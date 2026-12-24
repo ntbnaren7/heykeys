@@ -104,6 +104,7 @@ Both apps follow the same path: `Keyboard` (global input, filters auto-repeat, p
 - `/api/world` in `tools/web.py` stores only totals and time zones, in `.local/world.json` (`--world PATH` overrides it). A static export has no counter. Never show invented numbers.
 - The Windows download is the latest GitHub release, so that GitHub counts it. `count.js` adds up visits and clicks and sends the totals to `/api/count`; the names it may send are `COUNTED` in `tools/web.py`. `python tools/stats.py` prints both. The apps never report anything.
 - The website is on Vercel as the project `heykeys`, at https://heykeys.vercel.app. A push to `main` publishes it. `vercel.json` runs `tools/web.py --export`, and `api/` is the hosted copy of the counter, on Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). Keep it in step with `World` in `tools/web.py`. Without the store the page hides its counts.
+- `/stats` (`web/stats.html`, `stats.css`, `stats.js`) is the owner's private page. Its numbers come from `api/stats.mjs`, which needs `STATS_PASSWORD`. `api/snapshot.mjs` runs every hour (`schedules` in `vercel.json`, with `CRON_SECRET`) to keep a daily history of GitHub's download counts. `tools/web.py` doesn't serve this page.
 - `web/engine.js` ports pack parsing, clip order, key categories, tone, pan, and pitch rules from the Windows app, so it is another reader of the pack format: change it with the others. It has no build step or dependencies.
 
 ## Sound library
