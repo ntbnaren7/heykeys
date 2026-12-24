@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeyClicks docs</title>
+<meta name="description" content="How to set up HeyClicks, choose a sound, and make your own.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='8' fill='%233d1fae'/><rect x='6' y='4' width='20' height='19' rx='5' fill='%236654ee'/></svg>">
+<link rel="preload" href="fonts/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#how">Skip to the docs</a>
+<nav aria-label="Main">
+  <a class="logo" data-page href="./">HeyClicks</a>
+  <div id="menu">
+    <i id="marker" aria-hidden="true"></i>
+    <a data-page href="./#switches">Switches</a>
+    <a data-page href="./#watch">Watch it work</a>
+    <a data-page href="./#open-source">Open source</a>
+    <a href="#top" aria-current>Docs</a>
+  </div>
+  <div class="now">
+    <button id="mute" class="keycap dome" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></span></button>
+    <a data-page href="./#download" class="keycap small"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>Download</span></a>
+    <button id="menuButton" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button>
+  </div>
+</nav>
+<p id="notice" role="alert" hidden></p>
+
+<main>
+<div id="top" class="docs">
+  <div class="hub">
+    <div class="stay">
+      <h1>How to use HeyClicks</h1>
+      <div class="pad">
+        <div class="screen">
+          <input id="topic" type="search" placeholder="Find a topic" aria-label="Find a topic">
+          <div id="lastBars" class="bars" aria-hidden="true"></div>
+          <p id="readout">Press any key</p>
+        </div>
+        <span id="flip" class="knob" title="Turn to flip through the topics"><input type="range" min="0" max="13" value="0" aria-label="Topic"><i class="lights"></i><i class="grip"></i><i class="face"></i><i class="mark"></i></span>
+        <div id="topics" role="navigation" aria-label="Topics">
+          <a class="keycap" href="#how"><span>How it works</span></a><a class="keycap" href="#windows"><span>Windows</span></a><a class="keycap" href="#mac"><span>Mac</span></a><a class="keycap" href="#permission"><span>Mac access</span></a>
+          <a class="keycap tint two" href="#choose"><span>Choose a switch</span></a><a class="keycap tint" href="#tone"><span>Tone</span></a><a class="keycap tint" href="#feel"><span>Release, stereo</span></a>
+          <a class="keycap plain" href="#import"><span>Add a pack</span></a><a class="keycap plain" href="#design"><span>Design a switch</span></a><a class="keycap plain" href="#record"><span>Record your own</span></a><a class="keycap plain" href="#format"><span>Pack format</span></a>
+          <a class="keycap night" href="#privacy"><span>Privacy</span></a><a class="keycap night two" href="#trouble"><span>Fix a problem</span></a><a class="keycap night" href="#remove"><span>Remove it</span></a>
+        </div>
+      </div>
+      <p class="tip">Press a topic, turn the knob, or use <kbd>←</kbd> <kbd>→</kbd></p>
+    </div>
+  </div>
+  <div class="reader">
+<article id="how">
+<h2>How it works</h2>
+<p>HeyClicks notices that a key moved and plays a mechanical switch for it. Press any key and watch the small screen on the pad: it draws the sound you just heard.</p>
+<p>Every key belongs to one of six groups, because a space bar sounds nothing like a letter. Each group has several takes, and the same one never plays twice in a row. The built-in switches also give each key its own slight pitch.</p>
+<div class="demo keys"><button class="keycap plain" data-play="71"><span>G</span></button><button class="keycap plain" data-play="16"><span>shift</span></button><button class="keycap plain" data-play="37"><span>←</span></button><button class="keycap plain" data-play="8"><span>back</span></button><button class="keycap" data-play="13"><span>enter</span></button><button class="keycap plain wide" data-play="32"><span>space</span></button></div>
+</article>
+<article id="windows">
+<h2>Windows</h2>
+<p>You need Windows 10 or 11. HeyClicks is a single file with nothing to install.</p>
+<ol><li>Download <b>HeyClicks.exe</b> and keep it wherever you like.</li><li>Open it. It isn’t code-signed yet, so Windows may show a warning. Choose <b>More info</b>, then <b>Run anyway</b>.</li><li>Pick a switch, then turn on <b>Play across Windows</b> to hear it in every app.</li></ol>
+<div class="actions"><a id="getWindows" class="keycap" download hidden><span>Download for Windows</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/free-clicks/tree/main/windows"><span>Read the code</span></a></div>
+<p>Closing the window leaves HeyClicks running in the system tray. Right-click its icon to pause it, add a sound pack, or quit.</p>
+<h3>Start it with Windows</h3><p>Press <kbd>Win</kbd> <kbd>R</kbd>, type <code>shell:startup</code>, and put a shortcut to HeyClicks.exe in the folder that opens.</p>
+<h3>Build it yourself</h3><p>You need Python 3.10 or later. The compiler already comes with Windows.</p><pre>.\windows\build.ps1</pre>
+</article>
+<article id="mac">
+<h2>Mac</h2>
+<p>HeyClicks runs on macOS 12 or later, on both Apple silicon and Intel. A ready-made download is on the way. Until then, you can build it with Python 3.10 or later and Apple’s Command Line Tools.</p>
+<pre>git clone https://github.com/ntbnaren7/free-clicks.git
+cd free-clicks
+bash macos/build.sh
+open dist/macos/HeyClicks.app</pre>
+<p>Choose a sound, then turn on <b>Play sounds while typing</b>. HeyClicks stays in the menu bar, where you can switch it on and off.</p>
+<p>The Mac app is simpler than the Windows one for now. Search, tone, stereo and the typing test aren’t in it yet.</p>
+</article>
+<article id="permission">
+<h2>Input Monitoring</h2>
+<p>macOS asks before any app may notice key presses outside its own window. HeyClicks needs that to know when to play.</p>
+<ol><li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, then <b>Input Monitoring</b>. The app has a button that takes you there.</li><li>Turn on HeyClicks.</li><li>If macOS asks, quit HeyClicks and open it again.</li></ol>
+<p>On macOS 12, the same list is under <b>System Preferences</b>, <b>Security &amp; Privacy</b>, <b>Privacy</b>. HeyClicks can only listen. It can’t change or block what you type.</p>
+<p>If you built the app again and it went quiet, remove it from the list and add it back.</p>
+</article>
+<article id="choose">
+<h2>Choosing a switch</h2>
+<p>There are <span data-count>dozens of</span> switches. Most are built from a model of a keyboard, and ten are recordings of real ones. They come in three kinds. Press one to hear a switch of that kind.</p>
+<div class="demo feels"><div id="feelLinear"><h3>Linear</h3><p>Smooth all the way down.</p><small></small><button class="keycap"><span>Hear one</span></button></div><div id="feelTactile"><h3>Tactile</h3><p>A bump you can feel, without a click.</p><small></small><button class="keycap plain"><span>Hear one</span></button></div><div id="feelClicky"><h3>Clicky</h3><p>A bump and an audible click.</p><small></small><button class="keycap plain"><span>Hear one</span></button></div></div>
+<p>You’re hearing <b data-name></b>. Not sure where to start? <a data-page href="./#switches">Try them all</a>, or use <b>Help me choose</b> on the front page to compare a few without seeing their names.</p>
+<p>In the Windows app, search by name or by sound, such as “thocky”. On a Mac, choose from the <b>Sound</b> menu.</p>
+</article>
+<article id="tone">
+<h2>Volume and tone</h2>
+<p>Volume is separate from your computer’s own, so the clicks can sit quietly under your music. Tone tilts every switch towards the low or the high end.</p>
+<div class="demo"><div id="toneKeys" class="segments" role="group" aria-label="Tone"><button data-tone="-1">Warm</button><button data-tone="0">Original</button><button data-tone="1">Bright</button></div></div>
+<p>Warm softens the top of the sound, and bright sharpens it. Tone is in the Windows app and on this website.</p>
+</article>
+<article id="feel">
+<h2>Key releases and stereo</h2>
+<p>A real switch makes a second, lighter sound as it comes back up. Turn it off if you like things quieter. Stereo places the left half of the keyboard to your left and the right half to your right, which is best on headphones.</p>
+<div class="demo options"><label class="switch">Key release <input id="release" type="checkbox"><span></span></label><label class="switch">Stereo <input id="stereo" type="checkbox"><span></span></label><div class="keys"><button class="keycap plain" data-play="65"><span>A</span></button><button class="keycap plain" data-play="76"><span>L</span></button></div></div>
+<p>Hold a key to hear its press and release apart. Stereo is in the Windows app and on this website.</p>
+</article>
+<article id="import">
+<h2>Adding a sound pack</h2>
+<p>A sound pack is one file ending in <code>.heyclicks</code>. HeyClicks copies it into its own library, so you can delete the original afterwards.</p>
+<ol><li>On Windows, choose <b>Import recording…</b> in the window or the tray menu.</li><li>On a Mac, choose <b>Import custom recording…</b> in the menu bar.</li><li>Pick the file. It’s selected as soon as it’s in.</li></ol>
+<p>Added packs are kept here:</p><pre>%LOCALAPPDATA%\HeyClicks\Recordings</pre><pre>~/Library/Application Support/HeyClicks/Recordings</pre>
+</article>
+<article id="design">
+<h2>Design a switch</h2>
+<p>The built-in switches are made from numbers, not recordings. Each one describes how a stem lands and how the keycap, housing, plate and case ring afterwards. Change the numbers and you have a new switch.</p>
+<ol><li>Get <a href="https://github.com/ntbnaren7/free-clicks">the source code</a> and start the website with the command below.</li><li>Open <code>tools/switches.json</code>, copy a switch you like, and give the copy its own <code>id</code> and <code>name</code>.</li><li>Change its numbers, save, and come back to the browser. The new sound is ready to try.</li></ol>
+<pre>python tools/web.py</pre>
+<p>The parts called <code>caseBank</code>, <code>plateBank</code>, <code>capBank</code> and <code>housingBank</code> set the character. Their first number is a pitch in hertz, and their last is how loud that part is. To hear your switch in the apps, build them again.</p>
+</article>
+<article id="record">
+<h2>Record your keyboard</h2>
+<p>You can turn a keyboard you own into a sound pack with a microphone and a quiet room.</p>
+<ol><li>Keep the microphone in one place and its level fixed.</li><li>Record three presses and three releases for each of the six groups: regular, space, enter, backspace, modifier and navigation. Hold each key long enough to tell the two sounds apart.</li><li>Cut them into 36 clips of up to half a second, saved as 48 kHz mono 16-bit WAV. Name them like <code>space-release-2.wav</code>.</li><li>Describe the keyboard in a <code>recording.json</code> file beside them. <a href="https://github.com/ntbnaren7/free-clicks#make-a-recording-pack">Copy the example</a> to start.</li><li>Build the pack, then import it.</li></ol>
+<pre>python tools/recording_pack.py path/to/capture dist/packs</pre>
+<p>Leave the clips natural. Pitch changes, compression and noise gates take away what makes a keyboard sound like itself.</p>
+</article>
+<article id="format">
+<h2>The pack format</h2>
+<p>This is for anyone writing their own tools. A pack holds these parts, in this order. Numbers are little-endian.</p>
+<table><thead><tr><th>Part</th><th>What it is</th></tr></thead><tbody><tr><td>Marker</td><td>The eight letters <code>HEYCLK01</code></td></tr><tr><td>Size</td><td>Length of the details in bytes, as a 32-bit number</td></tr><tr><td>Details</td><td>The description of the keyboard, as UTF-8 JSON</td></tr><tr><td>Clips</td><td>For each one, its length in samples as a 32-bit number, then 48 kHz mono 16-bit sound</td></tr></tbody></table>
+<p>Clips have no names, so their order matters: presses before releases, then the six groups, then the takes. The <a href="https://github.com/ntbnaren7/free-clicks#pack-format">full description</a> covers the smaller kinds of pack too.</p>
+</article>
+<article id="privacy">
+<h2>Privacy</h2>
+<p>HeyClicks never stores or sends what you type. The apps work offline, have no account, and don’t track you. A key press picks a sound and is then forgotten.</p>
+<p>The apps save only your settings and the sound packs you add.</p>
+<p>This website counts each browser once, how many keys were pressed, and the time zone, which is what lights up the map. It never counts which keys. Your settings and favourites stay in your browser.</p>
+</article>
+<article id="trouble">
+<h2>Fix a problem</h2>
+<details><summary>Windows is silent outside the app</summary><p>Turn on <b>Play across Windows</b>, and check that Volume isn’t at zero. The line at the bottom of the window says whether playback is active.</p></details>
+<details><summary>Windows says the audio output is unavailable</summary><p>Check that Windows has a working output device, then press a key. HeyClicks tries again by itself, and follows along when you change headphones or speakers.</p></details>
+<details><summary>My Mac is silent</summary><p>Check <a href="#permission">Input Monitoring</a>. It’s nearly always that.</p></details>
+<details><summary>The sound comes late</summary><p>Bluetooth headphones add a delay that no app can remove. Use wired headphones or your speakers to compare.</p></details>
+<details><summary>A sound pack won’t import</summary><p>Every pack needs its own ID, so one that’s already in your library is refused. The Windows app says exactly what is wrong with a pack.</p></details>
+<details><summary>This website is silent</summary><p>Browsers allow sound only after you press or click something on the page. Check the speaker in the navbar too.</p></details>
+<p>Still stuck? <a href="https://github.com/ntbnaren7/free-clicks/issues">Tell us what happened</a>.</p>
+</article>
+<article id="remove">
+<h2>Remove it</h2>
+<p>There is no uninstaller, because nothing was installed.</p>
+<ol><li>Quit HeyClicks from the tray or the menu bar.</li><li>Delete <b>HeyClicks.exe</b> or <b>HeyClicks.app</b>.</li><li>If you added sound packs, delete the <a href="#import">folder they’re kept in</a>.</li></ol>
+<p>On Windows, your settings are under <code>HKEY_CURRENT_USER\Software\HeyClicks</code>. This removes them:</p><pre>reg delete HKCU\Software\HeyClicks /f</pre>
+</article>
+    <div class="pager"><a id="before" class="keycap plain" href="#how"><span></span></a><a id="after" class="keycap" href="#how"><span></span></a></div>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div id="desk" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="about">
+      <a class="logo" data-page href="./">HeyClicks</a>
+      <p>Mechanical keyboard sounds for the keyboard you already have.</p>
+      <p class="by">Designed and built by</p>
+      <a id="naren" class="letters" href="https://naren7.me/" aria-label="Naren, portfolio"><span class="keycap"><span>N</span></span><span class="keycap plain"><span>A</span></span><span class="keycap plain"><span>R</span></span><span class="keycap plain"><span>E</span></span><span class="keycap plain"><span>N</span></span></a>
+    </div>
+    <nav aria-label="Footer">
+      <div><h3>Look around</h3><a data-page href="./#switches">Switches</a><a data-page href="./#typing">Typing test</a><a data-page href="./#watch">Watch it work</a><a data-page href="./#world">World</a></div>
+      <div><h3>Get it</h3><a data-page href="./#download">For Windows</a><a data-page href="./#download">For Mac</a><a href="#top">Docs</a></div>
+      <div><h3>Make it yours</h3><a href="https://github.com/ntbnaren7/free-clicks">Source code</a><a href="#design">Design a switch</a><a href="#record">Record your keyboard</a><a href="https://github.com/ntbnaren7/free-clicks/issues">Suggest something</a></div>
+    </nav>
+    <div class="end"><p>Free and open source. What you type is never stored or sent.</p><a class="keycap plain small" href="#top"><span>Back to top</span></a></div>
+  </div>
+</footer>
+<script type="module" src="docs.js"></script>
+</body>
+</html>
