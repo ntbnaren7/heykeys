@@ -175,7 +175,7 @@ kbd { display:inline-block; min-width:1.625rem; padding:.0625rem .5rem .125rem; 
   .demo { padding:1.125rem; } .feels { grid-template-columns:1fr; } .options .keys { margin:0; }
   .text summary { font-size:1.125rem; } .text details p { padding-right:1rem; }
   #trouble { align-content:start; } #trouble .text { min-height:0; }
-  .name header { margin-bottom:1.25rem; } .version { --k:3.125rem; }
+  .name header { margin-bottom:1.25rem; } .when span { display:block; } .when span + span::before { content:none; } .version { --k:3.125rem; }
   .pictures { grid-template-columns:minmax(0,1fr); }
   .topic h3 { font-size:1.5rem; } .topic ul,.gallery { margin-left:0; } .topic h4 { font-size:1.125rem; } .topic h4 + p { font-size:1.0625rem; }
   .checked ul { grid-template-columns:repeat(2,minmax(0,1fr)); }

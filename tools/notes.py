@@ -2,7 +2,7 @@
 
     python tools/notes.py            list the versions, or say what is wrong with the file
 
-It reads only what BUILD_NOTES.md uses: `## version: title`, a line with the date and the systems, paragraphs, pictures
+It reads only what BUILD_NOTES.md uses: `## version: title`, a line with when it was released and the systems, paragraphs, pictures
 from .github, `### group`, and lists. An item that ends in (Mac) or (Windows) is about that system only.
 """
 
@@ -73,7 +73,7 @@ def read():
         heading, *blocks = [block.strip() for block in re.split(r"\n\s*\n", chunk) if block.strip()]
         name, _, title = heading.partition(": ")
         if not title or not blocks or " · " not in blocks[0]:
-            raise SystemExit(f"BUILD_NOTES.md: '{heading}' needs a title after a colon, then a line like '24 December 2026 · Windows and Mac'")
+            raise SystemExit(f"BUILD_NOTES.md: '{heading}' needs a title after a colon, then a line like '24 December 2026, 9:16 pm IST · Windows and Mac'")
         date, _, systems = blocks[0].partition(" · ")
         number = name if re.fullmatch(r"\d+\.\d+\.\d+", name) else ""
         versions.append({"name": name, "number": number, "title": title, "date": date, "systems": systems, "blocks": blocks[1:]})

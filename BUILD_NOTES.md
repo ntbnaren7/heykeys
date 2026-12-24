@@ -4,7 +4,7 @@ Every version of HeyKeys and what went into it, newest first. The [website](http
 
 ## 0.3.1: Keys that never freeze
 
-24 December 2026 · Windows and Mac
+24 December 2026, 9:16 pm IST · Windows and Mac
 
 After the first Mac version, we tried to break it. Every button, look and setting was tried on a real MacBook, and what turned up is fixed here. Two of the problems could stop the app altogether.
 
@@ -43,7 +43,7 @@ After the first Mac version, we tried to break it. Every button, look and settin
 
 ## 0.3.0: Hello, Mac
 
-24 December 2026 · Windows and Mac
+24 December 2026, 7:38 pm IST · Windows and Mac
 
 HeyKeys comes to the Mac, with a home that only a Mac has: the notch. It is the same app as on Windows, from the same code, so both sound alike and get new things together.
 
@@ -80,7 +80,7 @@ HeyKeys comes to the Mac, with a home that only a Mac has: the notch. It is the 
 
 ## 0.2.0: One small file
 
-24 December 2026 · Windows
+24 December 2026, 4:32 pm IST · Windows
 
 The first version you could download. The Windows app was written again from nothing in Rust. It is a single file that draws its own window, without a browser inside and without a graphics card.
 
