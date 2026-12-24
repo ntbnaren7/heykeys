@@ -1,4 +1,4 @@
-"""Build the HeyKeys app icon for Windows and macOS: a keycap that says "hey".
+"""Build the HeyKeys logo, a keycap that says "hey": .ico for Windows, .icns for macOS, .svg and .png for the website and README.
 
 It is the logo from app/src/ui/draw.rs in the default switch's colour, with the letters from app/font.bin.
 """
@@ -15,8 +15,8 @@ TIGHTER = 0.035  # Of the letters' size, taken from every gap between them.
 FACE, SIDE, FOOT, INK = (1, 0.71, 0.18), (0.82, 0.5, 0), (0.62, 0.34, 0), (0.13, 0.1, 0.07)
 
 
-def word():
-    """The letters as lines in font units, starting at 0 on the baseline with y down, and their total width in ems."""
+def outlines():
+    """The letters' outlines in ems, starting at 0 on the baseline with y down, and their total width."""
     data = FONT.read_bytes()
     em, _, _, count, pairs = struct.unpack_from("<HhhHH", data)
     glyphs = [struct.unpack_from("<IHHII", data, 10 + 16 * at) for at in range(count)]
@@ -25,31 +25,40 @@ def word():
     for at in range(pairs):
         left, right, _, bold = struct.unpack_from("<HHhh", data, 10 + 16 * count + 8 * at)
         kerning[left, right] = bold
-    outlines = 10 + 16 * count + 8 * pairs
-    lines, pen = [], 0
+    first = 10 + 16 * count + 8 * pairs
+    shapes, pen = [], 0
     for index, letter in enumerate(WORD):
         _, _, advance, offset, contours = glyphs[places[letter]]
         if index:
             pen += kerning.get((places[WORD[index - 1]], places[letter]), 0) / em - TIGHTER
-        at = outlines + offset
+        at = first + offset
         for _ in range(contours):
             points = struct.unpack_from("<H", data, at)[0]
             outline = [struct.unpack_from("<Hhhhh", data, at + 2 + 10 * point) for point in range(points)]
             at += 2 + 10 * points
-            lines += flatten([(on, pen + x / em, -y / em) for on, _, _, x, y in outline])
+            shapes.append(complete([(on, pen + x / em, -y / em) for on, _, _, x, y in outline]))
         pen += advance / em
-    return lines, pen
+    return shapes, pen
 
 
-def flatten(points):
-    """Turns a TrueType outline, where two curve points in a row imply a point between them, into lines."""
+def word():
+    """The letters as lines, and their total width."""
+    shapes, total = outlines()
+    return [line for shape in shapes for line in flatten(shape)], total
+
+
+def complete(points):
+    """Adds the points that a TrueType outline leaves out between two curve points, and starts and ends on the line."""
     full = []
     for (on, x, y), (after, next_x, next_y) in zip(points, points[1:] + points[:1]):
         full.append((on, x, y))
         if not on and not after:
             full.append((1, (x + next_x) / 2, (y + next_y) / 2))
     start = next(at for at, point in enumerate(full) if point[0])
-    full = full[start:] + full[:start + 1]
+    return full[start:] + full[:start + 1]
+
+
+def flatten(full):
     lines, at = [], 0
     while at < len(full) - 1:
         _, x0, y0 = full[at]
@@ -140,6 +149,39 @@ def png(size):
             + chunk(b"IDAT", zlib.compress(pixels, 9)) + chunk(b"IEND", b""))
 
 
+def svg():
+    """The same picture as png(32), as shapes."""
+    shapes, total = outlines()
+    scale = 20 / total
+    path = ""
+    for shape in shapes:
+        points = [(on, f"{6 + x * scale:.2f} {13.25 + scale * 0.285 + y * scale:.2f}") for on, x, y in shape]
+        path += f"M{points[0][1]}"
+        at = 1
+        while at < len(points):
+            if points[at][0]:
+                path += f"L{points[at][1]}"
+                at += 1
+            else:
+                path += f"Q{points[at][1]} {points[at + 1][1]}"
+                at += 2
+        path += "Z"
+
+    def color(rgb):
+        return "#" + "".join(f"{round(channel * 255):02x}" for channel in rgb)
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="hey">
+<linearGradient id="s" x2="0" y2="1"><stop offset=".5" stop-color="{color(SIDE)}"/><stop offset="1" stop-color="{color(FOOT)}"/></linearGradient>
+<linearGradient id="f"><stop stop-color="#fff" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+<rect width="32" height="32" rx="9" fill="url(#s)"/>
+<rect x="3.5" y="1.5" width="25" height="23.5" rx="7" fill="#fff" opacity=".6"/>
+<path d="M3.5 9.2a7 7 0 0 1 7-7h11a7 7 0 0 1 7 7V18a7 7 0 0 1-7 7h-11a7 7 0 0 1-7-7z" fill="{color(FACE)}"/>
+<rect x="3.5" y="1.5" width="25" height="23.5" rx="7" fill="url(#f)"/>
+<path d="{path}" fill="{color(INK)}"/>
+</svg>
+""".encode()
+
+
 def chunk(name, data):
     return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
 
@@ -168,4 +210,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     output = parser.parse_args().output
-    output.write_bytes(ico() if output.suffix == ".ico" else icns())
+    makers = {".ico": ico, ".icns": icns, ".svg": svg, ".png": lambda: png(256)}
+    output.write_bytes(makers[output.suffix]())

@@ -21,7 +21,7 @@ WEB = ROOT / "web"
 MODELLED = ROOT / "library" / "modelled"
 SYNTH = (ROOT / "tools" / "switch_synth.py", ROOT / "tools" / "recording_pack.py")
 SWITCHES = ROOT / "tools" / "switches.json"
-WINDOWS_APP = ROOT / "dist" / "windows" / "HeyKeys.exe"
+COUNTED = ("visits", "clicks", "download", "install", "github")  # What web/count.js adds up.
 ZONES = json.loads((WEB / "map.json").read_text(encoding="utf-8"))["zones"]
 LIBRARIES = {"modelled": MODELLED, "recorded": ROOT / "library" / "recordings"}
 FIELDS = ("id", "mode", "switchBrand", "switchModel", "switchFeel", "switchMechanism", "board", "mount",
@@ -72,13 +72,6 @@ def catalogue(libraries):
     return packs
 
 
-def downloads():
-    """The Windows app is offered only when it has been built. The Mac app needs a Mac to build."""
-    if not WINDOWS_APP.exists():
-        return {}
-    return {"windows": {"url": "download/HeyKeys.exe", "bytes": WINDOWS_APP.stat().st_size}}
-
-
 class World:
     """Counts of browsers and key presses, by time zone. It never receives which keys were pressed."""
 
@@ -100,15 +93,29 @@ class World:
                 entry = self.data["zones"].setdefault(zone, {"people": 0, "keys": 0})
                 entry["keys"] += keys
                 entry["people"] += visit.get("new") is True
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            staging = self.path.with_suffix(".tmp")
-            staging.write_text(json.dumps(self.data), encoding="utf-8")
-            staging.replace(self.path)
+            self.save()
         return self.read()
 
-    def read(self):
+    def count(self, counts):
+        if not counts or any(name not in COUNTED or type(count) is not int or not 1 <= count <= 1000 for name, count in counts.items()):
+            raise ValueError("unknown counts")
         with self.lock:
-            return json.dumps(self.data).encode()
+            totals = self.data.setdefault("site", {})
+            for name, count in counts.items():
+                totals[name] = totals.get(name, 0) + count
+            self.save()
+        return b"{}"
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        staging = self.path.with_suffix(".tmp")
+        staging.write_text(json.dumps(self.data), encoding="utf-8")
+        staging.replace(self.path)
+
+    def read(self):
+        """What the page shows. The site's own totals are only for tools/stats.py."""
+        with self.lock:
+            return json.dumps({name: value for name, value in self.data.items() if name != "site"}).encode()
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -119,12 +126,10 @@ class Handler(SimpleHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path == "/packs.json":
             error = regenerate()
-            body = json.dumps({"packs": catalogue(LIBRARIES), "error": error, "downloads": downloads()}).encode()
+            body = json.dumps({"packs": catalogue(LIBRARIES), "error": error}).encode()
             return self.reply(body, "application/json")
         if path == "/api/world":
             return self.reply(self.server.world.read(), "application/json")
-        if path == "/download/HeyKeys.exe" and WINDOWS_APP.exists():
-            return self.reply(WINDOWS_APP.read_bytes(), "application/octet-stream")
         parts = path.strip("/").split("/")
         if parts[0] == "packs":
             directory = LIBRARIES.get(parts[1]) if len(parts) == 3 else None
@@ -136,10 +141,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         size = int(self.headers.get("Content-Length") or 0)
-        if self.path != "/api/world" or self.headers.get_content_type() != "application/json" or size > 500:
+        take = {"/api/world": self.server.world.add, "/api/count": self.server.world.count}.get(self.path)
+        if not take or self.headers.get_content_type() != "application/json" or size > 500:
             return self.send_error(400)
         try:
-            body = self.server.world.add(json.loads(self.rfile.read(size)))
+            body = take(json.loads(self.rfile.read(size)))
         except (ValueError, AttributeError, TypeError):
             return self.send_error(400)
         self.reply(body, "application/json")
@@ -170,10 +176,7 @@ def export(destination):
         (destination / "packs" / group).mkdir(parents=True)
         for path in directory.glob("*.heykeys"):
             shutil.copy2(path, destination / "packs" / group)
-    if WINDOWS_APP.exists():
-        (destination / "download").mkdir()
-        shutil.copy2(WINDOWS_APP, destination / "download")
-    listing = {"packs": catalogue(LIBRARIES), "error": None, "downloads": downloads()}
+    listing = {"packs": catalogue(LIBRARIES), "error": None}
     (destination / "packs.json").write_text(json.dumps(listing), encoding="utf-8")
     print(destination)
 

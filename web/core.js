@@ -6,7 +6,7 @@ import { Player, parsePack } from "./engine.js";
 export const $ = (id) => document.getElementById(id);
 export const player = new Player();
 export const bus = new EventTarget();
-export const state = { packs: [], selected: null, downloads: {}, audition: null };
+export const state = { packs: [], selected: null, audition: null };
 export const FEELS = {
   Linear: "Smooth all the way down.",
   Tactile: "A bump you can feel, without a click.",
@@ -163,7 +163,6 @@ export async function refresh() {
     const response = await fetch("packs.json", { cache: "no-store" });
     if (!response.ok) throw new Error();
     const data = await response.json();
-    state.downloads = data.downloads ?? {};
     if (JSON.stringify(data.packs) !== JSON.stringify(state.packs)) {
       state.packs = data.packs;
       const linked = new URLSearchParams(location.search).get("switch");

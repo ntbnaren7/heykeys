@@ -4,6 +4,7 @@ import { drawBars } from "./bars.js";
 import { keyCategory, keyPan } from "./engine.js";
 import "./nav.js";
 import "./footer.js";
+import "./count.js";
 import { knob } from "./knob.js";
 import { glide, mark } from "./motion.js";
 
@@ -146,9 +147,6 @@ bus.addEventListener("library", () => {
       if (await select(others[Math.floor(Math.random() * others.length)])) tap();
     };
   }
-  const { windows } = state.downloads;
-  $("getWindows").hidden = !windows;
-  if (windows) $("getWindows").href = windows.url;
 });
 bus.addEventListener("switch", ({ detail: pack }) => { for (const node of document.querySelectorAll("[data-name]")) node.textContent = title(pack); });
 

@@ -18,6 +18,7 @@ Python 3.10+ is needed for every build because `tools/icon.py` generates the app
 ```sh
 python tools/web.py                                      # http://127.0.0.1:4173; quickest way to hear changes, regenerates edited switches on tab focus
 python tools/web.py --export DIR                         # static copy for hosting
+python tools/stats.py                                    # downloads from GitHub, and the website's totals
 bash macos/build.sh                                      # -> dist/macos/HeyKeys.app (universal, macOS only)
 python tools/preview.py                                  # http://127.0.0.1:4174; the desktop designs, Mac and Windows, in a browser
 python tools/recording_pack.py path/to/capture dist/packs # WAVs + recording.json -> .heykeys; refuses to overwrite
@@ -35,7 +36,7 @@ The Rust app has unit tests; keep `cargo clippy` clean there too. For everything
 
 ## The pack format is implemented five times
 
-`.heykeys` parsing, validation, and clip ordering live in `tools/recording_pack.py` (writer), `app/src/pack.rs`, `windows/Recording.cs`, `macos/Recording.swift`, and `web/engine.js`. Change the format, limits, metadata fields, modes, or allowed licenses in all five, and update "Pack format" in `README.md`.
+`.heykeys` parsing, validation, and clip ordering live in `tools/recording_pack.py` (writer), `app/src/pack.rs`, `windows/Recording.cs`, `macos/Recording.swift`, and `web/engine.js`. Change the format, limits, metadata fields, modes, or allowed licenses in all five, and update "Pack format" in `CONTRIBUTING.md`.
 
 - Clips have no names in the file, so order is the contract. The Python clip lists must match `ClipIndex` / `clipIndex` in the apps.
 - Key categories are integers shared across the platforms: 0 regular, 1 space, 2 enter, 3 backspace, 4 modifier, 5 navigation. They match `KEYS` in the Python tool, and each `Keyboard` maps native key codes to them.
@@ -53,7 +54,7 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - The window has one fixed size (`ui::SIZE`), with no maximise or resize. Minimise goes to the taskbar. Close, Alt+F4, and `WM_CLOSE` hide it to the tray. Only the tray menu and `--quit` end the process.
 - `build.rs` squeezes every built-in pack without loss (`squeeze.rs`) and writes the static list `PACKS`, with `color` and `blurb` from `tools/switches.json`. Only the chosen switch's sound is unpacked.
 - `app/font.bin` is Red Hat Display at two weights, written by `tools/font.py`. That script needs `fonttools brotli uharfbuzz`, but nothing else does.
-- The logo is a keycap that says "hey". `ui/draw.rs` draws it for the window and tray, and `tools/icon.py` for the exe and the older apps. Keep them alike.
+- The logo is a keycap that says "hey". `ui/draw.rs` draws it for the window and tray, and `tools/icon.py` for the exe, the older apps, and `web/logo.svg` and `web/logo.png` (the favicon and README). `.logo` in `web/style.css` is the website's. Keep them alike.
 - The first window ever opened shows `Sheet::Welcome`, remembered as `welcomed` in the settings.
 - `HEYKEYS_PICTURES=folder cargo test pictures` writes pictures of every view.
 - `--quiet` starts in the tray without a window. The audio stream stops after a minute of silence. Pausing unregisters Raw Input except while HeyKeys' own window is active.
@@ -100,7 +101,7 @@ Both apps follow the same path: `Keyboard` (global input, filters auto-repeat, p
 - `web/docs.html` with `docs.js` is the docs page: a macropad with one key per topic, showing one `<article>` at a time. To add a topic, add an article and a key, and raise the `max` of the `#flip` slider.
 - Motion is off for `prefers-reduced-motion`. `motion.js` drives scrolling itself, so don't add CSS scroll snap.
 - `/api/world` in `tools/web.py` stores only totals and time zones, in `.local/world.json` (`--world PATH` overrides it). A static export has no counter. Never show invented numbers.
-- The Windows download is served from `dist/windows/HeyKeys.exe`, so rebuild the app to update it.
+- The Windows download is the latest GitHub release, so that GitHub counts it. `count.js` adds up visits and clicks and sends the totals to `/api/count`; the names it may send are `COUNTED` in `tools/web.py`. `python tools/stats.py` prints both. The apps never report anything.
 - `web/engine.js` ports pack parsing, clip order, key categories, tone, pan, and pitch rules from the Windows app, so it is another reader of the pack format: change it with the others. It has no build step or dependencies.
 
 ## Sound library

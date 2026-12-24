@@ -9,6 +9,7 @@ import "./watch.js";
 import "./world.js";
 import "./open.js";
 import "./footer.js";
+import "./count.js";
 import { mark } from "./motion.js";
 
 /* Navigation */
@@ -29,13 +30,6 @@ addEventListener("resize", () => mark(links.find((link) => link.hasAttribute("ar
 
 bus.addEventListener("library", () => {
   for (const node of document.querySelectorAll("[data-count]")) node.textContent = state.packs.length;
-  const { windows } = state.downloads;
-  $("getWindows").hidden = !windows;
-  $("buildWindows").hidden = !!windows;
-  if (windows) {
-    $("getWindows").href = windows.url;
-    $("windowsSize").textContent = `Download, ${(windows.bytes / 1e6).toFixed(0)} MB`;
-  }
 });
 
 await refresh();

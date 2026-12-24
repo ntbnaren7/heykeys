@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeyKeys docs</title>
 <meta name="description" content="How to set up HeyKeys, choose a sound, and make your own.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='8' fill='%233d1fae'/><rect x='6' y='4' width='20' height='19' rx='5' fill='%236654ee'/></svg>">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="logo.png">
 <link rel="preload" href="fonts/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#how">Skip to the docs</a>
 <nav aria-label="Main">
-  <a class="logo" data-page href="./">HeyKeys</a>
+  <a class="logo" data-page href="./" aria-label="HeyKeys"><b>hey</b></a>
   <div id="menu">
     <i id="marker" aria-hidden="true"></i>
     <a data-page href="./#switches">Switches</a>
@@ -70,7 +71,7 @@ heykeys quit       close it completely
 heykeys uninstall  remove every bit of it</pre>
 <h3>Or download it by hand</h3>
 <ol><li>Download <b>HeyKeys.exe</b> and keep it wherever you like.</li><li>Open it. It isn’t code-signed yet, so Windows may show a warning. Choose <b>More info</b>, then <b>Run anyway</b>.</li><li>Pick a switch, then turn on <b>Play across Windows</b> to hear it in every app.</li></ol>
-<div class="actions"><a id="getWindows" class="keycap" download hidden><span>Download for Windows</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/heykeys/tree/main/app"><span>Read the code</span></a></div>
+<div class="actions"><a class="keycap" href="https://github.com/ntbnaren7/heykeys/releases/latest/download/HeyKeys.exe"><span>Download for Windows</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/heykeys/tree/main/app"><span>Read the code</span></a></div>
 <p>Closing the window keeps HeyKeys playing from the system tray. Click its icon to open it again, or right-click it to pause or quit.</p>
 <h3>Start it with Windows</h3><p>Open <b>Settings</b> in HeyKeys and turn on <b>Start with Windows</b>. It starts quietly in the tray.</p>
 <h3>Build it yourself</h3><p>You need Rust, and Python 3.10 or later.</p><pre>.\app\build.ps1</pre>
@@ -135,13 +136,13 @@ open dist/macos/HeyKeys.app</pre>
 <h2>The pack format</h2>
 <p>This is for anyone writing their own tools. A pack holds these parts, in this order. Numbers are little-endian.</p>
 <table><thead><tr><th>Part</th><th>What it is</th></tr></thead><tbody><tr><td>Marker</td><td>The eight letters <code>HEYKEY01</code></td></tr><tr><td>Size</td><td>Length of the details in bytes, as a 32-bit number</td></tr><tr><td>Details</td><td>The description of the keyboard, as UTF-8 JSON</td></tr><tr><td>Clips</td><td>For each one, its length in samples as a 32-bit number, then 48 kHz mono 16-bit sound</td></tr></tbody></table>
-<p>Clips have no names, so their order matters: presses before releases, then the six groups, then the takes. The <a href="https://github.com/ntbnaren7/heykeys#pack-format">full description</a> covers the smaller kinds of pack too.</p>
+<p>Clips have no names, so their order matters: presses before releases, then the six groups, then the takes. The <a href="https://github.com/ntbnaren7/heykeys/blob/main/CONTRIBUTING.md#pack-format">full description</a> covers the smaller kinds of pack too.</p>
 </article>
 <article id="privacy">
 <h2>Privacy</h2>
 <p>HeyKeys never stores or sends what you type. The apps work offline, have no account, and don’t track you. A key press picks a sound and is then forgotten.</p>
 <p>The apps save only your settings and the sound packs you add.</p>
-<p>This website counts each browser once, how many keys were pressed, and the time zone, which is what lights up the map. It never counts which keys. Your settings and favourites stay in your browser.</p>
+<p>This website counts each browser once, how many keys were pressed, and the time zone, which is what lights up the map. It also adds up visits and clicks, such as how often the download button is used, without noting who clicked. It never counts which keys. Your settings and favourites stay in your browser.</p>
 </article>
 <article id="trouble">
 <h2>Fix a problem</h2>
@@ -169,7 +170,7 @@ open dist/macos/HeyKeys.app</pre>
   <div id="desk" aria-hidden="true"></div>
   <div class="wrap">
     <div class="about">
-      <a class="logo" data-page href="./">HeyKeys</a>
+      <a class="logo" data-page href="./" aria-label="HeyKeys"><b>hey</b></a>
       <p>Mechanical keyboard sounds for the keyboard you already have.</p>
       <p class="by">Designed and built by</p>
       <a id="naren" class="letters" href="https://naren7.me/" aria-label="Naren, portfolio"><span class="keycap"><span>N</span></span><span class="keycap plain"><span>A</span></span><span class="keycap plain"><span>R</span></span><span class="keycap plain"><span>E</span></span><span class="keycap plain"><span>N</span></span></a>
