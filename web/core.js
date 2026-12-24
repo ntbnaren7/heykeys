@@ -44,6 +44,13 @@ export function element(tag, className, text) {
   return node;
 }
 
+// A button shaped like a key: the outer element is the skirt and the span is its top.
+export function keycap(label, kind = "") {
+  const button = element("button", `keycap ${kind}`.trim());
+  button.append(element("span", "", label));
+  return button;
+}
+
 /* Describing a switch */
 
 export const known = (value) => value && value !== "Unknown" && value !== "None";
@@ -99,9 +106,6 @@ function wear(pack) {
   const text = textOn(colorOf(pack));
   root.setProperty("--on-sw", text);
   document.documentElement.classList.toggle("pale", text === DARK);
-  // Main buttons are the text colour, so on hover they flip to the other one.
-  root.setProperty("--flip", text === LIGHT ? DARK : "#fff");
-  root.setProperty("--on-flip", text === LIGHT ? "#fff" : DARK);
   root.setProperty("--turn", isCool(colorOf(pack)) ? 0 : 170);
   emit("switch", pack);
 }

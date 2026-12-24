@@ -24,7 +24,7 @@
   <div class="now">
     <a href="#switches" class="chip" title="Change switch"><span data-cap></span><span data-name>Loading</span></a>
     <button id="mute" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-    <a href="#download" class="solid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
+    <a href="#download" class="keycap small"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>Download</span></a>
     <button id="menuButton" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button>
   </div>
 </nav>
@@ -37,7 +37,7 @@
       <h1>Make your keyboard sound like a better one</h1>
       <div>
         <p>HeyClicks plays a mechanical switch every time you press a key. Pick from <span data-count>dozens of</span> of them. It’s free, and it always will be.</p>
-        <div class="actions"><a class="keycap" href="#download"><span>Download free</span></a><button class="outline" data-choose>Help me choose</button></div>
+        <div class="actions"><a class="keycap" href="#download"><span>Download free</span></a><button class="keycap plain" data-choose><span>Help me choose</span></button></div>
       </div>
     </div>
     <div id="keyboard" class="board" role="group" aria-label="On-screen keyboard"></div>
@@ -63,7 +63,7 @@
             <button id="keep" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg></button></div>
           <p data-blurb></p>
           <ol id="layers"></ol>
-          <div class="actions"><button id="listen" class="keycap"><span>Listen</span></button><button id="details" class="quiet">More about it</button></div>
+          <div class="actions"><button id="listen" class="keycap"><span>Listen</span></button><button id="details" class="keycap plain"><span>More about it</span></button></div>
         </div>
         <div class="settings">
           <label class="volume">Volume <input id="volume" type="range" min="0" max="100"><output id="level" for="volume"></output></label>
@@ -93,7 +93,7 @@
       <div class="meters">
         <p><b id="clock">30</b> seconds</p><p><b id="wpm">0</b> wpm</p><p><b id="accuracy">100</b> % accurate</p>
         <div id="lengths" class="segments" role="group" aria-label="Test length"><button data-length="15">15 s</button><button data-length="30">30 s</button><button data-length="60">60 s</button></div>
-        <button class="outline" data-restart>New words</button>
+        <button class="keycap plain small" data-restart><span>New words</span></button>
       </div>
       <div id="wordsBox">
         <input id="field" type="text" aria-label="Type the words shown" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -106,7 +106,7 @@
       <div>
         <div id="chart" role="img" aria-label="Speed for each second of the test"></div>
         <dl><div><dt>Accuracy</dt><dd id="finalAccuracy"></dd></div><div><dt>Keys pressed</dt><dd id="finalKeys"></dd></div><div><dt>Your best</dt><dd id="finalBest"></dd></div></dl>
-        <button class="solid" data-restart>Go again</button>
+        <button class="keycap" data-restart><span>Go again</span></button>
       </div>
     </div>
   </div>
@@ -200,13 +200,13 @@
         <h3>Windows</h3>
         <p id="windowsSize">Windows 10 and 11</p>
         <a id="getWindows" class="keycap" download hidden><span>Download for Windows</span></a>
-        <a id="buildWindows" class="outline" href="https://github.com/ntbnaren7/free-clicks#windows">Build it from source</a>
+        <a id="buildWindows" class="keycap plain" href="https://github.com/ntbnaren7/free-clicks#windows"><span>Build it from source</span></a>
         <p class="small">One file, nothing to install. It isn’t code-signed yet, so Windows may ask you to confirm the first time you open it.</p>
       </article>
       <article>
         <h3>Mac</h3>
         <p>macOS 12 or later, Apple silicon and Intel</p>
-        <a class="outline" href="https://github.com/ntbnaren7/free-clicks#macos">Build it from source</a>
+        <a class="keycap plain" href="https://github.com/ntbnaren7/free-clicks#macos"><span>Build it from source</span></a>
         <p class="small">A ready-made download is on the way. For now, one command builds it on your Mac.</p>
       </article>
     </div>
@@ -224,7 +224,7 @@
         <li><b>Record your keyboard.</b> The guide explains how to turn it into a sound pack.</li>
         <li><b>Improve the apps.</b> C# on Windows, Swift on Mac, plain JavaScript here.</li>
       </ul>
-      <div class="actions"><a class="solid" href="https://github.com/ntbnaren7/free-clicks">View on GitHub</a><a class="outline" href="https://github.com/ntbnaren7/free-clicks/issues">Report or suggest something</a></div>
+      <div class="actions"><a class="keycap" href="https://github.com/ntbnaren7/free-clicks"><span>View on GitHub</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/free-clicks/issues"><span>Report or suggest something</span></a></div>
     </div>
     <figure><figcaption>tools/switches.json</figcaption><pre id="source"></pre></figure>
   </div>

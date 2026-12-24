@@ -1,6 +1,6 @@
 // The switch library, the panel for the selected switch, sound settings, and "Help me choose".
 import {
-  $, FEELS, blurbOf, bus, capFor, colorOf, element, favourites, feelOf, fetchPack, known, playText, player, save, select,
+  $, FEELS, blurbOf, bus, capFor, colorOf, element, favourites, feelOf, fetchPack, keycap, known, playText, player, save, select,
   slug, state, stopText, tap, title,
 } from "./core.js";
 
@@ -208,7 +208,7 @@ function nextRound() {
         $("duelText").textContent = `${name} could not be loaded. Press it again to retry.`;
       }
     };
-    const keep = element("button", "solid", `Keep ${name}`);
+    const keep = keycap(`Keep ${name}`);
     keep.onclick = () => {
       duel.queue = [...duel.queue.slice(2), pack];
       nextRound();
@@ -229,9 +229,9 @@ function finishDuel(pack) {
   $("duelText").textContent = "Selected, and added to your favourites.";
   const winner = element("div", "winner");
   winner.append(capFor(pack), element("p", "", blurbOf(pack)));
-  const done = element("button", "solid", "Start typing");
+  const done = keycap("Start typing");
   done.onclick = () => $("duel").close();
-  const again = element("button", "quiet", "Try another eight");
+  const again = keycap("Try another eight", "plain");
   again.onclick = openDuel;
   const actions = element("div", "actions");
   actions.append(done, again);

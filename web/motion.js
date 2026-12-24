@@ -1,6 +1,6 @@
 // Movement: gliding scroll, sections that flow in as they arrive, and buttons that act like keys.
 // People who ask their system for less motion get none of the scrolling or entrances.
-import { $, tap } from "./core.js";
+import { $, player, press } from "./core.js";
 
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const root = document.documentElement;
@@ -154,6 +154,37 @@ export function mark(link) {
   marker.style.translate = `${link.offsetLeft}px`;
 }
 
-/* Buttons shaped like keys sound like keys */
+/* Buttons shaped like keys go down, sound, and come back up like keys */
 
-for (const key of document.querySelectorAll("a.keycap")) key.addEventListener("pointerdown", (event) => { if (event.button === 0) tap(13); });
+const DOWN = 110; // Even the quickest click stays down this many milliseconds, so it can be seen.
+let held = null;
+
+function lift() {
+  if (!held) return;
+  const { key, since, loud } = held;
+  held = null;
+  if (loud) press(13, true, true);
+  setTimeout(() => { if (held?.key !== key) key.classList.remove("pressed"); }, Math.max(0, DOWN - (performance.now() - since)));
+}
+
+function push(key, loud) {
+  lift();
+  held = { key, since: performance.now(), loud };
+  key.classList.add("pressed");
+  if (!loud) return;
+  player.wake();
+  press(13, false, true);
+}
+
+addEventListener("pointerdown", (event) => {
+  const key = event.target.closest?.(".keycap");
+  // "Press me" in the details window makes its own sound.
+  if (key && event.button === 0) push(key, key.id !== "sheetKey");
+});
+for (const name of ["pointerup", "pointercancel", "blur"]) addEventListener(name, lift);
+// With the keyboard, the key that was typed already makes the sound.
+addEventListener("keydown", (event) => {
+  const key = event.target.closest?.(".keycap");
+  if (key && !event.repeat && (event.key === "Enter" || event.key === " ")) push(key, false);
+});
+addEventListener("keyup", lift);

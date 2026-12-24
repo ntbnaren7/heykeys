@@ -3,7 +3,7 @@
 /* --sw is the selected switch's colour; core.js sets it with a readable --on-sw.
    Every section sets --bg and --fg, and shared controls draw themselves from those two. */
 :root {
-  --sw:#6654ee; --on-sw:#fffaf2; --flip:#1d1a16; --on-flip:#fff; --ink:#1d1a16;
+  --sw:#6654ee; --on-sw:#fffaf2; --ink:#1d1a16;
   --page:oklch(from var(--sw) .975 .022 h);
   --turn:0; --night:oklch(from var(--sw) .28 .085 calc(h + var(--turn)));
   --accent:oklch(from var(--sw) .74 .16 calc(h + 150));
@@ -11,6 +11,8 @@
   --nav:54px; --foot:82px;
   color-scheme:light;
 }
+/* Registered as a colour so a keycap can fade from one to another. */
+@property --cap { syntax:"<color>"; inherits:true; initial-value:#fff; }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
 body,section,footer,dialog,.panel { --faint:color-mix(in srgb,var(--fg) 12%,transparent); --soft:color-mix(in srgb,var(--fg) 72%,transparent); background:var(--bg); color:var(--fg); }
@@ -40,20 +42,17 @@ section header { max-width:none; margin-bottom:clamp(16px,3.4svh,44px); }
 section header p { font-size:clamp(17px,1.45vw,20px); margin-top:clamp(8px,1.4svh,16px); max-width:none; text-wrap:pretty; }
 .small { font-size:14.5px; color:var(--soft); }
 
-.solid,.outline { display:inline-block; border-radius:12px; padding:12px 20px; font-weight:750; white-space:nowrap; text-decoration:none; text-align:center; }
-.solid { background:var(--fg); color:var(--bg); box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 1px 2px rgb(0 0 0/.22); }
-.outline { box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--fg) 32%,transparent); }
-.outline:hover { box-shadow:inset 0 0 0 2px var(--fg); }
-.solid:hover { background:var(--flip); color:var(--on-flip); }
 /* A button built like the accent keys on the keyboard: a skirt with a dished top that goes down when pressed. */
 .keycap { --cap:var(--accent); --leg:oklch(from var(--accent) .24 .07 h); display:inline-block; padding:3px 7px 13px; border-radius:15px; color:var(--leg); font-weight:780; white-space:nowrap; text-align:center; text-decoration:none; touch-action:manipulation; user-select:none;
   background:linear-gradient(90deg,rgb(0 0 0/.12),transparent 9px calc(100% - 9px),rgb(0 0 0/.12)),linear-gradient(oklch(from var(--cap) calc(l - .06) c h) 55%,oklch(from var(--cap) calc(l - .2) calc(c*1.1) h)); box-shadow:0 3px 5px rgb(0 0 0/.35),0 12px 22px -10px rgb(0 0 0/.4); }
-.keycap span { display:block; padding:12px 22px; border-radius:11px; background:linear-gradient(90deg,rgb(0 0 0/.05),rgb(255 255 255/.26) 50%,rgb(0 0 0/.05)),var(--cap); box-shadow:inset 0 1px 0 rgb(255 255 255/.6),inset 0 -1px 1px rgb(0 0 0/.06); }
+.keycap span { display:block; padding:12px 22px; border-radius:11px; background:linear-gradient(90deg,rgb(0 0 0/.05),rgb(255 255 255/var(--shine,.26)) 50%,rgb(0 0 0/.05)),var(--cap); box-shadow:inset 0 1px 0 rgb(255 255 255/calc(var(--shine,.26)*2.3)),inset 0 -1px 1px rgb(0 0 0/.06); }
 .keycap:hover { translate:0 -2px; filter:brightness(1.05); }
-.keycap:active { translate:0 1px; box-shadow:0 1px 2px rgb(0 0 0/.4); }
-.keycap:active span { translate:0 7px; }
-.dark .solid:hover,dialog .solid:hover { background:var(--sw); color:var(--on-sw); }
-.quiet { font-weight:700; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1.5px; }
+.keycap.pressed { translate:0 1px; box-shadow:0 1px 2px rgb(0 0 0/.4); filter:none; }
+.keycap.pressed span { translate:0 7px; }
+.keycap.plain { --cap:oklch(from var(--sw) .97 .018 h); --leg:oklch(from var(--sw) .33 .07 h); }
+.keycap.small { padding:2px 5px 9px; border-radius:12px; font-size:14.5px; }
+.keycap.small span { padding:5px 13px; border-radius:9px; }
+.keycap.small.pressed span { translate:0 5px; }
 .round { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:var(--faint); flex:none; }
 .round:hover { background:color-mix(in srgb,var(--fg) 22%,transparent); }
 .actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; }
@@ -65,17 +64,22 @@ nav { --fg:var(--on-sw); --bg:var(--sw); --faint:color-mix(in srgb,var(--fg) 13%
 nav.contrast { --fg:var(--ink); --bg:oklch(from var(--sw) max(.91,l + .09) .055 h); }
 .logo { font-weight:880; font-size:19px; letter-spacing:-.03em; text-decoration:none; }
 #menu { position:relative; display:flex; gap:2px; margin-right:auto; font-weight:650; font-size:14.5px; }
-#menu a { text-decoration:none; padding:6px 11px; border-radius:9px; white-space:nowrap; }
+#menu a { position:relative; text-decoration:none; padding:6px 11px; border-radius:9px; white-space:nowrap; }
 #menu a:hover { background:var(--faint); }
-#marker { position:absolute; left:0; top:0; bottom:0; border-radius:9px; background:var(--faint); opacity:0; pointer-events:none; }
+/* The current section is a button that has been pushed in and stays down. */
+#menu { --sunk:oklch(from var(--bg) calc(l - .1) calc(c*1.05) h); --pit:inset 0 2px 4px rgb(0 0 0/.34),inset 0 0 0 1px rgb(0 0 0/.1),0 1px 0 rgb(255 255 255/.28); }
+#menu a[aria-current] { background:none; translate:0 1px; }
+#marker { position:absolute; left:0; top:0; bottom:0; border-radius:9px; background:var(--sunk); box-shadow:var(--pit); opacity:0; pointer-events:none; }
 #marker.on { opacity:1; }
 .now { display:flex; align-items:center; gap:4px; }
-.now .solid { display:flex; align-items:center; gap:7px; margin-left:6px; padding:0 15px 0 12px; height:38px; border-radius:10px; font-size:14.5px; background:var(--ink); color:#fff; }
-.now .solid:hover { background:#fff; color:var(--ink); }
+.now .keycap { --cap:#38332d; --leg:#fff; --shine:.09; margin-left:8px; box-shadow:0 1px 2px rgb(0 0 0/.35); }
+.now .keycap:hover { --cap:#fff; --leg:var(--ink); }
+.now .keycap span { display:flex; align-items:center; gap:7px; padding-left:10px; }
+.now .keycap svg { width:17px; height:17px; }
 /* On the light navbar, Download is the switch's colour if that is deep enough to stand out, and black if not. */
-:root:not(.pale) .contrast .solid,.pale .contrast .solid:hover { background:var(--sw); color:var(--on-sw); }
-:root:not(.pale) .contrast .solid:hover { background:var(--ink); color:#fff; }
-.now .solid svg { width:17px; height:17px; }
+:root:not(.pale) .contrast .keycap { --cap:var(--sw); --leg:var(--on-sw); }
+:root:not(.pale) .contrast .keycap:hover { --cap:#38332d; --leg:#fff; }
+.pale .contrast .keycap:hover { --cap:var(--sw); --leg:var(--on-sw); }
 .now .round { width:38px; height:38px; border-radius:10px; background:none; }
 .now .round:hover { background:var(--faint); }
 .chip { display:flex; align-items:center; gap:8px; height:38px; font-weight:700; font-size:14.5px; text-decoration:none; border-radius:10px; padding:0 10px 0 6px; white-space:nowrap; }
@@ -125,7 +129,9 @@ nav.contrast { --fg:var(--ink); --bg:oklch(from var(--sw) max(.91,l + .09) .055 
 .panel .actions { flex-wrap:nowrap; }
 #keep { margin:-2px -6px 0 0; }
 #keep[aria-pressed=true] svg { fill:currentColor; }
-#listen span { padding:10px 24px; }
+.panel .actions { gap:10px; }
+.panel .keycap span { padding:10px 14px; font-size:16px; }
+.panel #listen span { padding:10px 18px; }
 /* The build, pulled apart: each layer floats above the one it sits on. */
 #layers { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; margin:8px 0 12px; }
 #layers li { --m:oklch(from var(--sw) .97 .018 h); flex:0 1 88px; min-height:0; display:grid; grid-template-columns:118px minmax(0,1fr); gap:14px; align-items:center; }
@@ -197,7 +203,6 @@ input[type=range]::-moz-range-thumb { width:20px; height:20px; border:0; border-
 .meters { display:flex; flex-wrap:wrap; align-items:baseline; gap:10px 36px; }
 .meters b { font-size:36px; font-weight:850; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 #lengths { margin-left:auto; align-self:center; }
-.meters .outline { align-self:center; margin-left:-22px; padding:9px 16px; font-size:15px; }
 #wordsBox { --line:clamp(38px,min(4.4vw,5.9svh),56px); position:relative; height:calc(var(--line)*3); overflow:hidden; margin:clamp(8px,1.6svh,20px) 0 clamp(14px,2.4svh,28px); cursor:text; font-size:clamp(24px,min(2.9vw,3.8svh),36px); line-height:var(--line); font-weight:600; letter-spacing:-.01em; }
 #field { position:absolute; inset:0; width:100%; height:100%; opacity:0; z-index:1; cursor:text; }
 #words { position:relative; color:color-mix(in srgb,var(--fg) 52%,transparent); }
@@ -351,7 +356,6 @@ article:first-child { background:var(--sw); --bg:var(--sw); --fg:var(--on-sw); -
 article h3 { font-size:clamp(36px,6svh,60px); font-weight:880; letter-spacing:-.04em; }
 article > p:first-of-type { margin:8px 0 auto; padding-bottom:24px; }
 article .small { margin-top:18px; max-width:48ch; }
-article .outline { font-size:18px; padding:15px 25px; }
 article .keycap { font-size:19px; }
 article .keycap span { padding:14px 26px; }
 .promise { margin-top:clamp(14px,2.6svh,26px); font-weight:650; }
@@ -413,7 +417,7 @@ dialog { overscroll-behavior:contain; }
 .side .cap { --c:var(--pop); --l:var(--ink); }
 .side .cap i,.winner .cap i { font-size:32px; border-radius:16px; }
 .side .cap.down { padding:14px 9px 5px; }
-.side .solid { width:100%; }
+.side .keycap { width:100%; }
 .winner { display:flex; align-items:center; gap:20px; margin-bottom:22px; }
 
 /* On a desktop each section fits its screen, so the switch library scrolls inside its own area. */
@@ -452,7 +456,7 @@ dialog { overscroll-behavior:contain; }
   #layers li { display:block; }
   #layers p > :nth-child(3) { display:none; }
   #layers b { font-size:14.5px; }
-  #listen span { padding:7px 20px; }
+  .panel .keycap span,.panel #listen span { padding-block:7px; }
 }
 @media (max-width:1080px) {
   #menuButton { display:grid; }
@@ -488,7 +492,8 @@ dialog { overscroll-behavior:contain; }
   .key span { font-size:15px; }
   .key b:not(:last-child) { display:none; }
   .key b:not(:only-child) { font-size:inherit; }
-  .pitch { gap:16px; margin-bottom:18px; }
+  .pitch { gap:12px; margin-bottom:14px; }
+  .pitch .keycap span { padding:11px 16px; }
   .playing .hint { display:none; }
   .desktop { margin:0 -6px; border-radius:20px; }
   .app { grid-template-columns:minmax(0,1fr)!important; }
@@ -500,7 +505,6 @@ dialog { overscroll-behavior:contain; }
   .heard dl { flex:1 1 100%; justify-content:space-between; }
   .playing { align-items:flex-start; }
   #lengths { margin:0; }
-  .meters .outline { margin:0; }
   .meters { gap:6px 24px; }
   .cover { padding:20px 20px 22px; }
   .facts { padding:20px; }
@@ -519,17 +523,16 @@ dialog { overscroll-behavior:contain; }
   .cap { transition:padding .05s,filter .3s; }
   .tile .cap { transition:filter .3s,opacity .26s,translate .5s var(--flow),scale .5s var(--flow); }
   .tile .cap i { transition:inset .06s; }
-  .logo,.solid,.outline,.round,.chip,#menu a,.segments button,.filters button,.scope button,.tile,.fill,.entry,#folders button,#files button { transition:background-color .32s var(--soften),color .32s var(--soften),box-shadow .32s var(--soften),border-color .32s; }
-  .now .solid svg { transition:translate .32s var(--soften); }
-  .now .solid:hover svg { translate:0 2px; }
+  .logo,.round,.chip,#menu a,.segments button,.filters button,.scope button,.tile,.fill,.entry,#folders button,#files button { transition:background-color .32s var(--soften),color .32s var(--soften),box-shadow .32s var(--soften),border-color .32s; }
   #marker { transition:translate .6s var(--flow),width .6s var(--flow),opacity .3s,background-color .45s; }
   .moves-down { transition:translate .3s cubic-bezier(.3,1.7,.5,1); }
   .down .moves-down { transition-duration:.05s; }
   .switch span::after { transition:translate .4s var(--flow),left .4s var(--flow); }
   .key span { transition:inset .05s; }
   /* Down at once, up with a little spring, like a real key. */
-  .keycap,.keycap span,#scenes span { transition:translate .45s cubic-bezier(.3,1.7,.5,1),filter .3s,box-shadow .3s; }
-  .keycap:active,.keycap:active span,#scenes button:active span { transition-duration:.05s; }
+  .keycap,.keycap span,#scenes span { transition:translate .45s cubic-bezier(.3,1.7,.5,1),filter .3s,box-shadow .3s,--cap .3s,color .3s; }
+  #menu a { transition:background-color .32s var(--soften),color .32s var(--soften),translate .3s var(--flow); }
+  .keycap.pressed,.keycap.pressed span,#scenes button:active span { transition-duration:.05s; }
   #words { transition:transform .3s var(--flow); }
   .bars i { transition:height .22s var(--flow); }
 
@@ -570,5 +573,5 @@ dialog { overscroll-behavior:contain; }
 ::view-transition-old(root) { animation:none; }
 ::view-transition-new(root) { mix-blend-mode:normal; animation:spread .75s cubic-bezier(.5,0,.2,1); }
 @keyframes spread { from { clip-path:circle(0 at var(--x) var(--y)); } to { clip-path:circle(var(--reach) at var(--x) var(--y)); } }
-@media (max-width:1080px) { #marker { display:none; } }
+@media (max-width:1080px) { #marker { display:none; } #menu a[aria-current] { background:var(--sunk); box-shadow:var(--pit); } }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
