@@ -19,7 +19,7 @@ impl Store {
         let mut data = json!({
             "settings": { "volume": 0.8, "tone": 0, "release": true, "stereo": false, "muted": false },
             "favourites": [], "best": {}, "switch": DEFAULT_SWITCH, "look": "now", "on": true, "grow": true,
-            "place": [], "told": false,
+            "place": [], "told": false, "welcomed": false,
         });
         let saved = fs::read(&path).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
         // Keep a saved value only if it is the kind of value expected, so a damaged file can't break the app.

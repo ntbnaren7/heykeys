@@ -28,8 +28,8 @@ pub enum Filter {
 /// Everything that can be pressed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Act {
-    Hide,
-    Quit,
+    Minimise,
+    Close,
     Page(Page),
     Power,
     Search,
@@ -58,8 +58,8 @@ impl Act {
     /// A number of its own, by which screen readers know it.
     pub fn number(self) -> i32 {
         let (kind, which) = match self {
-            Act::Hide => (1, 0),
-            Act::Quit => (2, 0),
+            Act::Minimise => (1, 0),
+            Act::Close => (2, 0),
             Act::Page(page) => (3, page as i32),
             Act::Power => (4, 0),
             Act::Search => (5, 0),
@@ -99,8 +99,8 @@ pub enum Do {
     Login(bool),
     Import,
     Link(String),
-    Hide,
-    Quit,
+    Minimise,
+    Close,
 }
 
 /// Keys that work the window instead of writing.
@@ -117,6 +117,7 @@ pub enum Press {
 pub enum Sheet {
     About { notice: bool },
     Problem(String),
+    Welcome,
 }
 
 /// The colours, all taken from the switch's own.
@@ -228,6 +229,8 @@ pub struct View {
     pub test: Test,
     pub sheet: Option<Sheet>,
     pub sheet_scroll: f32,
+    /// The welcome's key was pressed with a real one, and comes up with it.
+    keyed: bool,
     /// How far the open sheet can scroll. Drawing it finds out.
     pub sheet_room: std::cell::Cell<f32>,
     pub hits: Vec<Hit>,
@@ -277,7 +280,7 @@ impl View {
             packs, pack, theme: Theme::new(pack.color, night), page: Page::Switches, filter: Filter::All, query: String::new(), searching: false, scroll: 0.0,
             settings, favourites: Vec::new(), best: [0; 3], on: true, login: false,
             test: Test { length: 1, words: Vec::new(), typed: Vec::new(), start: None, hits: 0, keys: 0, done: 0, result: None },
-            sheet: None, sheet_scroll: 0.0, sheet_room: Default::default(), hits: Vec::new(), hover: None, pressed: None, focus: None, held: Vec::new(), down: false, sunk: 0.0, speed: 0.0,
+            sheet: None, sheet_scroll: 0.0, keyed: false, sheet_room: Default::default(), hits: Vec::new(), hover: None, pressed: None, focus: None, held: Vec::new(), down: false, sunk: 0.0, speed: 0.0,
             slides: [0.0; 4], out: Vec::new(), spread: None, dirty: Vec::new(), script: VecDeque::new(), settle: None, turn: None, rolled: None, pointer: (0.0, 0.0), seed,
         };
         view.reset();
@@ -378,6 +381,10 @@ impl View {
         self.choose(pack);
     }
 
+    pub fn welcome(&mut self) {
+        self.open(Some(Sheet::Welcome));
+    }
+
     pub fn problem(&mut self, text: String) {
         self.open(Some(Sheet::Problem(text)));
     }
@@ -409,6 +416,15 @@ impl View {
             self.quiet();
         }
         self.show(id, release);
+        if release && std::mem::take(&mut self.keyed) {
+            self.pressed = None;
+            self.open(None);
+        }
+    }
+
+    /// Whether the welcome is open. Its key sounds like one.
+    fn new_here(&self) -> bool {
+        matches!(self.sheet, Some(Sheet::Welcome))
     }
 
     fn show(&mut self, id: u16, release: bool) {
@@ -577,6 +593,11 @@ impl View {
                 self.focus_on(Some(stops[next]));
                 self.search(stops[next] == Act::Search);
             }
+            Press::Go if self.new_here() => {
+                self.keyed = true;
+                self.pressed = Some(Act::Done);
+                self.touch_act(self.pressed);
+            }
             Press::Go => {
                 let Some(focus) = self.focus.filter(|focus| *focus != Act::Search) else { return false };
                 self.pointer = self.area(focus).map_or((0.0, 0.0), Rect::middle);
@@ -663,6 +684,7 @@ impl View {
                 self.turn = Some(Turn { angle: angle(area, x, y), level: self.volume(), from: (x, y), moved: false });
             }
             Some(Act::Key(id)) => self.play(id, false),
+            Some(Act::Done) if self.new_here() => self.play(13, false),
             _ => {}
         }
         self.touch_act(act);
@@ -679,6 +701,9 @@ impl View {
         self.touch_act(Some(pressed));
         if let Act::Key(id) = pressed {
             return self.play(id, true);
+        }
+        if pressed == Act::Done && self.new_here() {
+            self.play(13, true);
         }
         if let Some(turn) = self.turn.take() {
             return if turn.moved { self.tap() } else { self.sound(|settings| settings.muted = !settings.muted) };
@@ -719,8 +744,8 @@ impl View {
 
     pub fn act(&mut self, act: Act) {
         match act {
-            Act::Hide => self.out.push(Do::Hide),
-            Act::Quit => self.out.push(Do::Quit),
+            Act::Minimise => self.out.push(Do::Minimise),
+            Act::Close => self.out.push(Do::Close),
             Act::Page(page) => {
                 self.page = page;
                 self.search(false);

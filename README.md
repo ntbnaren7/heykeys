@@ -27,6 +27,26 @@ The [recording backlog](library/targets.csv) starts with Outemu Red, Blue, and B
 
 The format also supports silent, long-pole, low-profile, magnetic, optical, and other switches, including vintage designs. Record the same switch on different mounts and builds to hear how those configurations differ. Hold the microphone, surface, and input gain constant for comparable captures.
 
+## Install on Windows
+
+Paste this into PowerShell on 64-bit Windows 10 or 11. It needs no administrator.
+
+```powershell
+irm https://raw.githubusercontent.com/ntbnaren7/heykeys/main/install.ps1 | iex
+```
+
+| Command | What it does |
+|---|---|
+| `heykeys` | Opens HeyKeys |
+| `heykeys version` | Shows the version you have |
+| `heykeys check` | Looks for an update |
+| `heykeys update` | Gets the update |
+| `heykeys quit` | Closes HeyKeys completely |
+| `heykeys uninstall` | Removes HeyKeys, its settings, your added recordings, and what Windows noted about it in your account |
+| `heykeys help` | Lists these commands |
+
+The app itself never connects to the internet. Only the installer, `heykeys check`, and `heykeys update` do, to read this repository's releases.
+
 ## Build and run
 
 Install Python 3.10 or later. Python generates the app icon and packages recordings during development. The installed apps use native playback.
@@ -45,13 +65,13 @@ The Windows download appears when `dist/windows/HeyKeys.exe` exists, so build th
 
 ### Windows
 
-Install [Rust](https://rustup.rs), then use PowerShell on Windows 10 or 11. Rust needs the Visual Studio C++ build tools, or its GNU toolchain with `rustup component add llvm-tools`.
+Build it yourself, or [install it](#install-on-windows). Install [Rust](https://rustup.rs), then use PowerShell on Windows 10 or 11. Rust needs the Visual Studio C++ build tools, or its GNU toolchain with `rustup component add llvm-tools`.
 
 ```powershell
 .\app\build.ps1
 ```
 
-Open `dist/windows/HeyKeys.exe`. It is one file, and everything in it works offline. Search or filter the switches, click one to hear it, and type anywhere to use it. **Play across Windows** turns the sound in other apps on or off. **Volume**, **Tone**, **Sound on release**, and **Left and right in stereo** change playback, and **Settings** has **Start with Windows**. The minimise button keeps HeyKeys playing from the system tray: click the icon to open it again, or right-click it to pause or quit. The close button quits it completely.
+Open `dist/windows/HeyKeys.exe`. It is one file, and everything in it works offline. Search or filter the switches, click one to hear it, and type anywhere to use it. **Play across Windows** turns the sound in other apps on or off. **Volume**, **Tone**, **Sound on release**, and **Left and right in stereo** change playback, and **Settings** has **Start with Windows**. Closing the window keeps HeyKeys playing from the system tray: click the icon to open it again, or right-click it to pause or quit.
 
 The previous Windows app, written in C#, is still in `windows/` and builds with `.\windows\build.ps1`.
 

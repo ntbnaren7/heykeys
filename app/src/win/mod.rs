@@ -40,6 +40,7 @@ const CLASS: PCWSTR = w!("HeyKeys.Window");
 const HEARD: u32 = WM_APP + 1; // A key: its ID, and whether it was released.
 const IMPORT: u32 = WM_APP + 2;
 const OPEN: u32 = WM_APP + 3; // From a second copy of HeyKeys, which then ends.
+const QUIT: u32 = WM_APP + 4; // From the heykeys command.
 const SAVE: usize = 1; // Timers.
 const FRAME: usize = 2;
 const GREY: u32 = 0x8b8792;
@@ -77,6 +78,13 @@ thread_local! {
 
 pub fn run() {
     unsafe {
+        if std::env::args().any(|argument| argument == "--quit") {
+            // How the heykeys command closes the copy that is running.
+            if let Ok(window) = FindWindowW(CLASS, None) {
+                let _ = PostMessageW(Some(window), QUIT, WPARAM(0), LPARAM(0));
+            }
+            return;
+        }
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         // The name the earlier app used, so the two never play over each other.
         let instance = CreateMutexW(None, true, w!("Local\\HeyKeys.Desktop"));
@@ -241,12 +249,20 @@ impl App {
             view.on = store.flag("on");
             view.login = registry::starts_with_windows();
             view.arrive();
+            let new = !store.flag("welcomed");
             drop(store);
+            if new {
+                view.welcome();
+                self.keep("welcomed", true.into());
+            }
             self.view.replace(Some(view));
         }
         unsafe {
-            if !self.visible() {
-                self.place();
+            if !IsWindowVisible(self.window).as_bool() {
+                // A minimised window already knows its place.
+                if !IsIconic(self.window).as_bool() {
+                    self.place();
+                }
                 self.shade();
             }
             let _ = ShowWindow(self.window, SW_SHOWNORMAL);
@@ -265,7 +281,7 @@ impl App {
         self.settle();
         if !self.store.borrow().flag("told") {
             self.keep("told", true.into());
-            self.tray.borrow().say("HeyKeys is still playing", "Click its keycap by the clock to open it again.");
+            self.tray.borrow().say("HeyKeys is still playing", "Click its keycap by the clock to open it again, or right-click it to quit.");
         }
     }
 
@@ -338,8 +354,8 @@ impl App {
                 ShellExecuteW(Some(self.window), w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL);
             },
             Do::Link(_) => {}
-            Do::Hide => self.hide(),
-            Do::Quit => { let _ = unsafe { DestroyWindow(self.window) }; }
+            Do::Minimise => { let _ = unsafe { PostMessageW(Some(self.window), WM_SYSCOMMAND, WPARAM(SC_MINIMIZE as usize), LPARAM(0)) }; }
+            Do::Close => self.hide(),
         }
     }
 
@@ -375,6 +391,9 @@ impl App {
         let scale = self.scale.get();
         let whole = [0, 0, (SIZE.0 * scale).round() as i32, (SIZE.1 * scale).round() as i32];
         if !self.visible() {
+            // Windows asks for the whole window again when it comes back.
+            view.dirty.clear();
+            view.spread = None;
             return;
         }
         let canvas = unsafe { GetDC(Some(self.window)) };
@@ -501,12 +520,14 @@ impl App {
                 let hover = self.view.try_borrow().ok().and_then(|view| view.as_ref()?.hover);
                 let cursor = match hover {
                     Some(Act::Search) => IDC_IBEAM,
-                    None | Some(Act::Hide | Act::Quit | Act::Card) => IDC_ARROW,
+                    None | Some(Act::Minimise | Act::Close | Act::Card) => IDC_ARROW,
                     Some(_) => IDC_HAND,
                 };
                 unsafe { SetCursor(LoadCursorW(None, cursor).ok()) };
                 return Some(LRESULT(1));
             }
+            // A key that is only being held doesn't press anything again.
+            WM_KEYDOWN if lparam.0 >> 30 & 1 == 1 && matches!(VIRTUAL_KEY(wparam.0 as u16), VK_RETURN | VK_SPACE) => {}
             WM_KEYDOWN => {
                 let back = unsafe { GetKeyState(i32::from(VK_SHIFT.0)) } < 0;
                 let press = match VIRTUAL_KEY(wparam.0 as u16) {
@@ -525,7 +546,10 @@ impl App {
                 }
             }
             WM_SYSCOMMAND => match wparam.0 as u32 & 0xfff0 {
-                SC_MINIMIZE => self.hide(),
+                SC_MINIMIZE => {
+                    self.remember_place();
+                    return None;
+                }
                 SC_KEYMENU => {} // Alt and F10 are keys to hear, not a menu to open.
                 _ => return None,
             },
@@ -555,7 +579,13 @@ impl App {
                 self.with(|view| view.night(registry::dark()));
             }
             WM_GETOBJECT => return access::answer(self, wparam, lparam),
-            WM_CLOSE => { let _ = unsafe { DestroyWindow(self.window) }; }
+            WM_SIZE if wparam.0 as u32 == SIZE_MINIMIZED => {
+                self.spread.take();
+                let _ = unsafe { KillTimer(Some(self.window), FRAME) };
+                self.settle();
+            }
+            WM_CLOSE => self.hide(),
+            QUIT => { let _ = unsafe { DestroyWindow(self.window) }; }
             WM_ENDSESSION if wparam.0 != 0 => {
                 self.remember_place();
                 self.store.borrow().save();

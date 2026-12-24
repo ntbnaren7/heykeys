@@ -1,0 +1,30 @@
+name: Release
+
+# Push a tag such as v0.2.0, matching the version in app/Cargo.toml, to publish the Windows app.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Update Rust
+        run: rustup update stable --no-self-update
+      - name: Test
+        run: ./app/build.ps1 -Test
+      - name: Build
+        run: ./app/build.ps1
+      - name: Collect the files
+        run: python tools/release.py $env:GITHUB_REF_NAME
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item dist/release/*).FullName --title "HeyKeys $env:GITHUB_REF_NAME" --generate-notes --verify-tag

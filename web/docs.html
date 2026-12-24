@@ -59,10 +59,19 @@
 </article>
 <article id="windows">
 <h2>Windows</h2>
-<p>You need Windows 10 or 11. HeyKeys is a single file with nothing to install.</p>
+<p>You need 64-bit Windows 10 or 11. Open PowerShell, paste this, and press <kbd>Enter</kbd>:</p>
+<pre>irm https://raw.githubusercontent.com/ntbnaren7/heykeys/main/install.ps1 | iex</pre>
+<p>HeyKeys opens when it’s ready. After that, these work in any terminal:</p>
+<pre>heykeys            open it
+heykeys version    see which version you have
+heykeys check      look for an update
+heykeys update     get the update
+heykeys quit       close it completely
+heykeys uninstall  remove every bit of it</pre>
+<h3>Or download it by hand</h3>
 <ol><li>Download <b>HeyKeys.exe</b> and keep it wherever you like.</li><li>Open it. It isn’t code-signed yet, so Windows may show a warning. Choose <b>More info</b>, then <b>Run anyway</b>.</li><li>Pick a switch, then turn on <b>Play across Windows</b> to hear it in every app.</li></ol>
 <div class="actions"><a id="getWindows" class="keycap" download hidden><span>Download for Windows</span></a><a class="keycap plain" href="https://github.com/ntbnaren7/heykeys/tree/main/app"><span>Read the code</span></a></div>
-<p>The minimise button keeps HeyKeys playing from the system tray. Click its icon to open it again, or right-click it to pause or quit. Closing the window quits HeyKeys.</p>
+<p>Closing the window keeps HeyKeys playing from the system tray. Click its icon to open it again, or right-click it to pause or quit.</p>
 <h3>Start it with Windows</h3><p>Open <b>Settings</b> in HeyKeys and turn on <b>Start with Windows</b>. It starts quietly in the tray.</p>
 <h3>Build it yourself</h3><p>You need Rust, and Python 3.10 or later.</p><pre>.\app\build.ps1</pre>
 </article>
@@ -146,9 +155,11 @@ open dist/macos/HeyKeys.app</pre>
 </article>
 <article id="remove">
 <h2>Remove it</h2>
-<p>There is no uninstaller, because nothing was installed.</p>
+<p>On Windows, if you installed it from PowerShell, this removes HeyKeys, its settings and everything you added to it:</p><pre>heykeys uninstall</pre>
+<p>You can also remove it from <b>Settings</b>, <b>Apps</b>, <b>Installed apps</b>.</p>
+<p>If you downloaded it by hand, or you’re on a Mac:</p>
 <ol><li>Quit HeyKeys from the tray or the menu bar.</li><li>Delete <b>HeyKeys.exe</b> or <b>HeyKeys.app</b>.</li><li>If you added sound packs, delete the <a href="#import">folder they’re kept in</a>.</li></ol>
-<p>On Windows, your settings are under <code>HKEY_CURRENT_USER\Software\HeyKeys</code>. This removes them:</p><pre>reg delete HKCU\Software\HeyKeys /f</pre>
+<p>On Windows, your settings are in <code>%LOCALAPPDATA%\HeyKeys</code>. Delete that folder too.</p>
 </article>
   </div>
 </div>

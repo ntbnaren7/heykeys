@@ -209,8 +209,8 @@ fn heart(c: &mut Canvas, (cx, cy): (f32, f32), size: f32, color: Color, full: bo
     c.stroke(&points, 1.9 * scale, color);
 }
 
-/// HeyKeys' own keycap, with "hey" on it.
-pub fn logo(c: &mut Canvas, area: Rect, color: Color, ink: Color, sunk: f32) {
+/// HeyKeys' own keycap, with "hey" on it. Returns the line that "hey" stands on.
+pub fn logo(c: &mut Canvas, area: Rect, color: Color, ink: Color, sunk: f32) -> f32 {
     let unit = area.h / 32.0;
     let cap = Cap {
         radius: (9.0 * unit, 7.0 * unit), inset: ((1.5 + 4.0 * sunk) * unit, 3.5 * unit, (7.0 - 4.0 * sunk) * unit), skirt: (0.09, 0.22), from: 0.5, side: (0.12, 6.0 * unit),
@@ -221,7 +221,9 @@ pub fn logo(c: &mut Canvas, area: Rect, color: Color, ink: Color, sunk: f32) {
     let size = (face.w - 5.0 * unit) / (width("hey", &look) + 0.035);
     let look = Style { size, ..look };
     // "hey" has a tail and a tall h, so its middle is not the middle of a line.
-    c.text(face.x + 2.5 * unit, face.y + face.h / 2.0 + size * 0.285, "hey", &look, ink);
+    let baseline = face.y + face.h / 2.0 + size * 0.285;
+    c.text(face.x + 2.5 * unit, baseline, "hey", &look, ink);
+    baseline
 }
 
 /* The left side */
@@ -400,14 +402,14 @@ fn bar(p: &mut Pen) {
         p.hit(act, area, Role::Choice, name, v.page == page);
         x = area.right() + 2.0;
     }
-    for (act, x, name) in [(Act::Hide, 988.0, "Minimise to the tray"), (Act::Quit, 1034.0, "Quit HeyKeys")] {
+    for (act, x, name) in [(Act::Minimise, 988.0, "Minimise"), (Act::Close, 1034.0, "Close")] {
         let area = rect(x, 0.0, 46.0, 36.0);
         let hot = p.hot(act);
         if hot {
-            p.c.fill(area, 0.0, if act == Act::Quit { hex(0xc42b1c) } else { quiet });
+            p.c.fill(area, 0.0, if act == Act::Close { hex(0xc42b1c) } else { quiet });
         }
         let (cx, cy) = (x + 23.0, 18.0);
-        if act == Act::Hide {
+        if act == Act::Minimise {
             p.c.fill(rect(cx - 5.0, cy, 10.0, 1.0), 0.0, ink);
         } else {
             let color = if hot { WHITE } else { ink };
@@ -792,7 +794,7 @@ fn settings(p: &mut Pen) {
     let mut y = 56.0;
     type Line = (&'static str, &'static str, Option<Act>);
     let sections: [(&str, [Line; 2]); 2] = [
-        ("On this PC", [("Start with Windows", "Starts quietly in the tray, without this window.", Some(Act::Login)), ("The buttons at the top", "Minimise keeps HeyKeys playing from the tray. Close quits it completely.", None)]),
+        ("On this PC", [("Start with Windows", "Starts quietly in the tray, without this window.", Some(Act::Login)), ("Closing the window", "HeyKeys keeps playing from the tray. To quit it, right-click its icon there.", None)]),
         ("Switches", [("Add a recording", "Open a .heykeys file to add a real keyboard to the tester.", Some(Act::Import)), ("What you type stays yours", "Keys are turned into sound and forgotten. Nothing is stored or sent.", None)]),
     ];
     for (heading, lines) in sections {
@@ -830,29 +832,28 @@ fn settings(p: &mut Pen) {
 fn sheet(p: &mut Pen, sheet: &Sheet) {
     p.hits.clear();
     p.c.fill(whole(), 0.0, hex(0x0f0c14).fade(0.5));
-    // Once to find out how tall it is, and once to draw it.
+    // Once to find out how tall it is and where its buttons are, and once to draw it.
     let nowhere = &mut Canvas::new(p.c.scale, [0; 4]);
-    let tall = { Pen { v: p.v, c: nowhere, hits: Vec::new() }.sheet(sheet, 0.0) };
+    let mut plan = Pen { v: p.v, c: nowhere, hits: Vec::new() };
+    let tall = plan.sheet(sheet, 0.0);
+    let hits = plan.hits;
     let shown = tall.min(SIZE.1 * 0.88);
     let card = rect((SIZE.0 - 500.0) / 2.0, ((SIZE.1 - shown) / 2.0).round(), 500.0, shown);
     p.c.shadow(card.moved(0.0, 30.0), 20.0, 60.0, BLACK.fade(0.45));
-    p.c.fill(card, 20.0, p.v.theme.card);
+    p.c.fill(card, 20.0, if matches!(sheet, Sheet::Welcome) { p.v.theme.pane } else { p.v.theme.card });
     p.hits.push(Hit { act: Act::Card, area: card, role: Role::Text, name: title(p.v, sheet).into(), on: false });
     p.v.sheet_room.set(tall - shown);
     let scroll = p.v.sheet_scroll.clamp(0.0, tall - shown);
+    p.hits.extend(hits.into_iter().map(|hit| Hit { area: hit.area.moved(0.0, card.y - scroll).overlap(card), ..hit }).filter(|hit| hit.area.h > 0.0));
     let v = p.v;
-    let hits = &mut p.hits;
-    p.c.inside(card, |c| {
-        let mut pen = Pen { v, c, hits: Vec::new() };
-        pen.sheet(sheet, card.y - scroll);
-        hits.extend(pen.hits.into_iter().map(|hit| Hit { area: hit.area.overlap(card), ..hit }).filter(|hit| hit.area.h > 0.0));
-    });
+    p.c.inside(card, |c| { Pen { v, c, hits: Vec::new() }.sheet(sheet, card.y - scroll); });
 }
 
 fn title(v: &View, sheet: &Sheet) -> String {
     match sheet {
         Sheet::About { .. } => v.pack.title.to_string(),
         Sheet::Problem(_) => "That didn’t work".to_string(),
+        Sheet::Welcome => "hey, welcome to HeyKeys".to_string(),
     }
 }
 
@@ -864,8 +865,59 @@ impl Pen<'_> {
         }
     }
 
+    /// The first thing anyone sees: the switch's colour, HeyKeys' own keycap, and a space bar to press.
+    fn welcome(&mut self, from: f32) -> f32 {
+        let (v, t) = (self.v, &self.v.theme);
+        let on = t.on_switch;
+        // The logo is the first word of the title.
+        let baseline = logo(self.c, rect(318.0, from + 30.0, 92.0, 64.0), t.accent, t.on_accent, 0.0);
+        self.c.text(422.0, baseline, "welcome to HeyKeys", &tight(36.0, 880.0, -0.04), on);
+        let mut y = from + 112.0;
+        self.paragraph(&mut y, "Your keyboard now sounds like a mechanical one, in every app. Go on, press a few keys.", &style(16.0, 500.0), on, 23.0);
+        y += 8.0;
+        let (cap, leg) = (t.tint(0.97, 0.018), t.tint(0.33, 0.07));
+        for (at, (name, text)) in [
+            ("Pick your switch", "Every key on the board is one. Click it to hear it."),
+            ("Close the window, keep the sound", "HeyKeys stays by the clock. Right-click it to quit."),
+            ("What you type stays yours", "Keys become sound and are forgotten."),
+        ].into_iter().enumerate() {
+            y += 12.0;
+            let face = self.c.cap(rect(318.0, y, 44.0, 44.0), &TILE, cap, 0.0);
+            let (cx, cy) = face.middle();
+            match at {
+                0 => self.c.label(face, "A", &style(17.0, 780.0), leg, 0.5),
+                1 => {
+                    self.c.stroke(&[(cx - 5.0, cy - 5.0), (cx + 5.0, cy + 5.0)], 2.0, leg);
+                    self.c.stroke(&[(cx + 5.0, cy - 5.0), (cx - 5.0, cy + 5.0)], 2.0, leg);
+                }
+                _ => {
+                    let mut shackle = vec![(cx - 4.0, cy + 1.0)];
+                    arc(&mut shackle, (cx, cy - 3.5), 4.0, 180.0, 360.0, 10);
+                    shackle.push((cx + 4.0, cy + 1.0));
+                    self.c.stroke(&shackle, 2.0, leg);
+                    self.c.fill(rect(cx - 6.5, cy - 1.0, 13.0, 9.5), 2.5, leg);
+                }
+            }
+            let (strong, small) = (style(16.0, 780.0), style(14.0, 500.0));
+            self.c.text(376.0, top(y + 1.0, 21.0, &strong), name, &strong, on);
+            self.c.text(376.0, top(y + 22.0, 20.0, &small), text, &small, on);
+            y += 44.0;
+        }
+        y += 24.0;
+        let area = rect(318.0, y, 444.0, 62.0);
+        let sink = if v.pressed == Some(Act::Done) { 6.0 } else { 0.0 };
+        let face = self.c.cap(area, &BUTTON, if self.hot(Act::Done) { t.accent.brighter(1.05) } else { t.accent }, sink);
+        self.c.label(face, "Let’s type", &tight(19.0, 820.0, -0.01), t.on_accent, 0.5);
+        self.ring(Act::Done, area, 13.0, on);
+        self.hit(Act::Done, area, Role::Button, "Let’s type", false);
+        y + 62.0 + 28.0 - from
+    }
+
     /// Draws a sheet that starts at `from`, and returns how tall it is.
     fn sheet(&mut self, sheet: &Sheet, from: f32) -> f32 {
+        if matches!(sheet, Sheet::Welcome) {
+            return self.welcome(from);
+        }
         let (v, ink, soft) = (self.v, self.v.theme.ink, self.v.theme.soft);
         let pack = v.pack;
         let mut y = from + 26.0;
@@ -873,6 +925,7 @@ impl Pen<'_> {
         y += 9.0;
         match sheet {
             Sheet::Problem(text) => self.paragraph(&mut y, text, &BODY, ink, 15.0 * LINE),
+            Sheet::Welcome => {} // It has a look of its own.
             Sheet::About { notice } => {
                 let made = format!("{} HeyKeys works this sound out from a model of the build. There’s no recording behind it.", pack.blurb);
                 self.paragraph(&mut y, if pack.modelled() { &made } else if pack.edits.is_empty() { &pack.blurb } else { &pack.edits }, &BODY, ink, 15.0 * LINE);
@@ -963,7 +1016,7 @@ pub fn window(v: &View, c: &mut Canvas, before: Vec<Hit>) -> Vec<Hit> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::super::View;
+    use super::super::{Press, View};
     use crate::mixer::Settings;
 
     fn view(night: bool, name: &str) -> View {
@@ -1020,6 +1073,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_welcome_key_goes_down_and_comes_up() {
+        let mut v = view(true, "butterscotch");
+        v.welcome();
+        // The Enter that started HeyKeys from a terminal comes up here, and typing goes on in other apps.
+        v.heard(13, true);
+        v.heard(32, false);
+        v.heard(32, true);
+        assert!(v.sheet.is_some());
+        assert!(v.press(Press::Go));
+        assert!(v.pressed == Some(Act::Done) && v.sheet.is_some());
+        v.heard(13, true);
+        assert!(v.pressed.is_none() && v.sheet.is_none());
+
+        v.welcome();
+        picture(&mut v, 1.5, whole());
+        v.press_down(540.0, 514.0);
+        assert!(v.pressed == Some(Act::Done));
+        // Repainting a part that the card is not in has to leave its key where it is.
+        picture(&mut v, 1.5, rect(900.0, 120.0, 60.0, 40.0));
+        v.let_go(540.0, 514.0);
+        assert!(v.sheet.is_none());
+    }
+
     /// Writes pictures of the window: HEYKEYS_PICTURES=folder cargo test pictures
     #[test]
     fn pictures() {
@@ -1046,6 +1123,11 @@ mod tests {
         save("filter", &picture(&mut day, 1.0, whole()));
         day.act(Act::Page(Page::Settings));
         save("settings", &picture(&mut day, 1.5, whole()));
+        let mut new = view(true, "butterscotch");
+        new.welcome();
+        save("welcome", &picture(&mut new, 1.5, whole()));
+        new.press(Press::Go);
+        save("welcome-pressed", &picture(&mut new, 1.5, whole()));
         let mut about = view(false, "mx-blue-abs");
         about.act(Act::About);
         about.act(Act::Notice);

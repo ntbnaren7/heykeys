@@ -50,15 +50,24 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - `ui/draw.rs` draws the whole window with `ui/paint.rs`, a small software painter, in design pixels scaled to the monitor. The same pass returns `hits`, the areas that the mouse, Tab, and `access.rs` use, so a control that is drawn has to be registered there too. `ui/view.rs` holds what the window shows, turns input into `Act`s, and asks the controller for things with `Do`.
 - Redraws cover only what changed: call `touch` for an area and `all` only when everything moved. Drawing a part must give the same pixels as drawing the whole, and a test checks that.
 - `View` exists only while the window is open, and pixel buffers only during a paint.
-- The window has one fixed size (`ui::SIZE`), with no maximise or resize. Minimise hides it to the tray. Close quits the whole process.
+- The window has one fixed size (`ui::SIZE`), with no maximise or resize. Minimise goes to the taskbar. Close, Alt+F4, and `WM_CLOSE` hide it to the tray. Only the tray menu and `--quit` end the process.
 - `build.rs` squeezes every built-in pack without loss (`squeeze.rs`) and writes the static list `PACKS`, with `color` and `blurb` from `tools/switches.json`. Only the chosen switch's sound is unpacked.
 - `app/font.bin` is Red Hat Display at two weights, written by `tools/font.py`. That script needs `fonttools brotli uharfbuzz`, but nothing else does.
 - The logo is a keycap that says "hey". `ui/draw.rs` draws it for the window and tray, and `tools/icon.py` for the exe and the older apps. Keep them alike.
+- The first window ever opened shows `Sheet::Welcome`, remembered as `welcomed` in the settings.
 - `HEYKEYS_PICTURES=folder cargo test pictures` writes pictures of every view.
 - `--quiet` starts in the tray without a window. The audio stream stops after a minute of silence. Pausing unregisters Raw Input except while HeyKeys' own window is active.
 - `mixer.rs` runs on the audio thread: do not allocate, free, or block in `fill`.
 - Settings are in `%LOCALAPPDATA%\HeyKeys\settings.json`, imports in `Recordings` beside it. The app shares a mutex with the C# app so that only one runs.
 - `design/` with `tools/preview.py` is a browser preview of the Mac and Windows designs. It has its own copy of the window in HTML and nothing in the app uses it.
+
+### Installing and releases on Windows
+
+- `install.ps1` is both the installer (`irm … | iex`) and, saved as `heykeys.ps1` in `%LOCALAPPDATA%\Programs\HeyKeys`, the `heykeys` command. `bin\heykeys.cmd` there is what PATH finds. Keep it ASCII and working in Windows PowerShell 5.1 as well as 7.
+- The network code is only in that script. The app never connects to anything.
+- If HeyKeys starts leaving something new on the PC, `Uninstall-App` or `Clear-Traces` has to remove it.
+- To release: raise `version` in `app/Cargo.toml` (and `Cargo.lock`), then push the tag `v` plus that version. `.github/workflows/release.yml` tests, builds, and publishes `HeyKeys.exe`, `heykeys.ps1`, and `heykeys.json` (the version and SHA-256 hashes, from `tools/release.py`). `install.ps1` is served from `main`.
+- To test without a release, serve the same layout (`latest/download/heykeys.json`, `download/v0.2.0/…`) locally and set `HEYKEYS_RELEASES` to its address.
 
 ### Plan for the Mac side
 

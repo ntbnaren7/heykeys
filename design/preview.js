@@ -64,10 +64,6 @@ function openApp() {
   toFront("app");
 }
 let told = 0;
-function quitApp() {
-  closeApp(false);
-  say("HeyKeys has quit. In this preview, its tray icon still opens it again.");
-}
 function closeApp(tell = true) {
   app.classList.add("gone");
   toFront("notes");
@@ -154,7 +150,7 @@ tester($("notchLibrary"), $("notchTabs"));
 
 /* What the program would do */
 Object.assign(program, {
-  close: () => ui.os === "windows" ? quitApp() : closeApp(),
+  close: () => closeApp(),
   min: () => closeApp(),
   zoom: () => app.classList.toggle("max"),
   import: () => sheet([heading("Add a recording"), element("p", "", "The real app opens a file picker here, checks the .heykeys file, and adds its keycap to the end of the tester. This preview can’t open files."), foot(sheetButton("Done"))]),
