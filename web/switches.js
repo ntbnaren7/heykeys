@@ -1,9 +1,9 @@
 // The switch library, the panel for the selected switch, sound settings, and "Help me choose".
 import {
-  $, FEELS, blurbOf, bus, capFor, colorOf, element, favourites, feelOf, fetchPack, keycap, known, playText, player, save, select,
+  $, FEELS, blurbOf, bus, capFor, change, colorOf, element, favourites, feelOf, fetchPack, keycap, known, playText, player, save, select,
   slug, state, stopText, tap, title,
 } from "./core.js";
-import { knob } from "./knob.js";
+import { volumeKnob } from "./volume.js";
 
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg>';
 const FILTERS = ["All", ...Object.keys(FEELS), "Recorded", "Favourites"];
@@ -126,35 +126,16 @@ for (const name of FILTERS) {
 
 function renderSettings() {
   const { settings } = player;
-  $("volume").value = Math.round(settings.volume * 100);
-  $("knob").style.setProperty("--level", $("volume").value / 100);
-  $("knob").classList.toggle("off", settings.muted);
-  $("level").textContent = settings.muted ? "Muted" : $("volume").value;
   $("release").checked = settings.release;
   $("stereo").checked = settings.stereo;
   for (const button of $("tone").children) button.setAttribute("aria-pressed", Number(button.dataset.tone) === settings.tone);
-  $("mute").setAttribute("aria-pressed", settings.muted);
-  $("mute").setAttribute("aria-label", settings.muted ? "Turn sound on" : "Turn sound off");
-  $("mute").title = $("mute").getAttribute("aria-label");
 }
 
-function change(name, value) {
-  player.settings[name] = value;
-  renderSettings();
-  save();
-}
+bus.addEventListener("settings", renderSettings);
 
-// Turning the volume while muted means you want to hear it.
-function turn(level) {
-  player.settings.muted = false;
-  change("volume", level / 100);
-}
-$("volume").oninput = () => turn(Number($("volume").value));
-$("volume").onchange = () => tap();
-knob({ turn, settle: () => tap(), mute: () => change("muted", !player.settings.muted) });
+volumeKnob($("knob"), $("level"));
 $("release").onchange = () => change("release", $("release").checked);
 $("stereo").onchange = () => change("stereo", $("stereo").checked);
-$("mute").onclick = () => change("muted", !player.settings.muted);
 for (const button of $("tone").children) button.onclick = () => { change("tone", Number(button.dataset.tone)); tap(); };
 renderSettings();
 

@@ -1,5 +1,7 @@
 // The on-screen keyboards in the hero and the typing test: a 65% board, 16 key widths across.
 import { $, RIGHT, bus, element, press, player } from "./core.js";
+import { KNOB } from "./knob.js";
+import { volumeKnob } from "./volume.js";
 
 // [key code, label, width, kind]. A two-part label is printed as shifted and plain legends.
 // "extra" keys are hidden on phones.
@@ -13,12 +15,26 @@ const KEYS = [
   [[17, "ctrl", 1.25, "mod"], [91, "win", 1.25, "mod extra"], [18, "alt", 1.25, "mod"], [32, "", 6.25], [18 | RIGHT, "alt", 1.5, "mod extra"], [17 | RIGHT, "ctrl", 1.5, "mod extra"], [37, "←", 1, "accent extra"], [40, "↓", 1, "accent extra"], [39, "→", 1, "accent extra"]],
 ];
 
-// `pressed` runs with the key code when a key on this board is clicked or touched.
-export function board(host, pressed) {
+// A volume knob the size of one key, in the corner where Del would be.
+function corner() {
+  const host = element("span", "knob");
+  host.title = "Turn for volume, press to mute";
+  host.style.setProperty("--w", 1);
+  host.innerHTML = `<input type="range" min="0" max="100" aria-label="Volume">${KNOB}<output></output>`;
+  volumeKnob(host, host.lastChild);
+  return host;
+}
+
+// `pressed` runs with the key code when a key on this board is clicked or touched. `withKnob` puts a volume knob in the corner.
+export function board(host, pressed, withKnob = false) {
   const caps = new Map();
   for (const keys of KEYS) {
     const row = element("div", "row");
     for (const [id, label, width = 1, kind = ""] of keys) {
+      if (withKnob && id === 46) {
+        row.append(corner());
+        continue;
+      }
       const cap = element("button", `key ${kind}`);
       const top = element("span");
       top.append(...label.split(" ").map((legend) => element("b", "", legend)));
@@ -46,7 +62,7 @@ export function board(host, pressed) {
   bus.addEventListener("textend", () => caps.forEach((cap) => cap.classList.remove("down")));
 }
 
-board($("keyboard"));
+board($("keyboard"), null, true);
 
 // Space should play a sound here, not scroll the page away from the keyboard.
 addEventListener("keydown", (event) => {

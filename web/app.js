@@ -1,4 +1,5 @@
 import { $, bus, refresh, state } from "./core.js";
+import "./nav.js";
 import "./keyboard.js";
 import "./switches.js";
 import "./build.js";
@@ -22,26 +23,7 @@ const spy = new IntersectionObserver((entries) => {
 }, { rootMargin: "-45% 0px -50% 0px" });
 for (const section of document.querySelectorAll("main > section")) spy.observe(section);
 
-// The navbar wears the switch's colour, and changes to a light tint of it over sections that already wear it.
-const nav = document.querySelector("body > nav");
-function dressNav() {
-  const under = [...document.querySelectorAll("main > section, footer")].findLast((section) => section.getBoundingClientRect().top <= nav.offsetHeight / 2);
-  nav.classList.toggle("contrast", !under || under.matches(".hero, #world, footer"));
-}
-addEventListener("scroll", dressNav, { passive: true });
-addEventListener("resize", () => {
-  dressNav();
-  mark(links.find((link) => link.hasAttribute("aria-current")));
-});
-dressNav();
-
-function toggleMenu(open) {
-  $("menu").classList.toggle("open", open);
-  $("menuButton").setAttribute("aria-expanded", open);
-}
-$("menuButton").onclick = () => toggleMenu(!$("menu").classList.contains("open"));
-$("menu").onclick = (event) => { if (event.target.closest("a")) toggleMenu(false); };
-addEventListener("keydown", (event) => { if (event.key === "Escape") toggleMenu(false); });
+addEventListener("resize", () => mark(links.find((link) => link.hasAttribute("aria-current"))));
 
 /* Facts that come from the build */
 

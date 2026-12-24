@@ -1,5 +1,5 @@
 // Shared state: the switch library, the selected switch, and every key that is pressed.
-// Sections listen on `bus` for "switch" (a new selection), "key" (press or release), and "library".
+// Sections listen on `bus` for "switch" (a new selection), "key" (press or release), "settings", and "library".
 
 import { Player, parsePack } from "./engine.js";
 
@@ -35,6 +35,13 @@ export function save() {
   try {
     localStorage.setItem("heyclicks", JSON.stringify({ settings: player.settings, favourites: [...favourites], best }));
   } catch { /* private browsing can refuse storage */ }
+}
+
+// Change a sound setting. Everything that shows settings listens for "settings".
+export function change(name, value) {
+  player.settings[name] = value;
+  emit("settings");
+  save();
 }
 
 export function element(tag, className, text) {

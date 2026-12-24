@@ -11,18 +11,17 @@
 </head>
 <body>
 <a class="skip" href="#switches">Skip to the switches</a>
-<nav class="contrast" aria-label="Main">
+<nav aria-label="Main">
   <a class="logo" href="#top">HeyClicks</a>
   <div id="menu">
     <i id="marker" aria-hidden="true"></i>
     <a href="#switches">Switches</a>
-    <a href="#typing">Typing test</a>
     <a href="#watch">Watch it work</a>
-    <a href="#world">World</a>
     <a href="#open-source">Open source</a>
+    <a data-page href="docs.html">Docs</a>
   </div>
   <div class="now">
-    <button id="mute" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <button id="mute" class="keycap dome" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></span></button>
     <a href="#download" class="keycap small"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>Download</span></a>
     <button id="menuButton" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button>
   </div>
@@ -41,8 +40,8 @@
     </div>
     <div id="keyboard" class="board" role="group" aria-label="On-screen keyboard"></div>
     <div class="playing">
-      <button class="round" data-step="-1" aria-label="Previous switch"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button class="round" data-step="1" aria-label="Next switch"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="keycap plain dome" data-quiet data-step="-1" aria-label="Previous switch"><span><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span></button>
+      <button class="keycap plain dome" data-quiet data-step="1" aria-label="Next switch"><span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></button>
       <p><b data-name></b> <span data-blurb></span></p>
       <p class="hint">Go on, press any key.</p>
     </div>
@@ -65,7 +64,7 @@
           <div class="actions"><button id="listen" class="keycap"><span>Listen</span></button><button id="details" class="keycap plain"><span>More about it</span></button></div>
         </div>
         <div class="settings">
-          <div class="dial"><span id="knob" title="Turn for volume, press to mute"><input id="volume" type="range" min="0" max="100" aria-label="Volume"><i class="lights"></i><i class="grip"></i><i class="face"></i><i class="mark"></i></span><p>Volume <output id="level" for="volume"></output></p></div>
+          <div class="dial"><span id="knob" class="knob" title="Turn for volume, press to mute"><input id="volume" type="range" min="0" max="100" aria-label="Volume"><i class="lights"></i><i class="grip"></i><i class="face"></i><i class="mark"></i></span><p>Volume <output id="level" for="volume"></output></p></div>
           <label class="switch">Key release <input id="release" type="checkbox"><span></span></label>
           <label class="switch">Stereo <input id="stereo" type="checkbox"><span></span></label>
           <div id="tone" class="segments" role="group" aria-label="Tone"><button data-tone="-1">Warm</button><button data-tone="0">Original</button><button data-tone="1">Bright</button></div>
@@ -262,8 +261,8 @@
     </div>
     <nav aria-label="Footer">
       <div><h3>Look around</h3><a href="#switches">Switches</a><a href="#typing">Typing test</a><a href="#watch">Watch it work</a><a href="#world">World</a></div>
-      <div><h3>Get it</h3><a href="#download">For Windows</a><a href="#download">For Mac</a></div>
-      <div><h3>Make it yours</h3><a href="https://github.com/ntbnaren7/free-clicks">Source code</a><a href="https://github.com/ntbnaren7/free-clicks/blob/main/tools/switches.json">Design a switch</a><a href="https://github.com/ntbnaren7/free-clicks#make-a-recording-pack">Record your keyboard</a><a href="https://github.com/ntbnaren7/free-clicks/issues">Suggest something</a></div>
+      <div><h3>Get it</h3><a href="#download">For Windows</a><a href="#download">For Mac</a><a data-page href="docs.html">Docs</a></div>
+      <div><h3>Make it yours</h3><a href="https://github.com/ntbnaren7/free-clicks">Source code</a><a data-page href="docs.html#design">Design a switch</a><a data-page href="docs.html#record">Record your keyboard</a><a href="https://github.com/ntbnaren7/free-clicks/issues">Suggest something</a></div>
     </nav>
     <div class="end"><p>Free and open source. What you type is never stored or sent.</p><a class="keycap plain small" href="#top"><span>Back to top</span></a></div>
   </div>

@@ -179,7 +179,7 @@ function push(key, loud) {
 addEventListener("pointerdown", (event) => {
   const key = event.target.closest?.(".keycap");
   // The spelled-out keys and "Press me" make their own sound.
-  if (key && event.button === 0 && !key.dataset.key) push(key, key.id !== "sheetKey");
+  if (key && event.button === 0 && !key.dataset.key) push(key, key.id !== "sheetKey" && !("quiet" in key.dataset));
   else if (event.button === 0 && event.target.closest?.("#menu a")) push(event.target.closest("a"), true);
 });
 for (const name of ["pointerup", "pointercancel", "blur"]) addEventListener(name, lift);

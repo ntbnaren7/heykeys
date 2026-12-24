@@ -1,6 +1,6 @@
 // "Free. All of it." prints a receipt, and "Open source" is spelled in keys above what the selected switch is made of.
 import { $, RIGHT, bus, element, fetchPack, player, press, state, title } from "./core.js";
-import { drawBars } from "./details.js";
+import { drawBars } from "./bars.js";
 import { clipIndex } from "./engine.js";
 
 /* The headline, spelled in keys that play */

@@ -1,8 +1,9 @@
-// The volume knob: drag it round, scroll on it, or press it to mute. A hidden slider keeps it usable from the keyboard.
-import { $, player } from "./core.js";
+// A metal knob: drag it round, scroll on it, or press it. The hidden slider inside sets its range and keeps it usable from the keyboard.
+import { player } from "./core.js";
 
-const SWEEP = 270; // Degrees from silent to full.
-const NOTCH = 4; // Volume steps between two clicks of the knob.
+const SWEEP = 270; // Degrees from one end to the other.
+
+export const KNOB = '<i class="grip"></i><i class="face"></i><i class="mark"></i>';
 let grain = null;
 
 // The faint click of a detent. It follows the volume, so it gets quieter as you turn down.
@@ -22,19 +23,22 @@ function notch() {
   source.start();
 }
 
-// `turn` receives a volume from 0 to 100, `settle` runs when the hand lets go, and `mute` when the knob is pressed.
-export function knob({ turn, settle, mute }) {
-  const host = $("knob");
+// `turn` receives the new value, `settle` runs when the hand lets go, and `press` when the knob is pressed.
+// `notch` is how many steps lie between two clicks. Scrolling down turns it by `down`: back for a volume, on for a list.
+export function knob({ host, turn, settle, press, notch: gap = 4, down = -1 }) {
+  const input = host.querySelector("input");
+  const most = Number(input.max);
   let grip = null;
   let ready = false;
   let resting = 0;
+  let rolled = null;
 
+  const clamp = (level) => Math.max(0, Math.min(most, level));
   function to(level) {
-    const before = Number($("volume").value);
-    const next = Math.max(0, Math.min(100, level));
-    if (Math.round(next) === before) return;
-    turn(Math.round(next));
-    if (Math.floor(next / NOTCH) !== Math.floor(before / NOTCH)) notch();
+    const before = Number(input.value);
+    if (Math.round(level) === before) return;
+    turn(Math.round(level));
+    if (gap === 1 || Math.floor(level / gap) !== Math.floor(before / gap)) notch();
   }
   const angle = (event) => {
     const box = host.getBoundingClientRect();
@@ -45,7 +49,7 @@ export function knob({ turn, settle, mute }) {
     if (event.button !== 0) return;
     event.preventDefault();
     host.setPointerCapture(event.pointerId);
-    grip = { angle: angle(event), level: Number($("volume").value), x: event.clientX, y: event.clientY, moved: false };
+    grip = { angle: angle(event), level: Number(input.value), x: event.clientX, y: event.clientY, moved: false };
     host.classList.add("held");
   });
   host.addEventListener("pointermove", (event) => {
@@ -58,7 +62,7 @@ export function knob({ turn, settle, mute }) {
     const by = ((now - grip.angle + 540) % 360) - 180;
     grip.angle = now;
     // Past either end the knob stops, and turning back takes hold at once.
-    grip.level = Math.max(0, Math.min(100, grip.level + by * 100 / SWEEP));
+    grip.level = clamp(grip.level + by * most / SWEEP);
     to(grip.level);
   });
   const release = (event) => {
@@ -66,8 +70,8 @@ export function knob({ turn, settle, mute }) {
     const { moved } = grip;
     grip = null;
     host.classList.remove("held");
-    if (moved) settle();
-    else if (event.type === "pointerup") mute();
+    if (moved) settle?.();
+    else if (event.type === "pointerup") press();
   };
   host.addEventListener("pointerup", release);
   host.addEventListener("pointercancel", release);
@@ -77,9 +81,11 @@ export function knob({ turn, settle, mute }) {
   host.addEventListener("wheel", (event) => {
     if (!ready || event.ctrlKey) return;
     event.preventDefault();
-    const size = Math.min(NOTCH, Math.abs(event.deltaY) * (event.deltaMode ? 2 : 0.08));
-    to(Number($("volume").value) - Math.sign(event.deltaY) * Math.max(1, size));
+    const pull = Math.abs(event.deltaY) * (event.deltaMode ? 25 : 1);
+    const size = gap === 1 ? Math.min(1, pull / 100) : Math.max(1, Math.min(gap, pull * 0.08));
+    rolled = clamp((rolled ?? Number(input.value)) + Math.sign(event.deltaY) * down * size);
+    to(rolled);
     clearTimeout(resting);
-    resting = setTimeout(settle, 260);
+    resting = setTimeout(() => { rolled = null; settle?.(); }, 260);
   }, { passive: false });
 }
