@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-HeyKeys plays keyboard switch sounds as the user types: synthesized ("modelled") switches by default, plus recordings of physical keyboards. The desktop app is being rebuilt in Rust in `app/`. Windows is done there; the Mac side comes next and has no code yet. The older apps, Windows (C#/WinForms, `windows/`) and macOS (Swift/AppKit, `macos/`), stay until the Rust app replaces them. Python tooling builds the recording packs that every app reads. There are no services or telemetry, and typing is never logged. The Rust app depends only on `serde_json` and bindings to the operating system; everything else has no third-party dependencies.
+HeyKeys plays keyboard switch sounds as the user types: synthesized ("modelled") switches by default, plus recordings of physical keyboards. The desktop app is being rebuilt in Rust in `app/`, for Windows and macOS. Only the Windows one is released. The older apps, Windows (C#/WinForms, `windows/`) and macOS (Swift/AppKit, `macos/`), stay until the Rust app replaces them. Python tooling builds the recording packs that every app reads. There are no services or telemetry, and typing is never logged. The Rust app depends only on `serde_json` and bindings to the operating system; everything else has no third-party dependencies.
 
 ## Commands
 
@@ -19,17 +19,20 @@ Python 3.10+ is needed for every build because `tools/icon.py` generates the app
 python tools/web.py                                      # http://127.0.0.1:4173; quickest way to hear changes, regenerates edited switches on tab focus
 python tools/web.py --export DIR                         # static copy for hosting
 python tools/stats.py                                    # downloads from GitHub, and the website's totals
-bash macos/build.sh                                      # -> dist/macos/HeyKeys.app (universal, macOS only)
+bash app/build.sh                                        # Rust app -> dist/macos/HeyKeys.app (universal, macOS only; --quick for this Mac only)
+bash app/build.sh --test                                 # its tests
+bash macos/build.sh                                      # older app -> dist/macos/HeyKeys.app
 python tools/preview.py                                  # http://127.0.0.1:4174; the desktop designs, Mac and Windows, in a browser
 python tools/recording_pack.py path/to/capture dist/packs # WAVs + recording.json -> .heykeys; refuses to overwrite
 python tools/switch_synth.py [id ...]                    # regenerate library/modelled packs (deterministic, stdlib only)
 ```
 
-The Rust app has unit tests; keep `cargo clippy` clean there too. For everything else the build is the check: the C# app compiles with `/warnaserror`. CI (`.github/workflows/build.yml`) builds every app. Both `app/build.ps1` and `windows/build.ps1` write `dist/windows/HeyKeys.exe`, so the last one run wins. macOS code can't be compiled on Windows, so changes there are only verified by CI or a Mac.
+The Rust app has unit tests; keep `cargo clippy --all-targets` clean there too. Run one test from `app/` with part of its name: `cargo test takes_never_repeat`. A Mac can check that the Windows code still compiles: `rustup target add x86_64-pc-windows-gnu`, then `cargo check --target x86_64-pc-windows-gnu` in `app/`. A new `Do` needs an arm on both sides. For everything else the build is the check: the C# app compiles with `/warnaserror`. CI (`.github/workflows/build.yml`) builds every app. Both `app/build.ps1` and `windows/build.ps1` write `dist/windows/HeyKeys.exe`, and both `app/build.sh` and `macos/build.sh` write `dist/macos/HeyKeys.app`, so the last one run wins. macOS code can't be compiled on Windows, so changes there are only verified by CI or a Mac.
 
 ## Build constraints
 
 - `app/build.ps1` works with either Rust toolchain. Without Visual Studio, use `x86_64-pc-windows-gnu` with `rustup component add llvm-tools`: the script links with `rust-lld`, because the bundled GNU linker writes a broken import table that crashes at startup.
+- `app/build.sh` needs `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, and builds for macOS 12. The bindings to macOS in `app/Cargo.toml` list only the parts that are used, so a type that can't be found usually needs its header's name added there.
 - `tools/stamp.py` adds the icon, version, and manifest after linking, so the build needs no resource compiler.
 - The C# app uses the `csc.exe` that ships with .NET Framework 4.x, which supports **C# 5 only**: no `$""` interpolation, `?.`, `nameof`, `out var`, expression-bodied members, or auto-property initializers. There is no project file. The script compiles every `windows/*.cs`, and new assembly references go in `build.ps1`.
 - macOS compiles every `macos/*.swift` with `swiftc` in Swift 5 mode, targeting macOS 12 on arm64 and x86_64. There is no Xcode project.
@@ -47,19 +50,19 @@ The Rust app has unit tests; keep `cargo clippy` clean there too. For everything
 
 It has to stay tiny and fast on weak PCs: no web view, no graphics card, no animation loop while nothing moves. Measure memory and CPU before and after a change to drawing or input.
 
-- `main.rs`, `pack.rs`, `squeeze.rs`, `keys.rs`, `mixer.rs`, `store.rs`, and `src/ui/` know nothing about Windows, so the Mac app can use them. `src/win/` is Windows: `mod.rs` (controller, window, painting to the screen), `keyboard.rs` (Raw Input on its own thread), `audio.rs` (shared low-latency WASAPI), `letters.rs` (characters that `font.bin` lacks, from Windows' fonts), `access.rs` (UI Automation, for screen readers), `tray.rs`, `registry.rs`.
+- `main.rs`, `pack.rs`, `squeeze.rs`, `keys.rs`, `mixer.rs`, `store.rs`, and `src/ui/` know nothing about the operating system, except that `ui` draws a few words, key names, and settings differently on a Mac (`MAC` in `ui/draw.rs`). `src/mac/` is macOS, described below. `src/win/` is Windows: `mod.rs` (controller, window, painting to the screen), `keyboard.rs` (Raw Input on its own thread), `audio.rs` (shared low-latency WASAPI), `letters.rs` (characters that `font.bin` lacks, from Windows' fonts), `access.rs` (UI Automation, for screen readers), `tray.rs`, `registry.rs`.
 - `ui/draw.rs` draws the whole window with `ui/paint.rs`, a small software painter, in design pixels scaled to the monitor. The same pass returns `hits`, the areas that the mouse, Tab, and `access.rs` use, so a control that is drawn has to be registered there too. `ui/view.rs` holds what the window shows, turns input into `Act`s, and asks the controller for things with `Do`.
 - Redraws cover only what changed: call `touch` for an area and `all` only when everything moved. Drawing a part must give the same pixels as drawing the whole, and a test checks that.
 - `View` exists only while the window is open, and pixel buffers only during a paint.
-- The window has one fixed size (`ui::SIZE`), with no maximise or resize. Minimise goes to the taskbar. Close, Alt+F4, and `WM_CLOSE` hide it to the tray. Only the tray menu and `--quit` end the process.
+- The window has one fixed size (`ui::SIZE`), with no maximise or resize. Minimise goes to the taskbar. Close, Alt+F4, and `WM_CLOSE` hide it to the tray. Only the tray menu and `--quit` end the process. On a Mac the notch or the menu bar item is the tray, and Command-Q quits.
 - `build.rs` squeezes every built-in pack without loss (`squeeze.rs`) and writes the static list `PACKS`, with `color` and `blurb` from `tools/switches.json`. Only the chosen switch's sound is unpacked.
 - `app/font.bin` is Red Hat Display at two weights, written by `tools/font.py`. That script needs `fonttools brotli uharfbuzz`, but nothing else does.
 - The logo is a keycap that says "hey". `ui/draw.rs` draws it for the window and tray, and `tools/icon.py` for the exe, the older apps, and `web/logo.svg` and `web/logo.png` (the favicon and README). `.logo` in `web/style.css` is the website's. Keep them alike.
 - The first window ever opened shows `Sheet::Welcome`, remembered as `welcomed` in the settings.
 - `HEYKEYS_PICTURES=folder cargo test pictures` writes pictures of every view.
-- `--quiet` starts in the tray without a window. The audio stream stops after a minute of silence. Pausing unregisters Raw Input except while HeyKeys' own window is active.
+- `--quiet` starts in the tray without a window. The audio stream stops after a minute of silence. Pausing unregisters Raw Input except while HeyKeys' own window is active; on a Mac it ends the event tap.
 - `mixer.rs` runs on the audio thread: do not allocate, free, or block in `fill`.
-- Settings are in `%LOCALAPPDATA%\HeyKeys\settings.json`, imports in `Recordings` beside it. The app shares a mutex with the C# app so that only one runs.
+- Settings are in `%LOCALAPPDATA%\HeyKeys\settings.json` (`~/Library/Application Support/HeyKeys` on a Mac), imports in `Recordings` beside it. On Windows the app shares a mutex with the C# app so that only one runs.
 - `design/` with `tools/preview.py` is a browser preview of the Mac and Windows designs. It has its own copy of the window in HTML and nothing in the app uses it.
 
 ### Installing and releases on Windows
@@ -70,15 +73,20 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - To release: raise `version` in `app/Cargo.toml` (and `Cargo.lock`), then push the tag `v` plus that version. `.github/workflows/release.yml` tests, builds, and publishes `HeyKeys.exe`, `heykeys.ps1`, and `heykeys.json` (the version and SHA-256 hashes, from `tools/release.py`). `install.ps1` is served from `main`.
 - To test without a release, serve the same layout (`latest/download/heykeys.json`, `download/v0.2.0/…`) locally and set `HEYKEYS_RELEASES` to its address.
 
-### Plan for the Mac side
+### The Mac side
 
-Decided but not built. Work on it on a Mac.
+`src/mac/` mirrors `src/win/`: `mod.rs` (controller, application and window delegate, timers), `window.rs` (the window and its view), `notch.rs` (the panel around the camera), `bar.rs` (the menu bar item and every menu), `surface.rs` (pixels to the screen), `keyboard.rs` (listen-only `CGEvent` tap on its own thread), `audio.rs` (default output `AudioUnit`), `letters.rs` (Core Text), `access.rs` (VoiceOver), `login.rs` (`SMAppService`, looked up at run time because it needs macOS 13), and `memory.rs`.
 
-- `src/mac/` with `objc2` bindings, putting what `src/ui` draws in an `NSView`. `keys.rs` already has the Mac key tables.
-- The looks are in `design/`: notch as Player (the default), Keyboard, or Tester, or menu bar only. Clicking either opens the main window. Screens without a notch use the menu bar item.
-- Notch: a borderless non-activating `NSPanel` above the menu bar on all Spaces. Take its size from `safeAreaInsets` and `auxiliaryTopLeftArea`/`auxiliaryTopRightArea`, not the preview's fixed 200 by 32. Toggle `ignoresMouseEvents` with its shape.
-- Keys: a listen-only `CGEvent` tap on its own thread, with Input Monitoring permission. Ad hoc signing loses that permission on every rebuild.
-- Sound: a default output `AudioUnit` fed by `mixer.rs`. Start at login: `SMAppService` (macOS 13 or later).
+- HeyKeys lives in one place at a time: the notch (`Perch`, looks Player, Keyboard, and Tester) or the menu bar (`Item`), chosen in Settings and stored as `look`. Without a notch it is always the menu bar. `App::settle` decides.
+- `ui/notch.rs` draws the notch and knows nothing about macOS: x 0 is the middle of the camera's hole and y 0 is the top of the screen. It has a `View` of its own. `App::grant` carries out what either `View` asks for with `Do`, and passes changes of switch and sound to the other with `follow`. The looks come from `design/`.
+- Nothing uses `drawRect:`. `surface.rs` copies each changed part into one `IOSurface` that the layer shows. `drawRect:` took more than twice the memory and over half as much CPU again.
+- `memory.rs` is the global allocator: blocks of 512 KB or more come from `mmap`, because macOS' own allocator keeps freed pictures of the window.
+- Keys need Input Monitoring. Without it the tap isn't created, `Application::sendEvent:` feeds the keys typed in HeyKeys' own windows, `Sheet::Ask` explains, and `App::listen` looks again every second. A program started from a terminal uses the terminal's permission, so test this with the built app.
+- Ad hoc signing loses that permission on every rebuild. `HEYKEYS_SIGN` names a certificate for `app/build.sh`.
+- macOS never says when Caps Lock comes up, so `View::heard` lifts it after 90 ms.
+- The traffic lights are the real ones, moved onto the `LIGHTS` patch by `Window::arrange` each time macOS puts them back. The window is an app in the Dock only while it is open.
+- `HEYKEYS_HOME=folder` keeps settings and recordings somewhere else, for trying things without touching the real ones.
+- There is no Mac installer or release yet: `install.ps1` and `release.yml` are for Windows only.
 
 ## Runtime structure of the older apps
 

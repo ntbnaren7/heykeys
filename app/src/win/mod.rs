@@ -356,6 +356,7 @@ impl App {
             Do::Link(_) => {}
             Do::Minimise => { let _ = unsafe { PostMessageW(Some(self.window), WM_SYSCOMMAND, WPARAM(SC_MINIMIZE as usize), LPARAM(0)) }; }
             Do::Close => self.hide(),
+            Do::Look(_) | Do::Grow(_) | Do::Grant => {} // Only a Mac has these.
         }
     }
 

@@ -130,6 +130,7 @@ impl<C: PartialEq> Held<C> {
 }
 
 /// The ID of a key Windows reports, which gives both Shift keys, both Ctrl keys, and both Alt keys one code each.
+#[cfg(windows)]
 pub fn from_windows(key: u16, scan: u16, extended: bool) -> u16 {
     match key {
         0x10 if scan == 0x36 => key | RIGHT,

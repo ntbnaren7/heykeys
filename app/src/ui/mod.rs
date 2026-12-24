@@ -2,9 +2,15 @@
 
 mod draw;
 pub mod font;
+#[cfg(any(target_os = "macos", test))]
+pub mod notch;
 pub mod paint;
 mod view;
 
+#[cfg(target_os = "macos")]
+pub use draw::LIGHTS;
+#[cfg(target_os = "macos")]
+pub use view::Page;
 pub use draw::{Role, logo};
 pub use view::{Act, Do, Press, View};
 

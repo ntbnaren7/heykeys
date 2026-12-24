@@ -3,6 +3,7 @@
 use super::draw::{self, Hit};
 use super::paint::{Canvas, Color, Rect, hex, rect};
 use super::SIZE;
+use crate::keys::CAPS_LOCK;
 use crate::mixer::Settings;
 use crate::pack::{Mode, Pack};
 use std::collections::VecDeque;
@@ -52,6 +53,12 @@ pub enum Act {
     Link(usize),
     Card,
     Done,
+    /// Where HeyKeys lives on a Mac, by its place in store::LOOKS.
+    Look(usize),
+    Grow,
+    Ask,
+    Grant,
+    Later,
 }
 
 impl Act {
@@ -82,6 +89,11 @@ impl Act {
             Act::Link(at) => (22, at as i32),
             Act::Card => (23, 0),
             Act::Done => (24, 0),
+            Act::Look(look) => (25, look as i32),
+            Act::Grow => (26, 0),
+            Act::Ask => (27, 0),
+            Act::Grant => (28, 0),
+            Act::Later => (29, 0),
         };
         kind << 16 | which
     }
@@ -101,6 +113,12 @@ pub enum Do {
     Link(String),
     Minimise,
     Close,
+    #[cfg_attr(windows, allow(dead_code))]
+    Look(usize),
+    #[cfg_attr(windows, allow(dead_code))]
+    Grow(bool),
+    /// Ask macOS to let HeyKeys hear keys in other apps.
+    Grant,
 }
 
 /// Keys that work the window instead of writing.
@@ -118,6 +136,8 @@ pub enum Sheet {
     About { notice: bool },
     Problem(String),
     Welcome,
+    /// macOS lets an app hear keys in other apps only after the user has said so.
+    Ask,
 }
 
 /// The colours, all taken from the switch's own.
@@ -156,6 +176,14 @@ impl Theme {
             return base;
         }
         Theme { ink: hex(0xf5f1ea), page: tint(0.215, 0.03), card: tint(0.28, 0.04), edge: tint(0.36, 0.045), quiet: tint(0.33, 0.045), soft: tint(0.79, 0.03), pane: tint(l.min(0.76), c), ..base }
+    }
+
+    /// The notch is always black, like the hole around the camera.
+    #[cfg(any(target_os = "macos", test))]
+    pub(super) fn notch(color: u32) -> Theme {
+        let base = Theme::new(color, true);
+        let (l, c, _) = base.switch.oklch();
+        Theme { ink: hex(0xffffff), page: hex(0), quiet: hex(0x27252c), soft: hex(0xb9b4c1), pane: hex(0x4a4753), on: base.tint(l.clamp(0.55, 0.7), c), lit: base.tint(l.max(0.68), c), ..base }
     }
 
     pub fn tint(&self, light: f32, chroma: f32) -> Color {
@@ -226,6 +254,11 @@ pub struct View {
     pub best: [u32; 3],
     pub on: bool,
     pub login: bool,
+    /// Where HeyKeys lives on a Mac, and whether it moves there with the typing.
+    pub look: usize,
+    pub grow: bool,
+    /// Whether the system lets HeyKeys hear keys in other apps.
+    pub allowed: bool,
     pub test: Test,
     pub sheet: Option<Sheet>,
     pub sheet_scroll: f32,
@@ -243,14 +276,16 @@ pub struct View {
     /// How far the drawing's stem has moved, and how fast it is moving.
     pub sunk: f32,
     speed: f32,
-    /// Where each switch on the screen stands on its way between off and on: power, release, stereo, login.
-    pub slides: [f32; 4],
+    /// Where each switch on the screen stands on its way between off and on: power, release, stereo, login, grow.
+    pub slides: [f32; 5],
     pub out: Vec<Do>,
     /// Where a new switch's colour spreads from.
     pub spread: Option<(f32, f32)>,
     pub dirty: Vec<Rect>,
     script: VecDeque<(Instant, u16, bool)>,
     settle: Option<Instant>,
+    /// A key that only says when it goes down, and when to show it come up.
+    lift: Option<(Instant, u16)>,
     turn: Option<Turn>,
     rolled: Option<f32>,
     pointer: (f32, f32),
@@ -278,10 +313,10 @@ impl View {
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |time| time.as_nanos() as u64) | 1;
         let mut view = View {
             packs, pack, theme: Theme::new(pack.color, night), page: Page::Switches, filter: Filter::All, query: String::new(), searching: false, scroll: 0.0,
-            settings, favourites: Vec::new(), best: [0; 3], on: true, login: false,
+            settings, favourites: Vec::new(), best: [0; 3], on: true, login: false, look: 0, grow: true, allowed: true,
             test: Test { length: 1, words: Vec::new(), typed: Vec::new(), start: None, hits: 0, keys: 0, done: 0, result: None },
             sheet: None, sheet_scroll: 0.0, keyed: false, sheet_room: Default::default(), hits: Vec::new(), hover: None, pressed: None, focus: None, held: Vec::new(), down: false, sunk: 0.0, speed: 0.0,
-            slides: [0.0; 4], out: Vec::new(), spread: None, dirty: Vec::new(), script: VecDeque::new(), settle: None, turn: None, rolled: None, pointer: (0.0, 0.0), seed,
+            slides: [0.0; 5], out: Vec::new(), spread: None, dirty: Vec::new(), script: VecDeque::new(), settle: None, lift: None, turn: None, rolled: None, pointer: (0.0, 0.0), seed,
         };
         view.reset();
         view
@@ -389,8 +424,24 @@ impl View {
         self.open(Some(Sheet::Problem(text)));
     }
 
+    pub fn ask(&mut self) {
+        self.open(Some(Sheet::Ask));
+    }
+
+    /// HeyKeys may now hear every key, or no longer may.
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn allow(&mut self, allowed: bool) {
+        self.allowed = allowed;
+        if allowed && matches!(self.sheet, Some(Sheet::Ask)) {
+            self.open(None);
+        }
+        self.all();
+    }
+
     fn open(&mut self, sheet: Option<Sheet>) {
-        self.sheet = sheet;
+        // The welcome promises sound in every app, which a Mac has to be asked for.
+        let ask = sheet.is_none() && self.new_here() && self.on && !self.allowed;
+        self.sheet = if ask { Some(Sheet::Ask) } else { sheet };
         self.sheet_scroll = 0.0;
         self.focus = None;
         self.all();
@@ -408,6 +459,26 @@ impl View {
         self.touch_act(Some(Act::Power));
     }
 
+    /// Takes on what was changed somewhere else.
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn follow(&mut self, pack: &'static Pack, settings: Settings) {
+        if self.pack.id != pack.id {
+            self.pack = pack;
+            self.theme = Theme::new(pack.color, self.theme.night);
+        }
+        self.settings = settings;
+        self.slides = self.stands();
+        self.all();
+    }
+
+    /// Lets go of every key, because nobody said what happened to them while the window was out of sight.
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn wake(&mut self) {
+        self.held.clear();
+        (self.down, self.sunk, self.speed, self.lift) = (false, 0.0, 0.0, None);
+        self.arrive();
+    }
+
     /* Keys and sound */
 
     /// A key was pressed or let go anywhere. Its sound has already been played.
@@ -416,6 +487,10 @@ impl View {
             self.quiet();
         }
         self.show(id, release);
+        if cfg!(target_os = "macos") && id == CAPS_LOCK {
+            // A Mac never says when Caps Lock comes up.
+            self.lift = Some((Instant::now() + Duration::from_millis(90), id));
+        }
         if release && std::mem::take(&mut self.keyed) {
             self.pressed = None;
             self.open(None);
@@ -604,7 +679,9 @@ impl View {
                 self.act(focus);
             }
             Press::Escape => {
-                if self.sheet.is_some() {
+                if matches!(self.sheet, Some(Sheet::Ask)) {
+                    self.act(Act::Later);
+                } else if self.sheet.is_some() {
                     self.open(None);
                 } else if self.searching && !self.query.is_empty() {
                     self.query.clear();
@@ -692,8 +769,8 @@ impl View {
 
     pub fn let_go(&mut self, x: f32, y: f32) {
         let Some(pressed) = self.pressed.take() else {
-            // A click beside a sheet puts it away.
-            if self.sheet.is_some() {
+            // A click beside a sheet puts it away, unless it asks something.
+            if self.sheet.is_some() && !matches!(self.sheet, Some(Sheet::Ask)) {
                 self.open(None);
             }
             return;
@@ -805,14 +882,33 @@ impl View {
             }
             Act::Link(at) => self.out.extend(links(self.pack).nth(at).map(|link| Do::Link(link.into()))),
             Act::Done => self.open(None),
+            Act::Look(look) => {
+                self.look = look;
+                self.out.push(Do::Look(look));
+                self.all();
+            }
+            Act::Grow => {
+                self.grow = !self.grow;
+                self.out.push(Do::Grow(self.grow));
+            }
+            Act::Ask => self.ask(),
+            Act::Grant => {
+                self.open(None);
+                self.out.push(Do::Grant);
+            }
+            Act::Later => {
+                self.open(None);
+                self.on = false;
+                self.out.push(Do::On(false));
+            }
             Act::Card | Act::Key(_) => {}
         }
     }
 
     /* Time */
 
-    fn stands(&self) -> [f32; 4] {
-        [self.on, self.settings.release, self.settings.stereo, self.login].map(|on| f32::from(u8::from(on)))
+    fn stands(&self) -> [f32; 5] {
+        [self.on, self.settings.release, self.settings.stereo, self.login, self.grow].map(|on| f32::from(u8::from(on)))
     }
 
     /// Moves everything that moves. Call it again after `wait`.
@@ -822,6 +918,9 @@ impl View {
             if let Some((_, id, release)) = self.script.pop_front() {
                 self.play(id, release);
             }
+        }
+        if let Some((_, id)) = self.lift.take_if(|lift| lift.0 <= now) {
+            self.show(id, true);
         }
         if self.settle.is_some_and(|settle| settle <= now) {
             (self.settle, self.rolled) = (None, None);
@@ -837,7 +936,7 @@ impl View {
             self.dirty.extend(draw::moving(self));
         }
         let stands = self.stands();
-        for (at, act) in [Act::Power, Act::Release, Act::Stereo, Act::Login].into_iter().enumerate() {
+        for (at, act) in [Act::Power, Act::Release, Act::Stereo, Act::Login, Act::Grow].into_iter().enumerate() {
             let away = stands[at] - self.slides[at];
             if away != 0.0 {
                 self.slides[at] = if away.abs() < 0.03 { stands[at] } else { self.slides[at] + away * 0.35 };
@@ -860,7 +959,7 @@ impl View {
         }
         let now = Instant::now();
         let testing = self.page == Page::Typing && self.test.result.is_none() && self.test.start.is_some();
-        [self.script.front().map(|key| key.0), self.settle].into_iter().flatten().map(|at| at.saturating_duration_since(now))
+        [self.script.front().map(|key| key.0), self.settle, self.lift.map(|lift| lift.0)].into_iter().flatten().map(|at| at.saturating_duration_since(now))
             .chain(testing.then_some(Duration::from_millis(250))).min()
     }
 }

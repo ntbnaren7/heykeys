@@ -1,7 +1,7 @@
 //! Draws the window. The same pass finds out where everything is, so what can be seen and what can be pressed never differ.
 
 use super::font::{Style, balance, baseline, steady, style, tight, width, wrap};
-use super::paint::{BLACK, Canvas, Cap, Color, Rect, WHITE, hex, rect};
+use super::paint::{BLACK, Canvas, Cap, Color, Rect, WHITE, distance, hex, rect};
 use super::view::{Act, Filter, LENGTHS, Page, Sheet, Theme, View, links};
 use super::SIZE;
 use crate::pack::{Pack, known};
@@ -26,6 +26,13 @@ pub struct Hit {
     pub on: bool,
 }
 
+/// Whether this is the Mac's window. It has the system's own buttons, other key names, and a few settings more.
+const MAC: bool = cfg!(target_os = "macos");
+
+/// Where the Mac's close, minimise, and zoom buttons go, and the light patch behind them.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub const LIGHTS: Rect = rect(17.0, 15.0, 68.0, 22.0);
+
 const LOGO: Rect = rect(24.0, 12.0, 46.0, 32.0);
 pub const LIBRARY: Rect = rect(322.0, 48.0, 758.0, 526.0);
 pub const DECK: Rect = rect(331.0, 583.0, 728.0, 102.0);
@@ -38,10 +45,10 @@ const BOTTOM: f32 = 684.0;
 const LINE: f32 = 1.45;
 const BODY: Style = style(15.0, 500.0);
 
-const TILE: Cap = Cap { radius: (11.0, 9.0), inset: (2.0, 5.0, 9.0), skirt: (0.07, 0.2), from: 0.55, side: (0.12, 8.0), shine: 0.2, rim: 0.55, shadow: 0.4 };
-const TILE_DOWN: Cap = Cap { inset: (6.0, 5.0, 5.0), shadow: 0.0, ..TILE };
+pub(super) const TILE: Cap = Cap { radius: (11.0, 9.0), inset: (2.0, 5.0, 9.0), skirt: (0.07, 0.2), from: 0.55, side: (0.12, 8.0), shine: 0.2, rim: 0.55, shadow: 0.4 };
+pub(super) const TILE_DOWN: Cap = Cap { inset: (6.0, 5.0, 5.0), shadow: 0.0, ..TILE };
 const BUTTON: Cap = Cap { radius: (13.0, 9.0), inset: (2.0, 6.0, 10.0), skirt: (0.06, 0.2), from: 0.55, side: (0.12, 8.0), shine: 0.26, rim: 0.6, shadow: 0.35 };
-const DOME: Cap = Cap { radius: (23.0, 18.0), inset: (2.0, 5.0, 9.0), ..BUTTON };
+pub(super) const DOME: Cap = Cap { radius: (23.0, 18.0), inset: (2.0, 5.0, 9.0), ..BUTTON };
 
 pub fn whole() -> Rect {
     rect(0.0, 0.0, SIZE.0, SIZE.1)
@@ -49,8 +56,23 @@ pub fn whole() -> Rect {
 
 /* The drawn keyboard: 65%, 16 key widths across */
 
-const U: f32 = 42.0;
-const BOARD: Rect = rect(344.9, 428.4, 700.14, 243.6);
+/// Where a drawn keyboard is, and how wide one of its keys is.
+#[derive(Clone, Copy)]
+pub(super) struct Board {
+    pub x: f32,
+    pub y: f32,
+    pub u: f32,
+    /// The notch's keyboard is black, and has one name in the middle of each key.
+    pub notch: bool,
+}
+
+const BOARD: Board = Board { x: 344.9, y: 428.4, u: 42.0, notch: false };
+
+impl Board {
+    pub fn area(self) -> Rect {
+        rect(self.x, self.y, self.u * 16.67, self.u * 5.8)
+    }
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
@@ -63,47 +85,57 @@ enum Kind {
 type Key = (u16, &'static str, f32, Kind);
 use Kind::{Accent, Knob, Mod, Plain};
 
+const BACK: &str = if MAC { "delete" } else { "back" };
+const ENTER: &str = if MAC { "return" } else { "enter" };
+
+/// A Mac puts Option before Command.
+const LAST: &[Key] = if MAC {
+    &[(17, "ctrl", 1.25, Mod), (18, "opt", 1.25, Mod), (91, "cmd", 1.25, Mod), (32, "", 6.25, Plain), (92, "cmd", 1.5, Mod), (0x112, "opt", 1.5, Mod), (37, "←", 1.0, Accent), (40, "↓", 1.0, Accent), (39, "→", 1.0, Accent)]
+} else {
+    &[(17, "ctrl", 1.25, Mod), (91, "win", 1.25, Mod), (18, "alt", 1.25, Mod), (32, "", 6.25, Plain), (0x112, "alt", 1.5, Mod), (0x111, "ctrl", 1.5, Mod), (37, "←", 1.0, Accent), (40, "↓", 1.0, Accent), (39, "→", 1.0, Accent)]
+};
+
 const KEYS: [&[Key]; 5] = [
     &[(27, "esc", 1.0, Accent), (49, "! 1", 1.0, Plain), (50, "@ 2", 1.0, Plain), (51, "# 3", 1.0, Plain), (52, "$ 4", 1.0, Plain), (53, "% 5", 1.0, Plain), (54, "^ 6", 1.0, Plain),
-        (55, "& 7", 1.0, Plain), (56, "* 8", 1.0, Plain), (57, "( 9", 1.0, Plain), (48, ") 0", 1.0, Plain), (189, "_ -", 1.0, Plain), (187, "+ =", 1.0, Plain), (8, "back", 2.0, Mod), (0, "", 1.0, Knob)],
+        (55, "& 7", 1.0, Plain), (56, "* 8", 1.0, Plain), (57, "( 9", 1.0, Plain), (48, ") 0", 1.0, Plain), (189, "_ -", 1.0, Plain), (187, "+ =", 1.0, Plain), (8, BACK, 2.0, Mod), (0, "", 1.0, Knob)],
     &[(9, "tab", 1.5, Mod), (81, "Q", 1.0, Plain), (87, "W", 1.0, Plain), (69, "E", 1.0, Plain), (82, "R", 1.0, Plain), (84, "T", 1.0, Plain), (89, "Y", 1.0, Plain), (85, "U", 1.0, Plain),
         (73, "I", 1.0, Plain), (79, "O", 1.0, Plain), (80, "P", 1.0, Plain), (219, "{ [", 1.0, Plain), (221, "} ]", 1.0, Plain), (220, "| \\", 1.5, Mod), (33, "pgup", 1.0, Mod)],
     &[(20, "caps", 1.75, Mod), (65, "A", 1.0, Plain), (83, "S", 1.0, Plain), (68, "D", 1.0, Plain), (70, "F", 1.0, Plain), (71, "G", 1.0, Plain), (72, "H", 1.0, Plain), (74, "J", 1.0, Plain),
-        (75, "K", 1.0, Plain), (76, "L", 1.0, Plain), (186, ": ;", 1.0, Plain), (222, "\" '", 1.0, Plain), (13, "enter", 2.25, Accent), (34, "pgdn", 1.0, Mod)],
+        (75, "K", 1.0, Plain), (76, "L", 1.0, Plain), (186, ": ;", 1.0, Plain), (222, "\" '", 1.0, Plain), (13, ENTER, 2.25, Accent), (34, "pgdn", 1.0, Mod)],
     &[(16, "shift", 2.25, Mod), (90, "Z", 1.0, Plain), (88, "X", 1.0, Plain), (67, "C", 1.0, Plain), (86, "V", 1.0, Plain), (66, "B", 1.0, Plain), (78, "N", 1.0, Plain), (77, "M", 1.0, Plain),
         (188, "< ,", 1.0, Plain), (190, "> .", 1.0, Plain), (191, "? /", 1.0, Plain), (0x110, "shift", 1.75, Mod), (38, "↑", 1.0, Accent), (35, "end", 1.0, Mod)],
-    &[(17, "ctrl", 1.25, Mod), (91, "win", 1.25, Mod), (18, "alt", 1.25, Mod), (32, "", 6.25, Plain), (0x112, "alt", 1.5, Mod), (0x111, "ctrl", 1.5, Mod), (37, "←", 1.0, Accent), (40, "↓", 1.0, Accent), (39, "→", 1.0, Accent)],
+    LAST,
 ];
 
 /* Pieces */
 
-struct Pen<'a> {
-    v: &'a View,
-    c: &'a mut Canvas,
-    hits: Vec<Hit>,
+pub(super) struct Pen<'a> {
+    pub v: &'a View,
+    pub c: &'a mut Canvas,
+    pub hits: Vec<Hit>,
 }
 
-fn top(area_top: f32, height: f32, look: &Style) -> f32 {
+pub(super) fn top(area_top: f32, height: f32, look: &Style) -> f32 {
     baseline(area_top, height, look.size)
 }
 
 impl Pen<'_> {
-    fn hit(&mut self, act: Act, area: Rect, role: Role, name: impl Into<Cow<'static, str>>, on: bool) {
+    pub fn hit(&mut self, act: Act, area: Rect, role: Role, name: impl Into<Cow<'static, str>>, on: bool) {
         self.hits.push(Hit { act, area, role, name: name.into(), on });
     }
 
-    fn hot(&self, act: Act) -> bool {
+    pub fn hot(&self, act: Act) -> bool {
         self.v.hover == Some(act) && self.v.pressed.is_none_or(|pressed| pressed == act)
     }
 
     /// The ring around whatever the Tab key has reached.
-    fn ring(&mut self, act: Act, area: Rect, radius: f32, color: Color) {
+    pub fn ring(&mut self, act: Act, area: Rect, radius: f32, color: Color) {
         if self.v.focus == Some(act) {
             self.c.outline(area.grow(4.0), radius + 4.0, 2.5, color);
         }
     }
 
-    fn slide(&mut self, x: f32, y: f32, at: usize) {
+    pub fn slide(&mut self, x: f32, y: f32, at: usize) {
         let t = &self.v.theme;
         let part = self.v.slides[at];
         self.c.fill(rect(x, y, 40.0, 23.0), 11.5, t.ink.fade(0.24).mix(t.on, part));
@@ -113,7 +145,7 @@ impl Pen<'_> {
     }
 
     /// A row of choices. Returns its left edge when `right` is given, and its right edge otherwise.
-    fn tabs(&mut self, x: f32, y: f32, height: f32, items: &[(Act, &'static str, bool)], from_right: bool) -> f32 {
+    pub fn tabs(&mut self, x: f32, y: f32, height: f32, items: &[(Act, &'static str, bool)], from_right: bool) -> f32 {
         const LOOK: Style = style(14.0, 650.0);
         let room = |name: &str| if name.is_empty() { 16.0 } else { width(name, &LOOK) } + 22.0;
         let full = items.iter().map(|item| room(item.1)).sum::<f32>() + 2.0 * (items.len() - 1) as f32 + 6.0;
@@ -171,7 +203,13 @@ impl Pen<'_> {
     }
 }
 
-fn arc(points: &mut Vec<(f32, f32)>, (cx, cy): (f32, f32), radius: f32, from: f32, to: f32, steps: usize) {
+/// The next and previous arrows, `size` from tip to middle.
+pub(super) fn arrow(c: &mut Canvas, (cx, cy): (f32, f32), by: i32, size: f32, color: Color) {
+    let tip = by as f32 * size;
+    c.stroke(&[(cx - tip, cy - size * 1.96), (cx + tip, cy), (cx - tip, cy + size * 1.96)], 1.6, color);
+}
+
+pub(super) fn arc(points: &mut Vec<(f32, f32)>, (cx, cy): (f32, f32), radius: f32, from: f32, to: f32, steps: usize) {
     points.extend((0..=steps).map(|step| {
         let angle = (from + (to - from) * step as f32 / steps as f32).to_radians();
         (cx + radius * angle.cos(), cy + radius * angle.sin())
@@ -233,7 +271,11 @@ fn aside(p: &mut Pen) {
     let pack = v.pack;
     p.c.fill(rect(0.0, 0.0, PANE, SIZE.1), 0.0, t.pane);
     let (accent, on_accent, on) = (t.accent, t.on_accent, t.on_switch);
-    logo(p.c, LOGO, accent, on_accent, 0.0);
+    if MAC {
+        p.c.fill(LIGHTS, 11.0, WHITE.fade(0.3));
+    } else {
+        logo(p.c, LOGO, accent, on_accent, 0.0);
+    }
 
     let long = pack.title.split(' ').map(|word| word.chars().count()).max().unwrap_or(1) as f32;
     let name = tight((222.0 / (long * 0.56)).min(38.0), 880.0, -0.04);
@@ -282,9 +324,7 @@ fn aside(p: &mut Pen) {
         let act = Act::Step(by);
         let area = rect(x, 634.0, 46.0, 46.0);
         let face = p.c.cap(area, &DOME, if p.hot(act) { cap.brighter(1.05) } else { cap }, if v.pressed == Some(act) { 6.0 } else { 0.0 });
-        let (cx, cy) = face.middle();
-        let tip = by as f32 * 2.6;
-        p.c.stroke(&[(cx - tip, cy - 5.1), (cx + tip, cy), (cx - tip, cy + 5.1)], 1.6, leg);
+        arrow(p.c, face.middle(), by, 2.6, leg);
         p.ring(act, area, 23.0, on);
         p.hit(act, area, Role::Button, name, false);
     }
@@ -402,7 +442,8 @@ fn bar(p: &mut Pen) {
         p.hit(act, area, Role::Choice, name, v.page == page);
         x = area.right() + 2.0;
     }
-    for (act, x, name) in [(Act::Minimise, 988.0, "Minimise"), (Act::Close, 1034.0, "Close")] {
+    let buttons: &[(Act, f32, &str)] = if MAC { &[] } else { &[(Act::Minimise, 988.0, "Minimise"), (Act::Close, 1034.0, "Close")] };
+    for &(act, x, name) in buttons {
         let area = rect(x, 0.0, 46.0, 36.0);
         let hot = p.hot(act);
         if hot {
@@ -419,12 +460,13 @@ fn bar(p: &mut Pen) {
         p.ring(act, area.grow(-7.0), 5.0, ink);
         p.hit(act, area, Role::Button, name, false);
     }
-    const NAME: &str = "Play across Windows";
+    const NAME: &str = if MAC { "Play across macOS" } else { "Play across Windows" };
     let look = style(14.0, 700.0);
     let wide = width(NAME, &look) + 50.0;
-    let area = rect(974.0 - wide, 14.5, wide, 23.0);
+    let right = if MAC { RIGHT } else { 974.0 };
+    let area = rect(right - wide, 14.5, wide, 23.0);
     p.c.label(area, NAME, &look, ink, 0.0);
-    p.slide(934.0, 14.5, 0);
+    p.slide(right - 40.0, 14.5, 0);
     p.ring(Act::Power, area, 9.0, ink);
     p.hit(Act::Power, area, Role::Switch, NAME, v.on);
 }
@@ -504,7 +546,7 @@ fn switches(p: &mut Pen) {
     deck(p);
 }
 
-fn tile(c: &mut Canvas, v: &View, at: usize, area: Rect, shown: bool, chosen: bool) {
+pub(super) fn tile(c: &mut Canvas, v: &View, at: usize, area: Rect, shown: bool, chosen: bool) {
     if !c.sees(area.grow(4.0)) {
         return;
     }
@@ -677,7 +719,7 @@ fn typing(p: &mut Pen) {
     } else {
         words(p);
     }
-    board(p);
+    board(p, BOARD);
 }
 
 fn words(p: &mut Pen) {
@@ -728,28 +770,36 @@ fn words(p: &mut Pen) {
     }
 }
 
-fn board(p: &mut Pen) {
+pub(super) fn board(p: &mut Pen, at: Board) {
     let (v, t) = (p.v, &p.v.theme);
-    let (shell, side) = if t.night { (t.tint(0.42, 0.06), t.tint(0.33, 0.06)) } else { (t.tint(0.975, 0.02), t.tint(0.82, 0.06)) };
-    if p.c.sees(BOARD.grow(26.0)) {
+    let Board { u, notch, .. } = at;
+    let shape = at.area();
+    let (shell, side) = match (notch, t.night) {
+        (true, _) => (hex(0x1c1a20), hex(0x1c1a20)),
+        (_, true) => (t.tint(0.42, 0.06), t.tint(0.33, 0.06)),
+        _ => (t.tint(0.975, 0.02), t.tint(0.82, 0.06)),
+    };
+    if p.c.sees(shape.grow(26.0)) {
         if !t.night {
-            p.c.shadow(BOARD.moved(0.0, 23.0).grow(-10.0), U * 0.42, 26.0, BLACK.fade(0.4));
+            p.c.shadow(shape.moved(0.0, 23.0).grow(-10.0), u * 0.42, 26.0, BLACK.fade(0.4));
         }
-        p.c.fill(BOARD.moved(0.0, U * 0.2), U * 0.42, side);
-        p.c.fill(BOARD, U * 0.42, shell);
-        p.c.fill(BOARD.grow(-U * 0.25), U * 0.17, t.tint(0.29, 0.045));
+        if !notch {
+            p.c.fill(shape.moved(0.0, u * 0.2), u * 0.42, side);
+        }
+        p.c.fill(shape, u * 0.42, shell);
+        p.c.fill(shape.grow(-u * 0.25), u * 0.17, if notch { hex(0x0b0a0d) } else { t.tint(0.29, 0.045) });
     }
-    let build = Cap { radius: (U * 0.125, U * 0.11), inset: (U * 0.03, U * 0.095, U * 0.17), skirt: (0.05, 0.17), from: 0.6, side: (0.09, U * 0.14), shine: 0.3, rim: 0.7, shadow: 0.35 };
-    let sunk = Cap { inset: (U * 0.1, U * 0.095, U * 0.05), shadow: 0.0, ..build };
+    let build = Cap { radius: (u * 0.125, u * 0.11), inset: (u * 0.03, u * 0.095, u * 0.17), skirt: (0.05, 0.17), from: 0.6, side: (0.09, u * 0.14), shine: 0.3, rim: 0.7, shadow: 0.35 };
+    let sunk = Cap { inset: (u * 0.1, u * 0.095, u * 0.05), shadow: 0.0, ..build };
     let plain = (t.tint(0.97, 0.018), t.tint(0.33, 0.05));
-    let origin = (BOARD.x + U * 0.335, BOARD.y + U * 0.335);
+    let origin = (at.x + u * 0.335, at.y + u * 0.335);
     for (row, keys) in KEYS.iter().enumerate() {
         let mut x = origin.0;
         for (id, legends, wide, kind) in *keys {
-            let area = rect(x + U * 0.028, origin.1 + row as f32 * U * 1.026 + U * 0.028, wide * U - U * 0.056, U * 0.97);
-            x += wide * U;
+            let area = rect(x + u * 0.028, origin.1 + row as f32 * u * 1.026 + u * 0.028, wide * u - u * 0.056, u * 0.97);
+            x += wide * u;
             if *kind == Knob {
-                let size = U * 0.93;
+                let size = u * 0.93;
                 knob(p, rect(area.x + (area.w - size) / 2.0, area.y - 1.0, size, size), 0.03, false);
                 continue;
             }
@@ -757,7 +807,7 @@ fn board(p: &mut Pen) {
             if p.c.sees(area.grow(4.0)) {
                 let down = v.held.contains(id);
                 let face = p.c.cap(area, if down { &sunk } else { &build }, if down { color.brighter(0.92) } else { color }, 0.0);
-                legend(p.c, face, legends, *kind, ink);
+                legend(p.c, face, legends, *kind, ink, at);
             }
             let name = match *legends { "" => "space", "↑" => "up", "↓" => "down", "←" => "left", "→" => "right", other => other.rsplit(' ').next().unwrap_or(other) };
             p.hit(Act::Key(*id), area, Role::Button, name, false);
@@ -765,22 +815,28 @@ fn board(p: &mut Pen) {
     }
 }
 
-fn legend(c: &mut Canvas, face: Rect, legends: &str, kind: Kind, ink: Color) {
-    let area = rect(face.x + U * 0.11, face.y + U * 0.08, face.w - U * 0.22, face.h - U * 0.16);
+fn legend(c: &mut Canvas, face: Rect, legends: &str, kind: Kind, ink: Color, Board { u, notch, .. }: Board) {
+    let area = rect(face.x + u * 0.11, face.y + u * 0.08, face.w - u * 0.22, face.h - u * 0.16);
     let point = match legends { "↑" => Some((0.0, -1.0)), "↓" => Some((0.0, 1.0)), "←" => Some((-1.0, 0.0)), "→" => Some((1.0, 0.0)), _ => None };
     if let Some((dx, dy)) = point {
-        let (cx, cy, size) = (area.x + 4.0, area.bottom() - 5.0, 3.4);
+        let part = u / 42.0;
+        let (cx, cy) = if notch { face.middle() } else { (area.x + 4.0, area.bottom() - 5.0) };
+        let (size, wing) = (3.4 * part, 2.5 * part);
         let tip = (cx + dx * size, cy + dy * size);
-        c.stroke(&[(cx - dx * size, cy - dy * size), tip], 1.2, ink);
-        c.stroke(&[(tip.0 - (dx + dy) * 2.5, tip.1 - (dy + dx) * 2.5), tip, (tip.0 - (dx - dy) * 2.5, tip.1 - (dy - dx) * 2.5)], 1.2, ink);
+        c.stroke(&[(cx - dx * size, cy - dy * size), tip], 1.2 * part, ink);
+        c.stroke(&[(tip.0 - (dx + dy) * wing, tip.1 - (dy + dx) * wing), tip, (tip.0 - (dx - dy) * wing, tip.1 - (dy - dx) * wing)], 1.2 * part, ink);
         return;
     }
+    if notch {
+        let name = legends.rsplit(' ').next().unwrap_or(legends);
+        return c.label(face, name, &style(u * if kind == Plain { 0.283 } else { 0.25 }, 700.0), ink, 0.5);
+    }
     if let Some((upper, lower)) = legends.split_once(' ') {
-        let look = style(U * if kind == Plain { 0.27 } else { 0.235 } * 0.84, 700.0);
+        let look = style(u * if kind == Plain { 0.27 } else { 0.235 } * 0.84, 700.0);
         c.text(area.x, top(area.y, look.size, &look), upper, &look, ink);
         c.text(area.x, top(area.bottom() - look.size, look.size, &look), lower, &look, ink);
     } else {
-        let look = style(U * if kind == Plain { 0.27 } else { 0.235 }, 700.0);
+        let look = style(u * if kind == Plain { 0.27 } else { 0.235 }, 700.0);
         let y = if kind == Plain { area.y } else { area.bottom() - look.size };
         c.text(area.x, top(y, look.size, &look), legends, &look, ink);
     }
@@ -788,44 +844,133 @@ fn legend(c: &mut Canvas, face: Rect, legends: &str, kind: Kind, ink: Color) {
 
 /* Settings */
 
+type Line = (&'static str, &'static str, Option<Act>);
+
 fn settings(p: &mut Pen) {
+    let (v, soft) = (p.v, p.v.theme.soft);
+    let mut y = 56.0;
+    if MAC {
+        let end = heading(p, &mut y, "Where HeyKeys lives");
+        let small = style(13.0, 500.0);
+        p.c.text(end + 14.0, top(y - 36.55, 27.55, &tight(19.0, 820.0, -0.02)), "On a display without a notch, it moves to the menu bar.", &small, soft);
+        let moves = ["The bars jump with each sound.", "Shows the keys you press, so turn it off before you share your screen.", "Drops down one keycap while you type in other apps."];
+        let grow: Option<Line> = moves.get(v.look).map(|note| ("Move with my typing", *note, Some(Act::Grow)));
+        lines(p, &mut y, HOMES, grow.as_slice());
+        let hears = if v.allowed { ("Input Monitoring", "Allowed, so HeyKeys can hear your keys in every app.", None) } else { ("Input Monitoring", "macOS asks for this before any app can hear keys pressed in other apps.", Some(Act::Ask)) };
+        heading(p, &mut y, "On this Mac");
+        lines(p, &mut y, 0.0, &[("Open at login", "Starts quietly, without this window.", Some(Act::Login)), hears]);
+    } else {
+        heading(p, &mut y, "On this PC");
+        lines(p, &mut y, 0.0, &[("Start with Windows", "Starts quietly in the tray, without this window.", Some(Act::Login)), ("Closing the window", "HeyKeys keeps playing from the tray. To quit it, right-click its icon there.", None)]);
+    }
+    heading(p, &mut y, "Switches");
+    lines(p, &mut y, 0.0, &[("Add a recording", "Open a .heykeys file to add a real keyboard to the tester.", Some(Act::Import)), ("What you type stays yours", "Keys are turned into sound and forgotten. Nothing is stored or sent.", None)]);
+}
+
+/// Returns where the words end.
+fn heading(p: &mut Pen, y: &mut f32, words: &str) -> f32 {
+    let look = tight(19.0, 820.0, -0.02);
+    let end = p.c.text(LEFT, top(*y, 27.55, &look), words, &look, p.v.theme.ink);
+    *y += 36.55;
+    end
+}
+
+/// A card of settings, under the choice of homes when `homes` leaves room for it.
+fn lines(p: &mut Pen, y: &mut f32, homes: f32, lines: &[Line]) {
     let v = p.v;
     let (ink, soft, card, edge) = (v.theme.ink, v.theme.soft, v.theme.card, v.theme.edge);
-    let mut y = 56.0;
-    type Line = (&'static str, &'static str, Option<Act>);
-    let sections: [(&str, [Line; 2]); 2] = [
-        ("On this PC", [("Start with Windows", "Starts quietly in the tray, without this window.", Some(Act::Login)), ("Closing the window", "HeyKeys keeps playing from the tray. To quit it, right-click its icon there.", None)]),
-        ("Switches", [("Add a recording", "Open a .heykeys file to add a real keyboard to the tester.", Some(Act::Import)), ("What you type stays yours", "Keys are turned into sound and forgotten. Nothing is stored or sent.", None)]),
-    ];
-    for (heading, lines) in sections {
-        let look = tight(19.0, 820.0, -0.02);
-        p.c.text(LEFT, top(y, 27.55, &look), heading, &look, ink);
-        y += 36.55;
-        let rows = rect(LEFT, y, RIGHT - LEFT - 2.0, 2.0 * 62.6 + 1.0);
-        p.c.fill(rows, 16.0, card);
-        p.c.outline(rows.grow(1.0), 17.0, 1.0, edge);
-        for (at, (name, note, act)) in lines.into_iter().enumerate() {
-            let row = rect(rows.x, y + at as f32 * 63.6, rows.w, 62.6);
-            if at > 0 {
-                p.c.fill(rect(row.x, row.y - 1.0, row.w, 1.0), 0.0, edge);
+    let above = if homes > 0.0 { homes + 1.0 } else { 0.0 };
+    let rows = rect(LEFT, *y, RIGHT - LEFT - 2.0, above + lines.len() as f32 * 63.6 - 1.0);
+    p.c.fill(rows, 16.0, card);
+    p.c.outline(rows.grow(1.0), 17.0, 1.0, edge);
+    if homes > 0.0 {
+        places(p, rows);
+    }
+    for (at, (name, note, act)) in lines.iter().enumerate() {
+        let row = rect(rows.x, *y + above + at as f32 * 63.6, rows.w, 62.6);
+        if at > 0 || above > 0.0 {
+            p.c.fill(rect(row.x, row.y - 1.0, row.w, 1.0), 0.0, edge);
+        }
+        let (strong, small) = (style(15.0, 680.0), style(13.0, 500.0));
+        p.c.text(row.x + 18.0, top(row.y + 11.0, 21.75, &strong), name, &strong, ink);
+        p.c.text(row.x + 18.0, top(row.y + 32.75, 18.85, &small), note, &small, soft);
+        match *act {
+            Some(act @ (Act::Login | Act::Grow)) => {
+                let area = rect(row.right() - 58.0, row.y + 19.8, 40.0, 23.0);
+                let (at, on) = if act == Act::Login { (3, v.login) } else { (4, v.grow) };
+                p.slide(area.x, area.y, at);
+                p.ring(act, area, 11.0, ink);
+                p.hit(act, area, Role::Switch, *name, on);
             }
-            let (strong, small) = (style(15.0, 680.0), style(13.0, 500.0));
-            p.c.text(row.x + 18.0, top(row.y + 11.0, 21.75, &strong), name, &strong, ink);
-            p.c.text(row.x + 18.0, top(row.y + 32.75, 18.85, &small), note, &small, soft);
-            match act {
-                Some(Act::Login) => {
-                    let area = rect(row.right() - 58.0, row.y + 19.8, 40.0, 23.0);
-                    p.slide(area.x, area.y, 3);
-                    p.ring(Act::Login, area, 11.0, ink);
-                    p.hit(Act::Login, area, Role::Switch, name, v.login);
+            Some(act) => { p.plain(row.right() - 18.0, row.y + 14.15, act, if act == Act::Ask { "See the request" } else { "Choose a file" }); }
+            None => {}
+        }
+    }
+    *y += rows.h + 20.0;
+}
+
+const HOMES: f32 = 145.0;
+
+/// The four places HeyKeys can live on a Mac, each with a picture of the top of the screen.
+fn places(p: &mut Pen, rows: Rect) {
+    let v = p.v;
+    let t = &v.theme;
+    let (l, _, _) = t.switch.oklch();
+    let wide = (rows.w - 28.0 - 30.0) / 4.0;
+    for (at, name) in ["Player", "Keyboard", "Tester", "Menu bar only"].into_iter().enumerate() {
+        let act = Act::Look(at);
+        let area = rect(rows.x + 14.0 + at as f32 * (wide + 10.0), rows.y + 14.0, wide, HOMES - 28.0);
+        if v.look == at {
+            p.c.outline(area.grow(3.0), 16.0, 3.0, t.on);
+        } else if p.hot(act) {
+            p.c.fill(area, 13.0, t.quiet);
+        }
+        let screen = rect(area.x + 7.0, area.y + 7.0, area.w - 14.0, 74.0);
+        let (above, below) = (Color::from_oklch(0.85, 0.09, t.pop.oklch().2), t.tint(0.7, 0.13));
+        let (edge, scale) = (distance(screen, 8.0), p.c.scale);
+        p.c.shade(screen, |x, y| above.mix(below, (y - screen.y) / screen.h).fade((0.5 - edge(x, y) * scale).clamp(0.0, 1.0)));
+        let middle = screen.middle().0;
+        let hole = |c: &mut Canvas, part: f32, tall: f32, radius: f32| {
+            let half = screen.w * part / 2.0;
+            // The top corners stay square, because the hole hangs from the edge of the screen.
+            c.inside(rect(middle - half, screen.y, half * 2.0, tall), |c| c.fill(rect(middle - half, screen.y - 20.0, half * 2.0, tall + 20.0), radius, BLACK));
+        };
+        let dot = |c: &mut Canvas, x: f32, color: Color| c.fill(rect(x, screen.y + 3.0, 7.0, 6.0), 2.0, color);
+        let lit = if l < 0.5 { t.lit } else { t.switch };
+        match at {
+            0 => {
+                hole(p.c, 0.56, 12.0, 6.0);
+                dot(p.c, screen.x + screen.w * 0.26, lit);
+                dot(p.c, screen.right() - screen.w * 0.26 - 7.0, t.pop);
+            }
+            1 => {
+                hole(p.c, 0.72, 46.0, 9.0);
+                let keys = rect(screen.x + screen.w * 0.2, screen.y + 14.0, screen.w * 0.6, 26.0);
+                let across = (keys.w / 9.5).floor();
+                let step = (keys.w + 2.0) / across;
+                for row in 0..3 {
+                    for key in 0..across as i32 {
+                        p.c.fill(rect(keys.x + key as f32 * step, keys.y + row as f32 * 9.0, step - 2.0, 7.0), 1.5, WHITE);
+                    }
                 }
-                Some(act) => { p.plain(row.right() - 18.0, row.y + 14.15, act, "Choose a file"); }
-                None => {}
+            }
+            2 => {
+                hole(p.c, 0.4, 38.0, 6.0);
+                p.c.cap(rect(middle - 9.5, screen.y + 14.0, 19.0, 18.0), &DOT, t.switch, 0.0);
+            }
+            _ => {
+                p.c.inside(rect(screen.x, screen.y, screen.w, 13.0), |c| c.fill(screen, 8.0, WHITE.fade(0.55)));
+                dot(p.c, screen.right() - screen.w * 0.12 - 7.0, lit);
             }
         }
-        y += rows.h + 20.0;
+        p.c.label(rect(area.x, screen.bottom() + 6.0, area.w, 21.0), name, &style(14.0, 700.0), t.ink, 0.5);
+        p.ring(act, area, 13.0, t.ink);
+        p.hit(act, area, Role::Choice, name, v.look == at);
     }
 }
+
+/// The tiny keycap that stands for HeyKeys where there is no room for its logo.
+pub(super) const DOT: Cap = Cap { radius: (5.0, 4.0), inset: (1.0, 2.0, 4.0), skirt: (0.09, 0.22), from: 0.5, side: (0.12, 3.0), shine: 0.24, rim: 0.5, shadow: 0.0 };
 
 /* Sheets */
 
@@ -854,6 +999,7 @@ fn title(v: &View, sheet: &Sheet) -> String {
         Sheet::About { .. } => v.pack.title.to_string(),
         Sheet::Problem(_) => "That didn’t work".to_string(),
         Sheet::Welcome => "hey, welcome to HeyKeys".to_string(),
+        Sheet::Ask => "Let HeyKeys hear your keys".to_string(),
     }
 }
 
@@ -873,12 +1019,14 @@ impl Pen<'_> {
         let baseline = logo(self.c, rect(318.0, from + 30.0, 92.0, 64.0), t.accent, t.on_accent, 0.0);
         self.c.text(422.0, baseline, "welcome to HeyKeys", &tight(36.0, 880.0, -0.04), on);
         let mut y = from + 112.0;
-        self.paragraph(&mut y, "Your keyboard now sounds like a mechanical one, in every app. Go on, press a few keys.", &style(16.0, 500.0), on, 23.0);
+        // macOS has to be asked first, which the next sheet does.
+        let everywhere = if self.v.allowed { "Your keyboard now sounds like a mechanical one, in every app. Go on, press a few keys." } else { "Your keyboard now sounds like a mechanical one, and soon in every app. Go on, press a few keys." };
+        self.paragraph(&mut y, everywhere, &style(16.0, 500.0), on, 23.0);
         y += 8.0;
         let (cap, leg) = (t.tint(0.97, 0.018), t.tint(0.33, 0.07));
         for (at, (name, text)) in [
             ("Pick your switch", "Every key on the board is one. Click it to hear it."),
-            ("Close the window, keep the sound", "HeyKeys stays by the clock. Right-click it to quit."),
+            ("Close the window, keep the sound", if MAC { "HeyKeys stays at the top of the screen. Right-click it to quit." } else { "HeyKeys stays by the clock. Right-click it to quit." }),
             ("What you type stays yours", "Keys become sound and are forgotten."),
         ].into_iter().enumerate() {
             y += 12.0;
@@ -913,6 +1061,31 @@ impl Pen<'_> {
         y + 62.0 + 28.0 - from
     }
 
+    /// Asks for what macOS calls Input Monitoring.
+    fn ask(&mut self, mut y: f32, from: f32) -> f32 {
+        let (v, t) = (self.v, &self.v.theme);
+        self.paragraph(&mut y, "macOS keeps apps from hearing keys pressed in other apps until you say so. In System Settings, open Privacy & Security, then Input Monitoring, and turn on HeyKeys.", &BODY, t.ink, 15.0 * LINE);
+        y += 18.0;
+        // What to look for there.
+        let line = rect(318.0, y, 444.0, 56.0);
+        self.c.fill(line, 13.0, t.quiet);
+        logo(self.c, rect(line.x + 16.0, line.y + 13.0, 30.0, 30.0), t.switch, t.on_switch, 0.0);
+        self.c.label(rect(line.x + 58.0, line.y, 200.0, line.h), "HeyKeys", &style(15.0, 700.0), t.ink, 0.0);
+        let slot = rect(line.right() - 56.0, line.y + 16.5, 40.0, 23.0);
+        self.c.fill(slot, 11.5, t.ink.fade(0.24));
+        self.c.fill(rect(slot.x + 3.0, slot.y + 3.0, 17.0, 17.0), 8.5, WHITE);
+        y += line.h + 9.0;
+        self.paragraph(&mut y, "HeyKeys turns each key into a sound and forgets it. Nothing is stored or sent. Until then, sounds play only in this window.", &BODY, t.ink, 15.0 * LINE);
+        y += 22.0;
+        const NAME: &str = "Open System Settings";
+        let wide = width(NAME, &style(15.0, 780.0)) + 48.0;
+        let area = rect(762.0 - wide, y, wide, 49.75);
+        self.plain(area.x - 12.0, y + 6.0, Act::Later, "Not now");
+        self.button(area, Act::Grant, NAME);
+        self.ring(Act::Grant, area, 13.0, v.theme.ink);
+        y + 49.75 + 26.0 - from
+    }
+
     /// Draws a sheet that starts at `from`, and returns how tall it is.
     fn sheet(&mut self, sheet: &Sheet, from: f32) -> f32 {
         if matches!(sheet, Sheet::Welcome) {
@@ -926,6 +1099,7 @@ impl Pen<'_> {
         match sheet {
             Sheet::Problem(text) => self.paragraph(&mut y, text, &BODY, ink, 15.0 * LINE),
             Sheet::Welcome => {} // It has a look of its own.
+            Sheet::Ask => return self.ask(y, from),
             Sheet::About { notice } => {
                 let made = format!("{} HeyKeys works this sound out from a model of the build. There’s no recording behind it.", pack.blurb);
                 self.paragraph(&mut y, if pack.modelled() { &made } else if pack.edits.is_empty() { &pack.blurb } else { &pack.edits }, &BODY, ink, 15.0 * LINE);
@@ -1101,15 +1275,7 @@ mod tests {
     #[test]
     fn pictures() {
         let Some(folder) = std::env::var_os("HEYKEYS_PICTURES").map(std::path::PathBuf::from) else { return };
-        let save = |name: &str, canvas: &Canvas| {
-            let size = (canvas.pixels.len() * 4) as u32;
-            let mut file = Vec::from(b"BM".as_slice());
-            for number in [size + 54, 0, 54, 40, canvas.width as u32, (-canvas.height) as u32, 1 | 32 << 16, 0, size, 0, 0, 0, 0] {
-                file.extend(number.to_le_bytes());
-            }
-            file.extend(canvas.pixels.iter().flat_map(|pixel| pixel.to_le_bytes()));
-            std::fs::write(folder.join(name).with_extension("bmp"), file).unwrap();
-        };
+        let save = |name: &str, canvas: &Canvas| canvas.save(&folder.join(name));
         let mut night = view(true, "butterscotch");
         save("night", &picture(&mut night, 1.5, whole()));
         night.act(Act::Page(Page::Typing));
@@ -1128,6 +1294,9 @@ mod tests {
         save("welcome", &picture(&mut new, 1.5, whole()));
         new.press(Press::Go);
         save("welcome-pressed", &picture(&mut new, 1.5, whole()));
+        new.allowed = false;
+        new.heard(13, true);
+        save("ask", &picture(&mut new, 1.5, whole()));
         let mut about = view(false, "mx-blue-abs");
         about.act(Act::About);
         about.act(Act::Notice);

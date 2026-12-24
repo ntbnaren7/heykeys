@@ -44,6 +44,32 @@ jobs:
           path: dist/windows/HeyKeys.exe
           if-no-files-found: error
 
+  macos-rust:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Update Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Test
+        run: bash app/build.sh --test
+      - name: Check
+        working-directory: app
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Build
+        run: bash app/build.sh
+      - name: Package
+        run: ditto -c -k --sequesterRsrc --keepParent dist/macos/HeyKeys.app dist/HeyKeys-macOS-Rust.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HeyKeys-macOS-Rust
+          path: dist/HeyKeys-macOS-Rust.zip
+          if-no-files-found: error
+
   macos:
     runs-on: macos-15
     steps:

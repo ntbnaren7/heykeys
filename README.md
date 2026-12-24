@@ -44,7 +44,7 @@ Or download [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/latest/d
 
 ## Built in Rust
 
-The Windows app is written in Rust with no browser inside it. It draws its own window, mixes its own sound, and depends on nothing but `serde_json` and Microsoft's bindings to Windows. The Mac app is in Swift until the Rust one gets there.
+The Windows app is written in Rust with no browser inside it. It draws its own window, mixes its own sound, and depends on nothing but `serde_json` and Microsoft's bindings to Windows. The Mac app is the same code with bindings to macOS, and isn't released yet.
 
 ## Contribute
 

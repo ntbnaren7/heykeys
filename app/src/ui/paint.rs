@@ -199,6 +199,18 @@ impl Canvas {
         [(area.x * scale).floor() as i32, (area.y * scale).floor() as i32, (area.right() * scale).ceil() as i32, (area.bottom() * scale).ceil() as i32]
     }
 
+    /// Writes a picture that the tests can be judged by.
+    #[cfg(test)]
+    pub fn save(&self, path: &std::path::Path) {
+        let size = (self.pixels.len() * 4) as u32;
+        let mut file = Vec::from(b"BM".as_slice());
+        for number in [size + 54, 0, 54, 40, self.width as u32, (-self.height) as u32, 1 | 32 << 16, 0, size, 0, 0, 0, 0] {
+            file.extend(number.to_le_bytes());
+        }
+        file.extend(self.pixels.iter().flat_map(|pixel| pixel.to_le_bytes()));
+        std::fs::write(path.with_extension("bmp"), file).unwrap();
+    }
+
     fn within(&self, [left, top, right, bottom]: [i32; 4]) -> Option<[i32; 4]> {
         let [a, b, c, d] = self.clip;
         let area = [left.max(a), top.max(b), right.min(c), bottom.min(d)];
@@ -426,7 +438,7 @@ impl Canvas {
 }
 
 /// How far a point is outside a rounded box. Inside, it is negative.
-fn distance(area: Rect, radius: f32) -> impl Fn(f32, f32) -> f32 {
+pub fn distance(area: Rect, radius: f32) -> impl Fn(f32, f32) -> f32 {
     let (cx, cy) = area.middle();
     let radius = radius.min(area.w / 2.0).min(area.h / 2.0);
     let (w, h) = (area.w / 2.0 - radius, area.h / 2.0 - radius);

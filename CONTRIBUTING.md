@@ -6,7 +6,7 @@ Thanks for helping. You can [report a problem or suggest something](https://gith
 
 1. Fork the repository and make a branch.
 2. Make one change, and match the style of the code around it.
-3. Build what you touched. For the Rust app, also run `.\app\build.ps1 -Test` and `cargo clippy`.
+3. Build what you touched. For the Rust app, also run its tests (`.\app\build.ps1 -Test`, or `bash app/build.sh --test` on a Mac) and `cargo clippy --all-targets`.
 4. Open a pull request that says what changed and why. Add a picture if it changes how something looks.
 
 GitHub builds every app for each pull request, so you don't need a Mac to change Windows code, or the other way around.
@@ -19,8 +19,8 @@ Everything needs [Python 3.10 or later](https://www.python.org/downloads/), whic
 
 | Folder | What it is |
 | --- | --- |
-| `app/` | The Windows app, in Rust. The Mac version will share it. |
-| `macos/` | The Mac app for now, in Swift |
+| `app/` | The app for Windows and macOS, in Rust |
+| `macos/` | The previous Mac app, in Swift |
 | `windows/` | The previous Windows app, in C# |
 | `web/` | The website, in plain JavaScript |
 | `library/` | The sound packs |
@@ -38,14 +38,17 @@ This writes `dist/windows/HeyKeys.exe`, one file that works offline.
 
 ### macOS
 
-Install the Xcode Command Line Tools. The app runs on macOS 12 or later, on Apple silicon and Intel.
+Install [Rust](https://rustup.rs) and the Xcode Command Line Tools. The app runs on macOS 12 or later, on Apple silicon and Intel.
 
 ```sh
-bash macos/build.sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+bash app/build.sh
 open "dist/macos/HeyKeys.app"
 ```
 
-Turn on **Play sounds while typing**, then allow HeyKeys in **System Settings → Privacy & Security → Input Monitoring**. The build has an ad hoc signature, so macOS can ask again after each one.
+`bash app/build.sh --quick` builds only for your own Mac.
+
+HeyKeys asks for **Input Monitoring** the first time, so that it can hear keys in other apps. The build has an ad hoc signature, so macOS asks again after each one that changed something. If HeyKeys is already on in the list but hears nothing, remove it there and add it again. To keep the permission, set `HEYKEYS_SIGN` to the name of your own signing certificate.
 
 ### Website
 
@@ -108,7 +111,7 @@ A recording is of a switch in one particular keyboard. The mount, plate, case, a
    }
    ```
 
-5. Run the pack builder and import the result to check the sound and credits. On Windows, use **Add a recording** in **Settings**. On macOS, use **Import custom recording…** from the menu bar.
+5. Run the pack builder and import the result to check the sound and credits. Use **Add a recording** in **Settings**.
 
    ```sh
    python tools/recording_pack.py path/to/capture dist/packs

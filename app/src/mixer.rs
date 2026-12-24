@@ -106,6 +106,13 @@ impl Mixer {
         self.voices = Default::default();
     }
 
+    /// How loud the newest voice's sound is in each fiftieth of a second, for the bars in the notch.
+    #[cfg(any(target_os = "macos", test))]
+    pub fn bars(&self) -> [f32; 5] {
+        let clip = self.voices[(self.next + VOICES - 1) % VOICES].as_ref().map_or(&[][..], |voice| &voice.sound.clips[voice.clip]);
+        std::array::from_fn(|bar| clip.iter().skip(bar * 480).take(480).map(|sample| level(*sample).abs()).fold(0.0, f32::max))
+    }
+
     pub fn silent(&self) -> bool {
         (0..VOICES).all(|slot| self.done(slot))
     }
@@ -173,6 +180,15 @@ mod tests {
         assert_eq!(output[199], output[0]);
         assert_eq!(output[200], 0.0);
         assert!(mixer.silent());
+    }
+
+    #[test]
+    fn bars_follow_the_newest_sound() {
+        let mut mixer = mixer(Mode::Full, LOUD);
+        assert_eq!(mixer.bars(), [0.0; 5]);
+        mixer.play(0x20, false);
+        let bars = mixer.bars();
+        assert!((level(4 * 320)..=level(6 * 320)).contains(&bars[0]) && bars[1..] == [0.0; 4]);
     }
 
     #[test]
