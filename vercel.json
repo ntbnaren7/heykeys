@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "touch library/modelled/*.heykeys && python3 tools/web.py --export dist/site",
+  "outputDirectory": "dist/site",
+  "cleanUrls": false,
+  "headers": [
+    {
+      "source": "/packs/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}

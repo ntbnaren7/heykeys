@@ -8,6 +8,8 @@
 
 Free, open source, and built in Rust.
 
+**[Try it in your browser](https://heykeys.vercel.app)**
+
 <img src=".github/app.png" width="810" alt="The HeyKeys window, with 63 switches to pick from">
 
 </div>
