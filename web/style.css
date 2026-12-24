@@ -63,8 +63,8 @@ section header p { font-size:clamp(17px,1.45vw,20px); margin-top:clamp(8px,1.4sv
 .skip:focus { top:12px; }
 
 /* Navigation */
-/* The navbar is a lighter shade of the switch's colour. */
-body > nav { --fg:var(--ink); --bg:oklch(from var(--sw) max(.91,l + .09) .055 h); --faint:color-mix(in srgb,var(--fg) 13%,transparent); position:fixed; inset:0 0 auto; z-index:20; height:var(--nav); display:flex; align-items:center; gap:18px; padding:0 max(28px,(100% - 1184px)/2); background:var(--bg); color:var(--fg); }
+/* The navbar is the switch's colour with white mixed in, so it keeps the same hue as the section below it. */
+body > nav { --fg:var(--ink); --bg:color-mix(in srgb,var(--sw) 38%,#fff); --faint:color-mix(in srgb,var(--fg) 13%,transparent); position:fixed; inset:0 0 auto; z-index:20; height:var(--nav); display:flex; align-items:center; gap:18px; padding:0 max(28px,(100% - 1184px)/2); background:var(--bg); color:var(--fg); }
 .logo { font-weight:880; font-size:19px; letter-spacing:-.03em; text-decoration:none; }
 #menu { position:relative; display:flex; gap:2px; margin-right:auto; font-weight:650; font-size:14.5px; }
 #menu a { position:relative; text-decoration:none; padding:4px 11px; border-radius:9px; white-space:nowrap; }
@@ -92,7 +92,7 @@ body > nav { --fg:var(--ink); --bg:oklch(from var(--sw) max(.91,l + .09) .055 h)
 .now .round { width:34px; height:34px; border-radius:10px; background:none; }
 .now .round:hover { background:var(--faint); }
 /* The sound button stays down while muted, and its speaker jumps with every sound. */
-.now #mute { --cap:var(--accent); --leg:oklch(from var(--accent) .24 .07 h); --shine:.3; width:33px; height:32px; margin:0; padding:1px 3px 5px; border-radius:13px 13px 14px 14px; box-shadow:0 0 0 2px oklch(from var(--sw) .8 .07 h),0 3px 5px rgb(0 0 0/.3); }
+.now #mute { --cap:var(--accent); --leg:oklch(from var(--accent) .24 .07 h); --shine:.3; width:33px; height:32px; margin:0; padding:1px 3px 5px; border-radius:13px 13px 14px 14px; box-shadow:0 0 0 2px oklch(from var(--bg) calc(l - .1) c h),0 3px 5px rgb(0 0 0/.3); }
 .now #mute:hover { --cap:oklch(from var(--accent) calc(l + .06) c h); --leg:oklch(from var(--accent) .24 .07 h); translate:none; }
 .now #mute span { display:grid; padding:0; border-radius:11px; }
 .now #mute svg { width:17px; height:17px; stroke-width:2.1; }
