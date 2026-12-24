@@ -1,62 +1,74 @@
-<div align="center">
+<p align="center">
+  <a href="https://heykeys.vercel.app"><img src=".github/hero.svg" width="100%" alt="HeyKeys. Make any keyboard sound like a mechanical one. Free and open source, for Windows and Mac."></a>
+</p>
 
-<img src="web/logo.svg" width="112" alt="hey">
+<p align="center">
+  <a href="https://heykeys.vercel.app"><img src=".github/try.svg" height="56" alt="Try it in your browser"></a>
+  <a href="#windows"><img src=".github/windows.svg" height="56" alt="Get it for Windows"></a>
+  <a href="#mac"><img src=".github/mac.svg" height="56" alt="Get it for Mac"></a>
+</p>
 
-# HeyKeys
+Press a key in any app, and HeyKeys plays a mechanical switch right with it.
 
-**Make any keyboard sound like a mechanical one.**
-
-Free, open source, and built in Rust.
-
-**[Try it in your browser](https://heykeys.vercel.app)**
-
-<img src=".github/app.png" width="810" alt="The HeyKeys window, with 63 switches to pick from">
-
-</div>
+- **63 switches.** 53 are modelled from scratch, and 10 are recordings of real keyboards.
+- **Light.** A small native app that takes next to no processor time.
+- **Private.** The app never goes online and never stores what you type.
 
 ## Get it
 
-Paste this into PowerShell on Windows 10 or 11:
+One line, and it’s installed.
+
+### Windows
+
+Windows 10 or 11, in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/ntbnaren7/heykeys/main/install.ps1 | iex
 ```
 
-Or paste this into Terminal on a Mac with macOS 12 or later:
+Or download [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/latest/download/HeyKeys.exe) and open it.
+
+### Mac
+
+macOS 12 or later, in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ntbnaren7/heykeys/main/install.sh | bash
 ```
 
-On a Mac, HeyKeys asks for Input Monitoring so that it can hear your keys, and asks again after every update.
+macOS asks you to allow Input Monitoring, so that HeyKeys can hear your keys. It asks again after every update.
 
-You can also download [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/latest/download/HeyKeys.exe) for Windows and open it.
+## Where it lives
 
-## What you get
+<p align="center">
+  <img src=".github/computers.webp" width="100%" alt="HeyKeys in the notch of a MacBook, and its window on a Windows PC">
+</p>
 
-- **63 switches.** 53 are modelled from scratch, and 10 are recordings of real keyboards.
-- **Sound in every app,** the moment you press a key.
-- **Made to be light.** One 7 MB file that uses a few megabytes of memory and next to no processor time.
-- **Private.** The app never goes online, and never stores what you type.
+On Windows, it sits in the tray by the clock. On a Mac, you pick its home: the menu bar, or one of three in the notch.
+
+| Player | Keyboard | Tester |
+| :---: | :---: | :---: |
+| <img src=".github/notch-player.webp" alt="The notch with the switch's name, a volume slider, and buttons for the next switch"> | <img src=".github/notch-keyboard.webp" alt="The notch with a small keyboard in it"> | <img src=".github/notch-tester.webp" alt="The notch with a grid of coloured keycaps, one for each switch"> |
+| Bars that jump with every key | A keyboard that types along | Every switch, one click away |
 
 ## Commands
 
+The install line also gives you these, in any new terminal:
+
 | Type | To |
-| --- | --- |
+| :--- | :--- |
 | `heykeys` | open it |
 | `heykeys check` | look for an update |
 | `heykeys update` | get the update |
 | `heykeys version` | see which version you have |
 | `heykeys quit` | close it completely |
-| `heykeys uninstall` | remove it, with its settings and your added sounds |
+| `heykeys uninstall` | remove every bit of it |
 
-## Built in Rust
+## Under the keycaps
 
-The app is written in Rust with no browser inside it. It draws its own window, mixes its own sound, and depends on nothing but `serde_json` and bindings to Windows and macOS.
+It’s written in Rust, with no browser inside. HeyKeys draws its own window and mixes its own sound, and depends on nothing but `serde_json` and bindings to Windows and macOS.
 
-## Contribute
-
-Design a switch, record your keyboard, or improve the code. [CONTRIBUTING.md](CONTRIBUTING.md) shows how.
+Want to design a switch, record your keyboard, or improve the code? [Here’s how](CONTRIBUTING.md).
 
 ## License
 

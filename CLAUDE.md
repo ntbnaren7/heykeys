@@ -58,6 +58,7 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - `build.rs` squeezes every built-in pack without loss (`squeeze.rs`) and writes the static list `PACKS`, with `color` and `blurb` from `tools/switches.json`. Only the chosen switch's sound is unpacked.
 - `app/font.bin` is Red Hat Display at two weights, written by `tools/font.py`. That script needs `fonttools brotli uharfbuzz`, but nothing else does.
 - The logo is a keycap that says "hey". `ui/draw.rs` draws it for the window and tray, and `tools/icon.py` for the exe, the older apps, and `web/logo.svg` and `web/logo.png` (the favicon and README). `.logo` in `web/style.css` is the website's. Keep them alike.
+- The README's pictures are in `.github/`: `hero.svg` and the buttons have their letters as outlines, and the `.webp` ones are the website's `#computers` section.
 - The first window ever opened shows `Sheet::Welcome`, remembered as `welcomed` in the settings.
 - `HEYKEYS_PICTURES=folder cargo test pictures` writes pictures of every view.
 - `--quiet` starts in the tray without a window. The audio stream stops after a minute of silence. Pausing unregisters Raw Input except while HeyKeys' own window is active; on a Mac it ends the event tap.
@@ -106,6 +107,7 @@ Both apps follow the same path: `Keyboard` (global input, filters auto-repeat, p
 **Web**
 - `web/core.js` holds shared state and sets `--sw` and `--on-sw` from the selected switch; `style.css` derives the whole theme from them. Each section sets `--bg` and `--fg`.
 - Each section has its own module: `keyboard.js` (hero), `switches.js`, `typing.js`, `watch.js` (with the working apps in `apps.js`), `world.js`, `computers.js` (the app drawn on a MacBook and a Windows PC; change it when the app's looks change). `build.js` draws the selected switch, `details.js` is "More about it", and `motion.js` owns scrolling and entrances. `app.js` starts the page. `footer.js` draws the small keyboards, `knob.js` is the metal knob (used by `volume.js` and the docs), and `nav.js` and `bars.js` are shared.
+- The navbar has no strip at the top of a page (`.top`, from `nav.js`); it flows in with the first scroll. The docs page uses the same stylesheet and has ids of its own, so scope new styles by class.
 - The page has three drawn layouts: desktop (over 1000px wide, drawn at 1440 by 820), tablet (601 to 1000, drawn at 820 by 1100), and phone (up to 600, drawn at 390 by 780). Between them only the root font size changes, so each looks the same and breaks lines at the same word on every screen. Write sizes in `rem`, and `--vw`/`--vh` instead of `vw`/`svh`. Canvas drawing multiplies by `zoom()` from `core.js`.
 - `web/docs.html` with `docs.js` is the docs page: a macropad with one key per topic, showing one `<article>` at a time. To add a topic, add an article and a key, and raise the `max` of the `#flip` slider.
 - Motion is off for `prefers-reduced-motion`. `motion.js` drives scrolling itself, so don't add CSS scroll snap.

@@ -73,8 +73,12 @@ section header p { font-size:clamp(1.0625rem,calc(1.45*var(--vw)),1.25rem); marg
 .skip:focus { top:.75rem; }
 
 /* Navigation */
-/* The navbar is the switch's colour with white mixed in, so it keeps the same hue as the section below it. */
-body > nav { --fg:var(--ink); --bg:color-mix(in srgb,var(--sw) 38%,#fff); --faint:color-mix(in srgb,var(--fg) 13%,transparent); position:fixed; inset:0 0 auto; z-index:20; height:var(--nav); display:flex; align-items:center; gap:1.125rem; padding:0 max(1.75rem,(100% - 74rem)/2); background:var(--bg); color:var(--fg); }
+/* The navbar's strip is the switch's colour with white mixed in, so it keeps the same hue as the section below it. */
+body > nav { --strip:color-mix(in srgb,var(--sw) 38%,#fff); --fg:var(--ink); --bg:var(--strip); --faint:color-mix(in srgb,var(--fg) 13%,transparent); position:fixed; inset:0 0 auto; z-index:20; height:var(--nav); display:flex; align-items:center; gap:1.125rem; padding:0 max(1.75rem,(100% - 74rem)/2); color:var(--fg); }
+/* At the top of a page there is no strip, only what is on it. nav.js takes .top away once the page scrolls, and the strip flows in. */
+body > nav::before { content:""; position:absolute; z-index:-1; inset:0; background:var(--strip); }
+body > nav.top { --fg:var(--on-sw); --bg:var(--sw); }
+body > nav.top::before { opacity:0; translate:0 -100%; }
 /* The app's keycap that says "hey". Unlike the other keys, it stays still. */
 .logo { --u:.0625rem; box-sizing:border-box; flex:none; display:block; width:calc(var(--u)*46); height:calc(var(--u)*32); padding:calc(var(--u)*1.5) calc(var(--u)*3.5) calc(var(--u)*7); border-radius:calc(var(--u)*9); background:linear-gradient(oklch(from var(--accent) calc(l - .09) c h) 50%,oklch(from var(--accent) calc(l - .22) c h)); text-decoration:none; }
 .logo b { display:grid; place-items:center; height:100%; padding-bottom:calc(var(--u)*3); border-radius:calc(var(--u)*7); background:linear-gradient(90deg,rgb(255 255 255/.05),rgb(255 255 255/.24) 50%,rgb(255 255 255/.05)),var(--accent); box-shadow:inset 0 calc(var(--u)) 0 rgb(255 255 255/.6); color:oklch(from var(--accent) .24 .07 h); font-size:calc(var(--u)*19); font-weight:900; letter-spacing:-.035em; line-height:0; }
@@ -101,6 +105,8 @@ body > nav { --fg:var(--ink); --bg:color-mix(in srgb,var(--sw) 38%,#fff); --fain
 :root:not(.pale) .now .keycap { --cap:var(--sw); --leg:var(--on-sw); }
 :root:not(.pale) .now .keycap:hover { --cap:#38332d; --leg:#fff; }
 .pale .now .keycap:hover { --cap:var(--sw); --leg:var(--on-sw); }
+/* Without the strip it lies on the switch's colour, so it is a light key there. On a wide docs page it lies on the paper. */
+:root:not(.pale) .top:not(:has(~ main .docs)) .now .keycap:not(#mute) { --cap:oklch(from var(--sw) .97 .018 h); --leg:oklch(from var(--sw) .33 .07 h); --shine:.26; }
 .now .round { width:2.125rem; height:2.125rem; border-radius:.625rem; background:none; }
 .now .round:hover { background:var(--faint); }
 /* The sound button stays down while muted, and its speaker jumps with every sound. */
@@ -838,6 +844,7 @@ dialog { overscroll-behavior:contain; }
   .settings .segments { margin-top:.4375rem; }
 }
 @media (max-width:1000px) {
+  :root:not(.pale) .top .now .keycap:not(#mute) { --cap:oklch(from var(--sw) .97 .018 h); --leg:oklch(from var(--sw) .33 .07 h); --shine:.26; }
   .pitch { grid-template-columns:minmax(0,1fr) 21.5rem; column-gap:1.75rem; }
   .pitch .actions { gap:.75rem; }
   .pitch .keycap span { padding-inline:.9375rem; }
@@ -959,7 +966,9 @@ dialog { overscroll-behavior:contain; }
 }
 @media (prefers-reduced-motion:no-preference) {
   :root { --flow:cubic-bezier(.16,1,.3,1); --soften:cubic-bezier(.25,.6,.3,1); }
-  body > nav { transition:background-color .45s var(--soften),color .45s var(--soften); }
+  /* The strip, the words, and the Download key all move on one slow curve, so they arrive as one thing. */
+  body > nav { --glide:.7s cubic-bezier(.45,.05,.15,1); }
+  body > nav::before { transition:opacity var(--glide),translate var(--glide); }
   .cap { transition:padding .05s,filter .3s; }
   .tile .cap { transition:filter .3s,opacity .26s,translate .5s var(--flow),scale .5s var(--flow); }
   .tile .cap i { transition:inset .06s; }
@@ -971,7 +980,8 @@ dialog { overscroll-behavior:contain; }
   .key span { transition:inset .05s; }
   /* Down at once, up with a little spring, like a real key. */
   .keycap,.keycap span,#scenes span { transition:translate .45s cubic-bezier(.3,1.7,.5,1),filter .3s,box-shadow .3s,--cap .3s,color .3s; }
-  #menu a { transition:background-color .32s var(--soften),color .32s var(--soften),translate .3s var(--flow); }
+  .now .keycap { transition:translate .45s cubic-bezier(.3,1.7,.5,1),filter .3s,box-shadow .3s,--cap var(--glide),color var(--glide); }
+  #menu a { transition:background-color .32s var(--soften),color var(--glide),translate .3s var(--flow); }
   .keycap.pressed,.keycap.pressed span,#scenes button:active span { transition-duration:.05s; }
   #words { transition:transform .3s var(--flow); }
   .grip,.mark { transition:rotate .16s ease-out,translate .12s; }
