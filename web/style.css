@@ -471,6 +471,8 @@ footer nav a:hover { text-decoration:underline; text-underline-offset:4px; }
 .end { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:20px; padding-top:18px; border-top:1px solid color-mix(in srgb,var(--fg) 26%,transparent); font-size:15px; }
 #desk { position:absolute; inset:0; }
 .mini { --case:var(--night); --key:oklch(from var(--sw) .97 .018 h); --mod:oklch(from var(--sw) .8 .06 h); --hit:var(--accent); position:absolute; left:calc(50% + var(--x)); top:var(--y); translate:-50% -50%; rotate:var(--turn); }
+/* On a dark footer the dark cases need to stand out. */
+footer.dark .mini.dark { --case:oklch(from var(--night) calc(l + .17) c h); }
 .mini.light { --case:oklch(from var(--sw) .95 .02 h); --key:#fff; --mod:var(--night); }
 .mini.second { --case:var(--accent); --key:var(--night); --mod:oklch(from var(--night) calc(l + .14) c h); --hit:oklch(from var(--sw) .97 .018 h); }
 .mini.bright { --case:oklch(from var(--night) calc(l + .1) c h); --key:var(--pop); --mod:oklch(from var(--sw) .97 .018 h); --hit:var(--sw); }
@@ -514,10 +516,10 @@ footer nav a:hover { text-decoration:underline; text-underline-offset:4px; }
 #topics .dim { opacity:.24; }
 .tip { margin-top:26px; font-size:15px; }
 .tip kbd { color:var(--ink); --line:rgb(0 0 0/.2); }
-.reader { display:flex; flex-direction:column; min-height:100svh; padding:calc(var(--nav) + clamp(30px,8svh,84px)) max(28px,50vw - 592px) 44px 60px; }
-.pager { display:flex; justify-content:space-between; gap:12px; margin-top:auto; padding-top:48px; }
-#after { margin-left:auto; }
-article { --line:oklch(from var(--sw) .89 .035 h); }
+.reader { min-width:0; padding:0 max(28px,50vw - 592px) 0 60px; }
+article { --line:oklch(from var(--sw) .89 .035 h); padding:calc(var(--nav) + 40px) 0 56px; border-bottom:1px solid var(--line); }
+/* Tall enough that the last topic can reach the top of the screen above the footer. */
+article:last-child { min-height:calc(100svh - 640px); border:0; }
 article h2 { font-size:clamp(34px,4vw,54px); margin-bottom:16px; }
 article h3 { margin:26px 0 0; font-size:20px; }
 article > * + * { margin-top:14px; }
@@ -658,7 +660,9 @@ dialog { overscroll-behavior:contain; }
   .docs { grid-template-columns:minmax(0,1fr); }
   .stay { position:static; align-items:center; min-height:0; padding:28px 16px 34px; }
   .stay h1 { text-align:center; }
-  .reader { min-height:0; padding:38px 28px 44px; }
+  .reader { padding:0 28px; }
+  article { padding:62px 0 40px; }
+  article:last-child { min-height:0; }
   footer .wrap { grid-template-columns:minmax(0,1fr); min-height:0; padding-top:262px; gap:36px; }
   footer nav { justify-content:flex-start; flex-wrap:wrap; gap:28px 56px; }
   .mini { left:var(--mx); top:var(--my); }
@@ -698,8 +702,6 @@ dialog { overscroll-behavior:contain; }
   #topics .keycap { padding-inline:4px; }
   #topics .keycap span { padding:2px; font-size:13px; }
   .reader { padding-inline:16px; }
-  .pager .keycap { min-width:0; white-space:normal; font-size:15px; }
-  .pager .keycap span { padding-inline:10px; }
   .feels { grid-template-columns:1fr; }
   .options .keys { margin:0; }
   .demo { padding:18px; }
@@ -759,7 +761,6 @@ dialog { overscroll-behavior:contain; }
   .face { transition:translate .12s; }
   .board output { transition:opacity .2s,translate .3s var(--flow); }
   #mute svg { transition:scale .3s cubic-bezier(.3,1.9,.5,1),rotate .3s cubic-bezier(.3,1.9,.5,1); }
-  .moves .reader article { animation:arrive .5s var(--flow); }
   .bars i { transition:height .22s var(--flow); }
   #tones polygon { transition:scale .5s cubic-bezier(.3,1.7,.5,1); }
   #tones.ringing polygon { transition-duration:.05s; }

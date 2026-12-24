@@ -12,44 +12,42 @@ mark(here);
 document.fonts.ready.then(() => mark(here));
 addEventListener("resize", () => mark(here));
 
-/* The pad: one key for each topic, and a knob that flips through them. Only the open topic is on the page. */
+/* The pad stays beside the page: one key for each topic, and a knob. Both follow the scrolling, and both can lead it. */
 
 const topics = [...document.querySelectorAll("#topics a")].map((key) => ({ key, name: key.textContent, article: $(key.hash.slice(1)) }));
 const dial = $("flip").querySelector("input");
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 let open = -1;
+let leading = 0; // Until this time the page is on its way to a topic, so the topics it passes don't count.
 
 function show(at) {
   if (at === open) return;
-  const reader = document.querySelector(".reader");
-  reader.style.setProperty("--from", at < open ? -0.5 : 0.5);
   open = at;
-  topics.forEach(({ key, article }, other) => {
-    article.hidden = other !== at;
-    key.toggleAttribute("aria-current", other === at);
-  });
+  topics.forEach(({ key }, other) => key.toggleAttribute("aria-current", other === at));
   dial.value = at;
   dial.setAttribute("aria-valuetext", topics[at].name);
   $("flip").style.setProperty("--level", at / (topics.length - 1));
-  for (const [link, topic, arrow] of [[$("before"), topics[at - 1], "← "], [$("after"), topics[at + 1], ""]]) {
-    link.hidden = !topic;
-    if (!topic) continue;
-    link.hash = topic.key.hash;
-    link.firstChild.textContent = arrow + topic.name + (arrow ? "" : " →");
-  }
-  document.title = `${topics[at].article.querySelector("h2").textContent}: HeyClicks docs`;
 }
 
-// Open a topic and put its start in view. On a phone the pad is above the text, so go down to the text.
 function visit(at) {
   if (!topics[at]) return;
   show(at);
   history.replaceState(null, "", topics[at].key.hash);
-  const top = innerWidth < 1081 ? topics[at].article.getBoundingClientRect().top + scrollY - 48 : 0;
-  if (innerWidth < 1081 || scrollY > 0) glide(top);
+  const top = topics[at].article.getBoundingClientRect().top + scrollY;
+  leading = performance.now() + 1400;
+  if (still) scrollTo({ top, behavior: "instant" });
+  else glide(top);
 }
+
+function follow() {
+  if (performance.now() < leading) return;
+  show(Math.max(0, topics.findLastIndex(({ article }) => article.getBoundingClientRect().top < innerHeight * 0.4)));
+}
+addEventListener("scroll", follow, { passive: true });
+for (const name of ["wheel", "touchmove"]) addEventListener(name, () => { leading = 0; }, { passive: true });
+follow();
+
 const find = (hash) => topics.findIndex(({ key }) => key.hash === hash);
-show(Math.max(0, find(location.hash)));
-addEventListener("hashchange", () => { if (find(location.hash) >= 0) show(find(location.hash)); });
 // Links to a topic, wherever they are on the page. This runs before the scrolling that other links do.
 document.addEventListener("click", (event) => {
   const link = event.target.closest("a[href^='#']");
@@ -58,8 +56,7 @@ document.addEventListener("click", (event) => {
   event.stopPropagation();
   visit(find(link.hash));
 }, true);
-knob({ host: $("flip"), turn: show, press: () => visit((open + 1) % topics.length), notch: 1, down: 1,
-  settle: () => history.replaceState(null, "", topics[open].key.hash) });
+knob({ host: $("flip"), turn: visit, press: () => visit((open + 1) % topics.length), notch: 1, down: 1 });
 dial.oninput = () => visit(Number(dial.value));
 addEventListener("keydown", (event) => {
   if (event.target.closest("input,summary") || event.ctrlKey || event.altKey || event.metaKey) return;
