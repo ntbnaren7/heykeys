@@ -111,7 +111,7 @@ if (!still) {
 const PARTS = ".pitch h1,.pitch > div,.board,.playing,header,.panel,.settings,.find,.tray,.meters,#wordsBox,#result > *,.desktop,.counts,.map,.legend,.offer > *,.printer,.banner h2,.say,.way";
 
 if (!still) {
-  const sections = [...document.querySelectorAll("main > section")];
+  const sections = [...document.querySelectorAll("main > section, footer")];
   for (const section of sections) {
     [...section.querySelectorAll(PARTS)].forEach((part, at) => {
       part.classList.add("part");
