@@ -234,8 +234,26 @@
 <footer class="dark"><div class="wrap"><a class="logo" href="#top">HeyClicks</a><p>Free and open source under the MIT license.</p><a href="https://github.com/ntbnaren7/free-clicks">GitHub</a></div></footer>
 
 <dialog id="sheet" aria-labelledby="sheetName">
-  <h2 id="sheetName"></h2><dl id="sheetList"></dl><pre id="sheetNotice"></pre>
-  <form method="dialog"><button class="solid">Close</button></form>
+  <div class="inside" tabindex="-1" autofocus>
+    <div class="cover">
+      <form method="dialog"><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+      <ul id="sheetTags" aria-label="Sound"></ul>
+      <h2 id="sheetName"></h2>
+      <p id="sheetBlurb"></p>
+      <div class="traces">
+        <div><div id="pressBars" class="bars" aria-hidden="true"></div><p><b>Press</b> <span id="pressTime"></span></p></div>
+        <div id="releaseTrace"><div id="releaseBars" class="bars" aria-hidden="true"></div><p><b>Release</b> <span id="releaseTime"></span></p></div>
+      </div>
+      <div class="actions"><button id="sheetKey" class="keycap"><span>Press me</span></button><p>Or type anything. This is the real sound, drawn as you hear it.</p></div>
+    </div>
+    <div class="facts">
+      <dl id="sheetList"></dl>
+      <div class="origin">
+        <h3 id="originTitle"></h3><p id="originText"></p><p id="originLinks"></p>
+        <details id="license"><summary id="licenseName"></summary><pre id="sheetNotice"></pre></details>
+      </div>
+    </div>
+  </div>
 </dialog>
 <dialog id="duel" aria-labelledby="duelTitle">
   <form method="dialog"><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>

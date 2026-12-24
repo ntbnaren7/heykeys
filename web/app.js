@@ -2,6 +2,7 @@ import { $, bus, refresh, state } from "./core.js";
 import "./keyboard.js";
 import "./switches.js";
 import "./build.js";
+import "./details.js";
 import "./typing.js";
 import "./watch.js";
 import "./world.js";

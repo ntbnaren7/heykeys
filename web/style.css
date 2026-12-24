@@ -372,10 +372,35 @@ footer p { margin-right:auto; color:var(--soft); }
 dialog { border:0; border-radius:22px; padding:30px; width:min(540px,calc(100% - 28px)); max-height:calc(100% - 28px); }
 dialog::backdrop { background:rgb(20 16 12/.6); }
 dialog h2 { font-size:30px; line-height:1.1; padding-right:44px; }
-dialog dl { gap:7px 20px; margin:20px 0; }
-dialog pre { font:inherit; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:150px; overflow:auto; color:var(--soft); margin:0; }
-dialog pre:empty { display:none; }
-#sheet form { margin-top:20px; }
+/* More about it: the sound on a cover in the switch's colour, the facts below. */
+dialog { overscroll-behavior:contain; }
+#sheet { width:min(720px,calc(100% - 28px)); padding:0; border-radius:26px; --bg:#fff; box-shadow:0 40px 80px -20px rgb(0 0 0/.5); scrollbar-width:thin; }
+.inside { outline:0; }
+.cover { --bg:var(--sw); --fg:var(--on-sw); --faint:color-mix(in srgb,var(--fg) 14%,transparent); padding:26px 32px 28px; background:var(--bg); color:var(--fg); }
+#sheetTags { display:flex; flex-wrap:wrap; gap:6px; min-height:32px; padding-right:50px; }
+#sheetTags li { padding:4px 12px; border-radius:8px; background:var(--faint); font-size:14.5px; font-weight:700; }
+#sheetTags li::first-letter { text-transform:uppercase; }
+#sheet h2 { margin-top:14px; padding:0; font-size:clamp(38px,7.5vw,58px); line-height:1; }
+#sheetBlurb { margin-top:8px; font-size:18px; }
+.traces { display:grid; grid-template-columns:1fr 1fr; gap:26px; margin:20px 0 18px; }
+.bars { display:flex; align-items:center; gap:2px; height:clamp(54px,12svh,92px); margin-bottom:8px; }
+.bars i { flex:1; height:5%; border-radius:2px; background:var(--pop); }
+.pale .bars i { background:var(--fg); }
+.traces p { display:flex; justify-content:space-between; font-size:15px; font-variant-numeric:tabular-nums; }
+.cover .actions { flex-wrap:nowrap; }
+.cover .actions p { font-size:15.5px; line-height:1.35; text-wrap:balance; }
+.facts { padding:24px 32px 26px; }
+#sheetList { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 22px; }
+#sheetList dt { font-size:14px; color:var(--soft); }
+#sheetList dd { font-weight:750; line-height:1.3; overflow-wrap:anywhere; }
+.origin { margin-top:22px; padding:16px 20px; border-radius:16px; background:var(--page); font-size:15.5px; }
+.origin h3 { font-size:17px; margin-bottom:3px; }
+#originLinks { display:flex; flex-wrap:wrap; gap:4px 18px; font-weight:700; }
+#originLinks:empty,#originText:empty { display:none; }
+#originLinks a { text-underline-offset:3px; }
+#license { margin-top:8px; }
+#license summary { width:max-content; cursor:pointer; font-weight:700; border-radius:6px; }
+#license pre { margin:10px 0 0; font:inherit; font-size:13.5px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--soft); }
 .close { position:absolute; top:22px; right:22px; }
 #duelText { margin:8px 0 22px; max-width:44ch; }
 .scope,.pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -477,6 +502,10 @@ dialog pre:empty { display:none; }
   #lengths { margin:0; }
   .meters .outline { margin:0; }
   .meters { gap:6px 24px; }
+  .cover { padding:20px 20px 22px; }
+  .facts { padding:20px; }
+  .traces { gap:16px; }
+  #sheetList { grid-template-columns:1fr 1fr; }
   .meters b { font-size:28px; }
   .tray { border-width:8px; }
   #library { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:74px; gap:4px; padding:5px; }
@@ -502,6 +531,7 @@ dialog pre:empty { display:none; }
   .keycap,.keycap span,#scenes span { transition:translate .45s cubic-bezier(.3,1.7,.5,1),filter .3s,box-shadow .3s; }
   .keycap:active,.keycap:active span,#scenes button:active span { transition-duration:.05s; }
   #words { transition:transform .3s var(--flow); }
+  .bars i { transition:height .22s var(--flow); }
 
   /* Entrances. motion.js adds .seen when a section arrives and takes it away once the section is out of sight. */
   .moves section:not(.seen) .part { opacity:0; }

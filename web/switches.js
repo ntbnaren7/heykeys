@@ -150,18 +150,6 @@ $("mute").onclick = () => change("muted", !player.settings.muted);
 for (const button of $("tone").children) button.onclick = () => { change("tone", Number(button.dataset.tone)); tap(); };
 renderSettings();
 
-$("details").onclick = () => {
-  const { selected } = state;
-  if (!selected) return;
-  $("sheetName").textContent = title(selected);
-  const rows = [["Mechanism", "switchMechanism"], ["Mount", "mount"], ["Made by", "recordedBy"], ["License", "license"],
-    ["Source", "source"], ["Edits", "edits"]].filter(([, field]) => known(selected[field])).map(([label, field]) => [label, selected[field]]);
-  if (selected.group === "modelled") rows.unshift(["Sound", "Generated from a model of this build. No recording is used."]);
-  $("sheetList").replaceChildren(...rows.flatMap(([label, value]) => [element("dt", "", label), element("dd", "", value)]));
-  $("sheetNotice").textContent = selected.licenseNotice ?? "";
-  $("sheet").showModal();
-};
-
 /* Help me choose: a blind knockout between eight switches. state.audition is set while it is open. */
 
 const shuffle = (list) => list.map((entry) => [Math.random(), entry]).sort((a, b) => a[0] - b[0]).map(([, entry]) => entry);
