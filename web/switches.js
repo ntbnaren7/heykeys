@@ -1,46 +1,120 @@
-// The switch library, the panel for the selected switch, sound settings, and "Help me choose".
+// The keyboard with a switch on every key, its volume knob, and the sound settings under it.
 import {
-  $, FEELS, blurbOf, bus, capFor, change, colorOf, element, favourites, feelOf, fetchPack, keycap, known, playText, player, save, select,
-  slug, state, stopText, tap, title,
+  $, FEELS, blurbOf, bus, capFor, change, colorOf, element, feelOf, fetchPack, known, player, select, state, tap, title, whenVisible,
 } from "./core.js";
+import { KNOB } from "./knob.js";
 import { volumeKnob } from "./volume.js";
 
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg>';
-const FILTERS = ["All", ...Object.keys(FEELS), "Recorded", "Favourites"];
-let filter = "All";
-
 // Every switch in the order of the tester: linear, tactile, clicky, then recordings.
 export const ordered = () => [
   ...Object.keys(FEELS).flatMap((feel) => state.packs.filter((pack) => pack.group === "modelled" && feelOf(pack) === feel)),
   ...state.packs.filter((pack) => pack.group === "recorded"),
 ];
 
-function matches(pack) {
-  const query = $("search").value.trim().toLowerCase();
-  const kind = filter === "All" || (filter === "Favourites" ? favourites.has(pack.id) :
-    filter === "Recorded" ? pack.group === "recorded" : feelOf(pack) === filter);
-  return kind && [title(pack), pack.switchFeel, pack.switchMechanism, blurbOf(pack), ...(pack.soundTags ?? [])].join(" ").toLowerCase().includes(query);
+/* The keyboard: a key for every switch, with its name on it and as wide as the name needs, and a metal knob in the corner.
+   The names run from A to Z. A key shows the colour of its switch only while it is pointed at, pressed, or selected. */
+
+const PHONE = matchMedia("(max-width:600px)");
+const TABLET = matchMedia("(max-width:1000px)");
+let keys = []; // Every switch from A to Z, with its key: { pack, node }.
+
+const dial = element("span", "knob");
+dial.title = "Turn for volume, press to mute";
+dial.innerHTML = `<input type="range" min="0" max="100" aria-label="Volume">${KNOB}<output></output>`;
+dial.onpointerenter = () => tell(state.selected);
+volumeKnob(dial, dial.lastChild);
+
+// "turn me" and an arrow to the knob, which are the pictures turn.svg and turn-side.svg.
+const hint = element("span", "hint");
+hint.setAttribute("aria-hidden", true);
+
+// A phone has no room to spare, so there the fullest row is made as empty as the order of the names allows.
+function pack(rows) {
+  // In letters, with the edges of a key and what capitals take on top.
+  const widths = keys.map(({ node: { textContent: name } }) => name.length + 2 + 0.25 * name.replace(/[^A-Z]/g, "").length);
+  const place = (full) => {
+    let at = 0;
+    let used = 0;
+    const places = widths.map((width) => {
+      if (used + width > rows[at]?.room * full) [at, used] = [at + 1, 0];
+      used += width;
+      return at;
+    });
+    return at < rows.length && places;
+  };
+  let full = Math.max(...widths);
+  while (!place(full)) full += 0.25;
+  place(full).forEach((at, key) => rows[at].node.append(keys[key].node));
 }
 
 function renderLibrary() {
-  $("library").replaceChildren(...ordered().map(tile));
-  renderFilter();
+  // `room` is how much of each row is left for keys: the knob takes the end of the first two.
+  const [count, knobShare] = PHONE.matches ? [14, 0.17] : TABLET.matches ? [9, 0.1] : [7, 0.08];
+  const rows = Array.from({ length: count }, (_, at) => ({ node: element("div", "keys-row"), used: 0, room: at < 2 ? 1 - knobShare : 1 }));
+  keys = state.packs.map((pack) => {
+    const node = tile(pack);
+    node.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      tell(pack);
+      hear(pack, node);
+    });
+    return { pack, node };
+  }).sort((a, b) => a.node.textContent.localeCompare(b.node.textContent));
+  // About how wide each key is, in letters, so that every row ends up equally full. CSS stretches the keys over the rest.
+  const widthOf = (node) => node.textContent.length + 3;
+  const full = keys.reduce((sum, { node }) => sum + widthOf(node), 0) / rows.reduce((sum, { room }) => sum + room, 0);
+  if (PHONE.matches) pack(rows);
+  else {
+    let at = 0;
+    for (const { node } of keys) {
+      const width = widthOf(node);
+      if (at < count - 1 && rows[at].used + width / 2 > rows[at].room * full) at++;
+      rows[at].used += width;
+      rows[at].node.append(node);
+    }
+  }
+  $("library").replaceChildren(...rows.map(({ node }) => node), dial, hint);
+}
+for (const size of [PHONE, TABLET]) size.addEventListener("change", renderLibrary);
+
+// The switch under the pointer, or the selected one.
+function tell(pack) {
+  if (!pack) return;
+  $("name").textContent = title(pack);
+  $("name").style.setProperty("--long", title(pack).length);
+  $("name").style.setProperty("--c", colorOf(pack));
+  $("blurb").textContent = blurbOf(pack);
+}
+$("library").addEventListener("pointerleave", () => tell(state.selected));
+
+// Running the mouse over the keys plays them, once the browser allows sound.
+async function hear(pack, node) {
+  if (!matchMedia("(hover:hover)").matches || player.context?.state !== "running") return;
+  const audio = await fetchPack(pack).catch(() => null);
+  if (!audio || !node.matches(":hover")) return;
+  const { pack: before } = player;
+  player.load(audio);
+  player.play(70, false);
+  player.load(before);
 }
 
-// Switches that don't match stay in the tester with their keycap pulled off.
-function renderFilter() {
-  let count = 0;
-  for (const node of $("library").children) {
-    const pack = state.packs.find((entry) => entry.id === node.dataset.id);
-    const shown = matches(pack);
-    count += shown;
-    node.classList.toggle("off", !shown);
-    node.classList.toggle("kept", favourites.has(pack.id));
-    node.disabled = !shown;
+/* Typing presses the key of the switch that is heard. */
+
+let here = false;
+whenVisible($("switches"), (now) => { here = now; }, 0.4);
+bus.addEventListener("key", ({ detail }) => {
+  if (here) keys.find(({ pack }) => pack === state.selected)?.node.classList.toggle("down", !detail.release);
+});
+bus.addEventListener("textend", () => { for (const { node } of keys) node.classList.remove("down"); });
+
+// Light the key of the selected switch.
+function mark(pack) {
+  for (const node of document.querySelectorAll(".tile[data-id]")) {
+    const chosen = node.dataset.id === pack.id;
+    node.setAttribute("aria-pressed", chosen);
+    if (!chosen) node.classList.remove("down");
   }
-  $("none").hidden = count > 0 || !state.packs.length;
-  $("none").textContent = filter === "Favourites" && !favourites.size ?
-    "No favourites yet. Press the heart on a switch you like to keep it here." : "No switches match. Try a word like deep, bright, or quiet.";
 }
 
 export function tile(pack) {
@@ -59,23 +133,30 @@ export function tile(pack) {
   cap.append(heart);
   button.append(cap);
   button.onpointerenter = () => fetchPack(pack).catch(() => {});
-  button.onpointerdown = () => button.classList.add("down");
-  button.onpointerup = button.onpointerleave = button.onpointercancel = () => button.classList.remove("down");
-  button.onclick = async () => {
+  // A mouse picks the switch the moment it goes down, and the key comes back up by itself. A finger may be about to scroll, so
+  // for touch it is the tap that counts.
+  let picked = false;
+  const pick = async () => {
     player.wake();
+    button.classList.add("down");
+    setTimeout(() => button.classList.remove("down"), 110);
+    mark(pack);
     if (await select(pack)) tap();
+  };
+  button.onpointerdown = (event) => {
+    picked = event.pointerType !== "touch" && event.button === 0;
+    if (picked) pick();
+  };
+  button.onclick = (event) => {
+    // A click without a mouse, as from Enter, has no detail.
+    if (!picked || !event.detail) pick();
+    picked = false;
   };
   return button;
 }
 
-// The selected cap moves with every key you type.
-const selectedTile = () => $("library").querySelector("[aria-pressed=true]");
-bus.addEventListener("key", ({ detail }) => { if (!state.audition) selectedTile()?.classList.toggle("down", !detail.release); });
-bus.addEventListener("textend", () => selectedTile()?.classList.remove("down"));
-
 export async function step(by) {
-  const visible = ordered().filter(matches);
-  const list = visible.length ? visible : ordered();
+  const list = keys.map(({ pack }) => pack);
   const at = list.indexOf(state.selected);
   player.wake();
   if (await select(list[at < 0 ? 0 : (at + by + list.length) % list.length])) tap();
@@ -86,152 +167,20 @@ bus.addEventListener("switch", ({ detail: pack }) => {
   for (const node of document.querySelectorAll("[data-name]")) node.textContent = title(pack);
   for (const node of document.querySelectorAll("[data-blurb]")) node.textContent = blurbOf(pack);
   for (const node of document.querySelectorAll("[data-cap]")) node.replaceChildren(capFor(pack));
-  for (const node of document.querySelectorAll(".tile")) {
-    node.setAttribute("aria-pressed", node.dataset.id === pack.id);
-    node.classList.remove("down");
-  }
-  renderKeep();
+  mark(pack);
+  tell(pack);
 });
-
-function renderKeep() {
-  const kept = favourites.has(state.selected?.id);
-  $("keep").setAttribute("aria-pressed", kept);
-  $("keep").setAttribute("aria-label", kept ? "Remove from favourites" : "Add to favourites");
-  $("keep").title = $("keep").getAttribute("aria-label");
-}
-
-$("keep").onclick = () => {
-  const { selected } = state;
-  if (!selected) return;
-  if (!favourites.delete(selected.id)) favourites.add(selected.id);
-  renderKeep();
-  renderFilter();
-  save();
-};
-$("search").oninput = renderFilter;
-$("listen").onclick = () => playText("this is how it sounds");
-for (const button of document.querySelectorAll("[data-step]")) button.onclick = () => step(Number(button.dataset.step));
-for (const name of FILTERS) {
-  const button = element("button", "", name);
-  button.setAttribute("aria-pressed", name === filter);
-  button.onclick = () => {
-    filter = name;
-    for (const other of $("filters").children) other.setAttribute("aria-pressed", other === button);
-    renderFilter();
-  };
-  $("filters").append(button);
-}
 
 /* Sound settings */
 
+const tones = [...$("tone").children];
 function renderSettings() {
-  const { settings } = player;
-  $("release").checked = settings.release;
-  $("stereo").checked = settings.stereo;
-  for (const button of $("tone").children) button.setAttribute("aria-pressed", Number(button.dataset.tone) === settings.tone);
+  const { tone, release, stereo } = player.settings;
+  for (const button of tones) button.setAttribute("aria-pressed", Number(button.dataset.tone) === tone);
+  $("release").checked = release;
+  $("stereo").checked = stereo;
 }
-
 bus.addEventListener("settings", renderSettings);
-
-volumeKnob($("knob"), $("level"));
-$("release").onchange = () => change("release", $("release").checked);
-$("stereo").onchange = () => change("stereo", $("stereo").checked);
-for (const button of $("tone").children) button.onclick = () => { change("tone", Number(button.dataset.tone)); tap(); };
+for (const button of tones) button.onclick = () => { change("tone", Number(button.dataset.tone)); tap(); };
+for (const name of ["release", "stereo"]) $(name).onchange = () => { change(name, $(name).checked); tap(); };
 renderSettings();
-
-/* Help me choose: a blind knockout between eight switches. state.audition is set while it is open. */
-
-const shuffle = (list) => list.map((entry) => [Math.random(), entry]).sort((a, b) => a[0] - b[0]).map(([, entry]) => entry);
-
-function openDuel() {
-  stopText();
-  state.audition = {};
-  $("duelTitle").textContent = "Find the one you like";
-  $("duelText").textContent = "Compare two switches at a time without seeing their names. Seven quick rounds.";
-  const scope = element("div", "scope");
-  for (const [feel, text] of [["Anything", "A mix of every kind."], ...Object.entries(FEELS)]) {
-    const button = element("button");
-    button.append(element("b", "", feel), element("span", "", text));
-    button.onclick = () => {
-      const modelled = state.packs.filter((pack) => pack.group === "modelled");
-      const pool = feel === "Anything" ?
-        // Three linear, three tactile, two clicky, so a mix is never all one kind.
-        Object.keys(FEELS).flatMap((name, at) => shuffle(modelled.filter((pack) => feelOf(pack) === name)).slice(0, [3, 3, 2][at])) :
-        modelled.filter((pack) => feelOf(pack) === feel);
-      const queue = shuffle(pool).slice(0, 8);
-      state.audition = { queue, round: 0, rounds: queue.length - 1 };
-      nextRound();
-    };
-    scope.append(button);
-  }
-  $("duelBody").replaceChildren(scope);
-  if (!$("duel").open) $("duel").showModal();
-}
-
-function nextRound() {
-  stopText();
-  const duel = state.audition;
-  duel.cap = null;
-  if (duel.queue.length === 1) return finishDuel(duel.queue[0]);
-  duel.round++;
-  $("duelTitle").textContent = `Round ${duel.round} of ${duel.rounds}`;
-  $("duelText").textContent = "Press a key to hear it, then type to try it yourself. Keep the one you prefer.";
-  const pair = element("div", "pair");
-  duel.queue.slice(0, 2).forEach((pack, at) => {
-    const name = "AB"[at];
-    const side = element("div", "side");
-    const cap = element("button", "cap");
-    cap.setAttribute("aria-label", `Hear ${name}`);
-    cap.append(element("i", "", name));
-    cap.onclick = async () => {
-      player.wake();
-      try {
-        const audio = await fetchPack(pack);
-        if (state.audition !== duel || !side.isConnected) return;
-        stopText();
-        pair.querySelectorAll(".side").forEach((other) => other.classList.toggle("live", other === side));
-        duel.cap = cap;
-        player.load(audio);
-        playText("which one is it");
-      } catch {
-        $("duelText").textContent = `${name} could not be loaded. Press it again to retry.`;
-      }
-    };
-    const keep = keycap(`Keep ${name}`);
-    keep.onclick = () => {
-      duel.queue = [...duel.queue.slice(2), pack];
-      nextRound();
-    };
-    side.append(cap, keep);
-    pair.append(side);
-    fetchPack(pack).catch(() => {});
-  });
-  $("duelBody").replaceChildren(pair);
-}
-
-function finishDuel(pack) {
-  favourites.add(pack.id);
-  state.audition = null;
-  select(pack).then((ready) => ready && playText("this is the one"));
-  renderFilter();
-  $("duelTitle").textContent = `It’s ${title(pack)}`;
-  $("duelText").textContent = "Selected, and added to your favourites.";
-  const winner = element("div", "winner");
-  winner.append(capFor(pack), element("p", "", blurbOf(pack)));
-  const done = keycap("Start typing");
-  done.onclick = () => $("duel").close();
-  const again = keycap("Try another eight", "plain");
-  again.onclick = openDuel;
-  const actions = element("div", "actions");
-  actions.append(done, again);
-  $("duelBody").replaceChildren(winner, actions);
-}
-
-for (const button of document.querySelectorAll("[data-choose]")) button.onclick = openDuel;
-$("duel").addEventListener("close", async () => {
-  stopText();
-  state.audition = null;
-  if (state.selected) player.load(await fetchPack(state.selected).catch(() => null));
-});
-bus.addEventListener("key", ({ detail }) => state.audition?.cap?.classList.toggle("down", !detail.release));
-bus.addEventListener("textend", () => state.audition?.cap?.classList.remove("down"));

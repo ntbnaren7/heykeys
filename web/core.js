@@ -8,7 +8,7 @@ export const $ = (id) => document.getElementById(id);
 export const zoom = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 export const player = new Player();
 export const bus = new EventTarget();
-export const state = { packs: [], selected: null, audition: null };
+export const state = { packs: [], selected: null };
 export const FEELS = {
   Linear: "Smooth all the way down.",
   Tactile: "A bump you can feel, without a click.",
@@ -119,6 +119,7 @@ function wear(pack) {
   emit("switch", pack);
 }
 
+let spreading = null;
 // The new colour spreads over the page from where it was picked, where the browser can do that.
 function spread(pack) {
   if (!document.startViewTransition || document.hidden || matchMedia("(prefers-reduced-motion:reduce)").matches) return wear(pack);
@@ -130,7 +131,21 @@ function spread(pack) {
   // Picking another switch before this one has spread skips ahead, which is not an error.
   const change = document.startViewTransition(() => { if (state.selected === pack) wear(pack); });
   change.ready.catch(() => {});
+  spreading = change;
+  change.finished.finally(() => { if (spreading === change) spreading = null; });
 }
+
+// While the colour spreads, the browser gives every press to the page itself instead of what is under the pointer. So a
+// press ends the spreading, and is handed to the right place.
+addEventListener("pointerdown", async (event) => {
+  if (!spreading || event.button !== 0 || event.target !== document.documentElement) return;
+  const change = spreading;
+  change.skipTransition();
+  await change.finished.catch(() => {});
+  const under = document.elementFromPoint(event.clientX, event.clientY);
+  if (under?.closest(".tile") && event.pointerType !== "touch") under.dispatchEvent(new PointerEvent("pointerdown", event));
+  else under?.closest("button,a,label")?.click();
+});
 
 export async function select(pack) {
   stopText();
@@ -143,7 +158,7 @@ export async function select(pack) {
   try {
     const audio = await fetchPack(pack);
     if (state.selected !== pack) return false;
-    if (!state.audition) player.load(audio);
+    player.load(audio);
     notice(null);
     return true;
   } catch (error) {
@@ -170,7 +185,7 @@ export async function refresh() {
       const linked = new URLSearchParams(location.search).get("switch");
       const find = (id) => state.packs.find((pack) => pack.id === id || slug(pack) === id);
       const pack = find(state.selected?.id) ?? find(linked) ?? find(OPENING) ?? state.packs[0];
-      if (pack && !state.audition) await select(pack);
+      if (pack) await select(pack);
       emit("library");
     }
     if (data.error) notice(`The switches could not be regenerated. ${data.error}`);

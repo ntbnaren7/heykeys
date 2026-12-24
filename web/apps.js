@@ -35,6 +35,7 @@ const threads = [
   { name: "Theo Lind", subject: "Desk by the window", time: "Mon", draft: "", letters: [
     { text: "The desk by the window is free from next week. Want it before I offer it around?\n\nTheo" }] },
 ];
+for (const entry of threads) entry.letters[0].time = entry.time;
 let folder = "inbox";
 let thread = threads[0];
 
@@ -63,7 +64,7 @@ function renderMail() {
     const article = element("div", "letter");
     const who = element("p", "who");
     who.append(element("i", "avatar", letter.mine ? "Me" : initials(thread.name)), element("b", "", letter.mine ? "You" : thread.name),
-      element("small", "", letter.mine ? `to ${thread.name}, ${letter.time}` : `to you, ${thread.time}`));
+      element("small", "", letter.mine ? `to ${thread.name}, ${letter.time}` : `to you, ${letter.time}`));
     article.append(who, element("p", "text", letter.text));
     return article;
   }));
@@ -209,12 +210,18 @@ $("chatForm").onsubmit = (event) => {
 
 /* Code */
 
-const START = `import { play } from "./play";
+const START = `import { play, lift } from "./sound";
 
-// The keys you hold down.
+// Every key that is down right now.
 const held = new Set();
 
+export function release(key) {
+  if (!held.delete(key)) return;
+  lift(key, { volume: 0.6 });
+}
+
 `;
+const ICONS = { js: "JS", json: "{ }", md: "#" };
 const files = {
   "press.js": START,
   "switch.json": `{
@@ -232,10 +239,10 @@ const files = {
 };
 let file = "press.js";
 const TOKENS = /(\/\/.*)|("(?:[^"\\\n]|\\.)*"?|`[^`]*`?|'(?:[^'\\\n]|\\.)*'?)|\b(import|from|export|const|let|function|return|if|else|for|of|in|while|new|class|async|await|true|false|null)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\()/g;
-const KINDS = ["note", "string", "word", "number", "call"];
+const KINDS = ["t-note", "t-text", "t-word", "t-number", "t-call"];
 
-function highlight(text) {
-  if (file.endsWith(".md")) return text.split(/(?<=\n)/).map((line) => element("span", /^#/.test(line) ? "word" : "", line));
+export function highlight(text, name = file) {
+  if (name.endsWith(".md")) return text.split(/(?<=\n)/).map((line) => element("span", /^#/.test(line) ? "t-word" : "", line));
   const parts = [];
   let from = 0;
   for (const match of text.matchAll(TOKENS)) {
@@ -248,6 +255,7 @@ function highlight(text) {
 function renderCode() {
   const text = $("codeInput").value;
   files[file] = text;
+  renderFiles();
   $("codeText").replaceChildren(...highlight(text), "\n");
   const count = text.split("\n").length;
   if ($("gutter").childElementCount !== count) $("gutter").replaceChildren(...Array.from({ length: count }, (_, at) => element("span", "", at + 1)));
@@ -258,6 +266,14 @@ function renderCaret() {
   const before = $("codeInput").value.slice(0, $("codeInput").selectionStart).split("\n");
   $("caret").textContent = `Line ${before.length}, column ${before.at(-1).length + 1}`;
   [...$("gutter").children].forEach((line, at) => line.classList.toggle("here", at === before.length - 1));
+  $("codeScroll").style.setProperty("--at", before.length - 1);
+}
+
+function renderFiles() {
+  for (const button of $("files").children) {
+    const count = files[button.dataset.file].trimEnd().split("\n").length;
+    button.querySelector("small").textContent = `${count} line${count === 1 ? "" : "s"}`;
+  }
 }
 
 function openFile(name) {
@@ -271,7 +287,10 @@ function openFile(name) {
 }
 
 for (const name of Object.keys(files)) {
-  const button = element("button", "", name);
+  const button = element("button", "entry");
+  const text = element("span", "lines");
+  text.append(element("b", "", name), element("small"));
+  button.append(element("i", "avatar", ICONS[name.split(".")[1]]), text);
   button.dataset.file = name;
   button.onclick = () => openFile(name);
   $("files").append(button);
@@ -317,7 +336,7 @@ export const apps = {
   },
   code: {
     editor: () => $("codeInput"),
-    script: ["function press(key) {\n  if (held.has(key)) return;\n  held.add(key);\n  return play(key);\n}\n"],
+    script: ["export function press(key) {\n  if (held.has(key)) return;\n  held.add(key);\n  play(key);\n}\n"],
     begin() { files["press.js"] = START; openFile("press.js"); },
     send() {},
     typed() { bottom($("codeScroll")); },

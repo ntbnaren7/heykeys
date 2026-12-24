@@ -7,48 +7,49 @@
 <meta name="description" content="Every version of HeyKeys, what was new in it, and what was fixed.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="logo.png">
-<link rel="preload" href="fonts/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the build notes</a>
 <nav id="bar" aria-label="Main">
   <a class="logo" data-page href="./" aria-label="HeyKeys"><b>hey</b></a>
   <button id="menuButton" class="keycap plain" aria-haspopup="dialog" aria-controls="menu"><span><b id="where">Build notes</b><i aria-hidden="true"></i></span></button>
+  <a id="back" class="keycap plain" href="#top" aria-label="All versions" title="All versions"><span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span></a>
   <button id="mute" class="keycap plain" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19z"/><path class="on" d="M15 9a4.3 4.3 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></span></button>
-  <a data-page href="./#download" class="keycap"><span>Get it</span></a>
+  <a class="keycap get-it" data-page href="./#download"><span>Get it</span></a>
 </nav>
 <dialog id="menu" aria-label="Menu">
   <ul>
-    <li style="--i:0"><a data-page href="./#switches"><b>Switches</b><span>All of them, on one tester.</span></a></li>
-    <li style="--i:1"><a data-page href="./#typing"><b>Typing test</b><span>How fast are you, and how good does it sound?</span></a></li>
-    <li style="--i:2"><a data-page href="./#watch"><b>Watch it work</b><span>From your key to your ears.</span></a></li>
-    <li style="--i:3"><a data-page href="./#computers"><b>On your computer</b><span>The app on a Mac and on a PC.</span></a></li>
-    <li style="--i:4"><a data-page href="./#world"><b>Right now</b><span>Who’s typing, and where.</span></a></li>
+    <li style="--i:0"><a data-page href="./#switches"><b>Switches</b><span>63 of them, one on every key.</span></a></li>
+    <li style="--i:1"><a data-page href="./#typing"><b>Make some noise</b><span>Type, and watch the keys go down.</span></a></li>
+    <li style="--i:2"><a data-page href="./#watch"><b>Watch it work</b><span>In mail, chat, and code.</span></a></li>
+    <li style="--i:3"><a data-page href="./#computers"><b>On your computer</b><span>In the tray, the notch, or the menu bar.</span></a></li>
+    <li style="--i:4"><a data-page href="./#world"><b>Right now</b><span>Everyone who’s typing, on a map.</span></a></li>
     <li style="--i:5"><a data-page href="./#download"><b>Get HeyKeys</b><span>Free, for Windows and Mac.</span></a></li>
-    <li style="--i:6"><a data-page href="./#open-source"><b>Open source</b><span>See how it’s made, and change it.</span></a></li>
-    <li style="--i:7"><a data-page href="docs.html"><b>Docs</b><span>Set it up, or make a switch of your own.</span></a></li>
-    <li style="--i:8"><a href="#top" aria-current><b>Build notes</b><span>What went into every version.</span></a></li>
+    <li style="--i:6"><a data-page href="./#open"><b>Open source</b><span>Write some of it yourself.</span></a></li>
+    <li style="--i:7"><a data-page href="./#questions"><b>Questions</b><span>The ones people ask first.</span></a></li>
+    <li style="--i:8"><a data-page href="docs.html"><b>Docs</b><span>Set it up, or make a switch of your own.</span></a></li>
+    <li style="--i:9"><a href="#top" aria-current="page"><b>Build notes</b><span>What went into every version.</span></a></li>
   </ul>
   <form method="dialog"><button class="keycap plain"><span>Close</span></button></form>
 </dialog>
 <p id="notice" role="alert" hidden></p>
 
 <main>
-<div id="top" class="docs builds">
-  <div class="hub">
-    <div class="stay">
-      <h1>Build notes</h1>
-      <p class="intro">Every version is one more layer. Press one to see what went into it.</p>
-      <nav id="stack" aria-label="Versions"></nav>
-      <div class="segments" role="group" aria-label="Show changes for">
-        <button data-for="" aria-pressed="true">Everything</button><button data-for="windows" aria-pressed="false">Windows</button><button data-for="mac" aria-pressed="false">Mac</button>
-      </div>
+<div id="top" class="lead builds">
+  <div>
+    <h1 aria-label="Build notes"><span><b>Build</b></span><span><b>notes</b></span></h1>
+    <p class="hello">Every version is one more layer. Press one to see what went into it.</p>
+    <div class="segments" role="group" aria-label="Show changes for">
+      <button data-for="" aria-pressed="true">Everything</button><button data-for="windows" aria-pressed="false">Windows</button><button data-for="mac" aria-pressed="false">Mac</button>
     </div>
   </div>
-  <div id="notes" class="reader">
+  <nav id="stack" aria-label="Versions"></nav>
+</div>
+<div id="notes">
 <!-- The build notes go here -->
-  </div>
 </div>
 </main>
 
@@ -56,13 +57,13 @@
   <div id="desk" aria-hidden="true"></div>
   <div class="wrap">
     <div class="about">
-      <a class="logo" data-page href="./" aria-label="HeyKeys"><b>hey</b></a>
+      <a class="wordmark" data-page href="./" aria-label="HeyKeys"><span class="logo"><b>hey</b></span><b>keys</b></a>
       <p>Mechanical keyboard sounds for the keyboard you already have.</p>
       <p class="by">Designed and built by</p>
-      <a id="naren" class="letters" href="https://naren7.me/" aria-label="Naren, portfolio"><span class="keycap"><span>N</span></span><span class="keycap plain"><span>A</span></span><span class="keycap plain"><span>R</span></span><span class="keycap plain"><span>E</span></span><span class="keycap plain"><span>N</span></span></a>
+      <a id="naren" class="letters" href="https://naren7.me/" aria-label="Naren, portfolio"><span class="keycap"><span>N</span></span><span class="keycap"><span>A</span></span><span class="keycap"><span>R</span></span><span class="keycap"><span>E</span></span><span class="keycap"><span>N</span></span></a>
     </div>
     <nav aria-label="Footer">
-      <div><h3>Look around</h3><a data-page href="./#switches">Switches</a><a data-page href="./#typing">Typing test</a><a data-page href="./#watch">Watch it work</a><a data-page href="./#world">World</a></div>
+      <div><h3>Look around</h3><a data-page href="./#switches">Switches</a><a data-page href="./#typing">Make some noise</a><a data-page href="./#watch">Watch it work</a><a data-page href="./#computers">On your computer</a><a data-page href="./#world">World</a></div>
       <div><h3>Get it</h3><a data-page href="./#download">For Windows</a><a data-page href="./#download">For Mac</a><a data-page href="docs.html">Docs</a><a href="#top">Build notes</a></div>
       <div><h3>Make it yours</h3><a href="https://github.com/ntbnaren7/heykeys">Source code</a><a data-page href="docs.html#design">Design a switch</a><a data-page href="docs.html#record">Record your keyboard</a><a href="https://github.com/ntbnaren7/heykeys/issues">Suggest something</a></div>
     </nav>

@@ -113,9 +113,10 @@ def article(version, older, latest):
     out.append("</div>" if group else "")
     ident = f'v{version["number"]}' if version["number"] else "before"
     badge = '<b class="latest">Latest</b>' if latest else ""
-    return (f'<article id="{ident}" data-name="{version["name"]}" data-number="{version["number"]}" data-systems="{systems}">'
-            f'<header>{number(version["number"], older)}{badge}<p class="when"><span>{escape(version["date"])}</span> <span>{escape(words)}</span></p></header>'
-            f'<h2>{escape(version["title"])}</h2>{"".join(out)}</article>')
+    long = max(len(word) for word in version["title"].split())
+    return (f'<article id="{ident}" class="band" data-name="{version["name"]}" data-number="{version["number"]}" data-systems="{systems}">'
+            f'<div class="name" data-in><header>{number(version["number"], older)}{badge}<p class="when"><span>{escape(version["date"])}</span> <span>{escape(words)}</span></p></header>'
+            f'<h2 style="--long:{long}">{escape(version["title"])}</h2></div><div class="text" data-in>{"".join(out)}</div></article>')
 
 
 def page(template):

@@ -1,5 +1,5 @@
-// The on-screen keyboards in the hero and the typing test: a 65% board, 16 key widths across.
-import { $, RIGHT, bus, element, press, player } from "./core.js";
+// The small keyboards on the drawn computers: a 65% board, 16 key widths across.
+import { RIGHT, bus, element, press, player } from "./core.js";
 import { KNOB } from "./knob.js";
 import { volumeKnob } from "./volume.js";
 
@@ -67,12 +67,3 @@ export function board(host, pressed, withKnob = false, mac = false) {
   bus.addEventListener("key", ({ detail }) => caps.get(detail.id)?.classList.toggle("down", !detail.release));
   bus.addEventListener("textend", () => caps.forEach((cap) => cap.classList.remove("down")));
 }
-
-board($("keyboard"), null, true);
-
-// Space should play a sound here, not scroll the page away from the keyboard.
-addEventListener("keydown", (event) => {
-  if (event.code !== "Space" || event.target !== document.body) return;
-  const { top, bottom } = $("keyboard").getBoundingClientRect();
-  if (bottom > 80 && top < innerHeight - 80) event.preventDefault();
-});

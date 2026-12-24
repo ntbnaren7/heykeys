@@ -1,8 +1,11 @@
-// "On your Mac. On your PC.": the app as it looks on a MacBook and on a Windows PC. It is drawn like the real one, with the
-// switches, the sound settings, and the typing of this page. The app itself draws these in app/src/ui and app/src/mac.
+// The app on a PC and on a Mac, one at a time: its window and the tray on one, the notch and the menu bar on the other. It is
+// drawn like the real one, with the switches, the sound settings, and the typing of this page. The app itself draws these in
+// app/src/ui and app/src/mac.
 import {
   $, FEELS, blurbOf, bus, capFor, change, element, favourites, feelOf, playText, player, state, stopText, tap, title, whenVisible,
 } from "./core.js";
+import { highlight } from "./apps.js";
+import { flow } from "./motion.js";
 import { drawLayers } from "./build.js";
 import { board } from "./keyboard.js";
 import { KNOB } from "./knob.js";
@@ -11,31 +14,20 @@ import { volumeKnob } from "./volume.js";
 
 const PAGES = { switches: "Switches", practice: "Typing test", settings: "Settings" };
 const HOMES = { now: "Player", keys: "Keyboard", tester: "Tester", bar: "Menu bar only" };
-// Every view: its button, its heading, and what it says.
+// Every view: its button, where that is, and what it says.
 const TOUR = {
-  mac: [
-    ["Notch", {
-      now: ["Player", "Beside the camera", "A keycap and five bars sit either side of the camera and move with every key. Point at them for the volume and the next switch."],
-      keys: ["Keyboard", "A keyboard in the notch", "Type in any app and a little keyboard drops out of the notch, pressing the same keys. Point at it for a bigger one you can click."],
-      tester: ["Tester", "Every switch, up there", "One keycap drops down while you type. Point at the notch and the whole tester opens, so a new sound is one click away."],
-    }],
-    ["", { bar: ["Menu bar", "Or in the menu bar", "No notch, or you’d rather leave it alone? HeyKeys sits in the menu bar. Click it for the window, right-click it for this menu."] }],
-    ["Window", {
-      switches: ["Switches", "The whole tester", "Pick a keycap to hear that switch. The knob is the volume, and the drawing shows how the keyboard is built."],
-      practice: ["Typing test", "A quick typing test", "Go on, type the words. The keyboard follows along, down to the Mac’s own keys."],
-      settings: ["Settings", "Where should it live?", "Pick a home for HeyKeys here: one of three in the notch, or the menu bar. Try them, they work."],
-    }],
-  ],
-  windows: [
-    ["", { tray: ["Tray", "Quiet, by the clock", "Close the window and HeyKeys keeps playing from the tray. Click its keycap for the window, right-click it for this menu."] }],
-    ["Window", {
-      switches: ["Switches", "The whole tester", "Pick a keycap to hear that switch. The knob is the volume, and the drawing shows how the keyboard is built."],
-      practice: ["Typing test", "A quick typing test", "Go on, type the words. The keyboard follows along."],
-      settings: ["Settings", "Not much to set up", "Have it start with Windows, or add a recording of a keyboard you own. That’s about all there is."],
-    }],
-  ],
+  windows: {
+    switches: ["Main window", "Opens when you need it.", "Every switch, a volume knob, and all the settings. Its buttons work, so try them."],
+    tray: ["System tray", "Lives in your tray.", "Close the window and HeyKeys keeps playing from down by the clock."],
+  },
+  mac: {
+    now: ["Player", "Lives in your notch.", "A key and five bars sit beside the camera, and move with every key you press."],
+    keys: ["Keyboard", "Lives in your notch.", "Type in any app and a little keyboard drops out of the notch."],
+    tester: ["Tester", "Lives in your notch.", "Point at the notch, and every switch is one click away."],
+    bar: ["Menu bar", "Or in your menu bar.", "For a Mac without a notch, or if you’d rather leave it alone."],
+    switches: ["Main window", "Opens when you need it.", "Every switch, a volume knob, and all the settings. Its buttons work, so try them."],
+  },
 };
-const views = (name) => Object.assign({}, ...TOUR[name].map(([, group]) => group));
 const all = (query, host) => [...host.querySelectorAll(query)];
 const press = (nodes, name, value) => nodes.forEach((node) => node.setAttribute("aria-pressed", node.dataset[name] === String(value)));
 
@@ -86,20 +78,59 @@ const pane = (mac) => `<div class="win hey" role="group" aria-label="The HeyKeys
     <div class="page p-settings">${settings(mac)}</div>
   </div></div>`;
 
-const note = (mac) => `<div class="win memo"><p class="caption">${mac ? '<i class="lamps"><i></i><i></i><i></i></i>' : ""}Notes</p><p class="jot"><span></span><i class="here"></i></p></div>`;
+// The wallpapers. Both take their colours from the switch: folds of light on the Mac, petals on the PC.
+const fold = (at, path) => `<path style="--at:${at}" d="${path}"/>`;
+const PAPER = {
+  mac: `<svg class="paper" viewBox="0 0 920 575" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[
+    "M0 250C180 120 330 330 520 235S800 60 920 130V575H0z", "M0 330C160 215 350 420 560 310S810 160 920 225V575H0z",
+    "M0 420C210 290 380 480 590 385S830 270 920 320V575H0z", "M0 500C230 400 420 545 640 460S850 380 920 410V575H0z",
+  ].map((path, at) => fold(at, path)).join("")}</svg>`,
+  windows: `<svg class="paper" viewBox="0 0 980 517" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(505 500) rotate(-9) scale(1.62)">${
+    [-78, 78, -56, 56, -36, 36, -17, 17, 0].map((turn, at) => `<g transform="rotate(${turn})">${fold(at / 2, "M0 60C-92 10-104-150-34-262C-20-284 20-284 34-262C104-150 92 10 0 60z")}</g>`).join("")}</g></svg>`,
+};
+const APPLE = '<svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.15 6.9c-.95 0-2.41-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.46 2.21 3.09 3.79 3.04 1.52-.07 2.09-.99 3.94-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.16-1.69 1.64-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.16-3.68 1.09-4.61 1.09zM15.53 3.83c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.66.81-3.53 1.82-.78.9-1.45 2.34-1.27 3.71 1.34.1 2.72-.69 3.56-1.7"/></svg>';
+const BATTERY = '<svg viewBox="0 0 28 24" aria-hidden="true"><rect x="1.5" y="7" width="22" height="10.5" rx="3"/><path d="M26 10.8v3"/><rect class="full" x="3.6" y="9.1" width="15" height="6.3" rx="1.4"/></svg>';
+const UP = icon('<path d="m6.5 14.5 5.5-5.5 5.5 5.5"/>');
+const SEEK = icon('<circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4.5 4.5"/>');
+const BELL = icon('<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10.5 20.5h3"/>');
+const FOLDER = icon('<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>');
+const GLOBE = icon('<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>');
+const MAIL = icon('<path d="M3.5 6.5h17v11h-17zM4 7l8 6.5L20 7"/>');
+const CHAT = icon('<path d="M4 5.5h16V16h-8.5L7 20v-4H4z"/>');
+const CODER = icon('<path d="m8.5 7.5-5 4.5 5 4.5m7-9 5 4.5-5 4.5"/>');
+const MUSIC = icon('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>');
+const BIN = icon('<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/>');
+const tiles = (list) => list.map(([look, art]) => `<i class="pin ${look}">${art}</i>`).join("");
+// Any app at all, to type in while HeyKeys is in the tray, the notch, or the menu bar. What is typed on the page lands in it.
+const coder = (mac) => `<div class="win coder"><div class="coder-top">${mac ? '<i class="lamps"><i></i><i></i><i></i></i>' : ""}<span class="coder-tab">press.js</span>${mac ? "" : '<i class="min"></i><i class="x"></i>'}</div>
+  <div class="coder-in"><div class="coder-tree"><small>my-keyboard</small><span>src</span><span class="in on">press.js</span><span class="in">sound.js</span><span class="in">switches.js</span><span>readme.md</span></div>
+    <div class="coder-page"><div class="coder-nums"></div><pre></pre></div></div>
+  <div class="coder-foot"><span>main</span><span data-spot></span><span>JavaScript</span></div></div>`;
 const MENU = '<div class="menu"><button data-open>Open HeyKeys</button><button data-power="menu"></button><hr><button data-shut>Quit HeyKeys</button></div>';
 const desk = {
-  mac: () => `<div class="menubar"><b>Notes</b><span>File</span><span>Edit</span><span>View</span><i class="gap"></i><button class="item live" data-open aria-label="Open HeyKeys"><i class="dot"></i><span data-name></span></button>${WIFI}<span data-clock></span></div>${note(true)}${pane(true)}${NOTCH}${MENU}`,
-  windows: () => `${note(false)}${pane(false)}<div class="task"><div class="pins"><i class="start"><i></i><i></i><i></i><i></i></i><i class="pin"></i></div><div class="corner"><button class="item live" data-open aria-label="Open HeyKeys"><i class="dot"></i></button>${WIFI}${SPEAKER}<span data-clock></span></div></div>${MENU}`,
+  mac: () => `${PAPER.mac}<div class="menubar">${APPLE}<b></b><span>File</span><span>Edit</span><span>View</span><i class="gap"></i><button class="item live" data-open aria-label="Open HeyKeys"><i class="dot"></i><span data-name></span></button>${BATTERY}${WIFI}<span data-clock></span></div>
+    <div class="dock">${tiles([["sky", FOLDER], ["", GLOBE], ["sky", MAIL], ["warm", CHAT], ["", MUSIC], ["dark", CODER]])}<i class="pin own"><b>hey</b></i><hr>${tiles([["glassy", BIN]])}</div>${coder(true)}${pane(true)}${NOTCH}${MENU}`,
+  windows: () => `${PAPER.windows}${coder(false)}${pane(false)}<div class="task"><div class="pins"><i class="start"><i></i><i></i><i></i><i></i></i><span class="find">${SEEK}Search</span>${tiles([["warm", FOLDER], ["sky", GLOBE], ["", MAIL], ["dark", CODER]])}<i class="pin own"><b>hey</b></i></div>
+    <div class="corner">${UP}<button class="item live" data-open aria-label="Open HeyKeys"><i class="dot"></i></button><span class="quick">${WIFI}${SPEAKER}${BATTERY}</span><span data-clock></span>${BELL}</div></div>${MENU}`,
 };
 
-const NOTE = "Saturday\n\nPick up the film from the lab\nCall Mum about Sunday lunch\n";
-const DEMO = "Water the plants\nReturn the drill\n";
+const CODE = `import { play } from "./sound.js";
+
+const held = new Set();
+
+export function press(key) {
+  if (held.has(key)) return;
+  held.add(key);
+  play(key);
+}
+
+`;
 const WORDS = "about after again always around because before between bright brown change city close could every first found garden gentle green hand heavy house light little morning never night often open paper people place quiet quick river round small sound still stone table thing think under water where white window world write young".split(" ");
 const some = () => Array.from({ length: 19 }, () => WORDS[Math.floor(Math.random() * WORDS.length)]).join(" ");
 
-const machines = Object.fromEntries(["mac", "windows"].map((name) => [name, { name, host: $(name), view: name === "mac" ? "now" : "switches", home: "now", text: NOTE }]));
-let front = /^Win/.test(navigator.platform) ? machines.windows : machines.mac;
+const machines = Object.fromEntries(["mac", "windows"].map((name) => [name, { name, host: $(name), view: name === "mac" ? "now" : "switches", home: "now", text: CODE }]));
+// The visitor's own system comes first.
+let front = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform) ? machines.mac : machines.windows;
 let visible = false;
 let built = false;
 
@@ -159,8 +190,8 @@ function build() {
     all(".board", machine.host).forEach((host) => board(host, (id) => { if (machine.view === "practice") letterOf(id, machine); }, true, mac));
     volumeKnob(machine.host.querySelector(".deck .knob"), machine.host.querySelector(".read b"));
     machine.test = null;
-    restart(machine);
     write(machine);
+    restart(machine);
   }
   for (const node of all(".slide input", $("machines"))) {
     node.oninput = () => { player.settings.muted = false; change("volume", node.value / 100); };
@@ -201,45 +232,25 @@ function renderClock() {
 
 /* Choosing a computer and a view */
 
-function render(moved = false) {
-  $("machines").dataset.front = front.name;
-  for (const machine of Object.values(machines)) {
-    const { name, host, view } = machine;
-    const ahead = machine === front;
-    host.closest(".machine").classList.toggle("front", ahead);
-    host.inert = !ahead;
-    host.closest(".machine").querySelector(".swap").hidden = ahead;
+function render() {
+  for (const { name, host, view, home } of Object.values(machines)) {
     host.dataset.view = view;
     host.dataset.kind = view in PAGES ? "window" : view === "bar" || view === "tray" ? "menu" : "notch";
+    host.closest(".device").classList.toggle("on", name === front.name);
+    host.inert = name !== front.name;
     if (!built) continue;
     press(all("[data-view]", host), "view", view);
-    press(all("[data-home]", host), "home", machine.home);
-    if (name === "mac") host.querySelector(".menubar b").textContent = view in PAGES ? "HeyKeys" : "Notes";
+    press(all("[data-home]", host), "home", home);
+    if (name === "mac") host.querySelector(".menubar b").textContent = view in PAGES ? "HeyKeys" : "Code";
   }
-  press([...$("machinePick").children], "machine", front.name);
-  const groups = TOUR[front.name].map(([label, group]) => {
-    const node = element("div", "group");
-    if (label) node.append(element("small", "", label));
-    const tabs = element("div", "segments");
-    tabs.setAttribute("role", "group");
-    tabs.setAttribute("aria-label", label || "HeyKeys");
-    for (const [view, [name]] of Object.entries(group)) {
-      const button = element("button", "", name);
-      button.setAttribute("aria-pressed", view === front.view);
-      button.onclick = () => show(front, view);
-      tabs.append(button);
-    }
-    node.append(tabs);
-    return node;
-  });
-  $("viewPick").replaceChildren(...groups);
-  const [, heading, text] = views(front.name)[front.view];
-  $("viewTitle").textContent = heading;
-  $("viewText").textContent = text;
-  if (!moved) return;
-  $("viewSays").classList.remove("fresh");
-  void $("viewSays").offsetWidth;
-  $("viewSays").classList.add("fresh");
+  const at = front.view in PAGES ? "switches" : front.view;
+  $("machines").parentElement.dataset.system = front.name;
+  press([...$("systems").children], "system", front.name);
+  $("lives").textContent = TOUR[front.name][at][1];
+  for (const button of $("looks").children) {
+    button.hidden = button.dataset.system !== front.name;
+    button.setAttribute("aria-pressed", !button.hidden && button.dataset.look === at);
+  }
 }
 
 function show(machine, view) {
@@ -250,14 +261,29 @@ function show(machine, view) {
   if (built) hold();
   machine.host.classList.remove("shut");
   if (view === "practice" && built) restart(machine);
-  render(true);
+  // From one look to the next, the list makes room for the words of the chosen one.
+  const about = $("looks").parentElement;
+  if (about.parentElement.dataset.system === machine.name) flow([...about.children].flatMap((part) => part.id === "looks" ? [...part.children].filter((look) => !look.hidden) : part), render);
+  else render();
 }
-for (const button of $("machinePick").children) button.onclick = () => show(machines[button.dataset.machine], machines[button.dataset.machine].view);
-for (const button of all(".swap", $("machines"))) button.onclick = () => show(machines[button.dataset.machine], machines[button.dataset.machine].view);
+for (const machine of Object.values(machines)) {
+  for (const [view, [name, , text]] of Object.entries(TOUR[machine.name])) {
+    const button = element("button");
+    button.dataset.look = view;
+    button.dataset.system = machine.name;
+    button.dataset.quiet = "";
+    button.append(element("b", "", name), element("span", "", text));
+    button.onclick = () => show(machine, view);
+    $("looks").append(button);
+  }
+}
+for (const button of $("systems").children) button.onclick = () => show(machines[button.dataset.system], machines[button.dataset.system].view);
 
 $("machines").addEventListener("click", (event) => {
   const hit = (name) => event.target.closest(`button[data-${name}]`);
-  if (!built || !front.host.contains(event.target)) return;
+  const side = Object.values(machines).find(({ host }) => host.contains(event.target));
+  if (!built || !side) return;
+  front = side;
   // A new switch's colour spreads over the page, which takes the pointer off the notch for a moment.
   if (event.target.closest(".notch button")) held = true;
   if (hit("power")) change("muted", !player.settings.muted);
@@ -274,7 +300,9 @@ $("machines").addEventListener("click", (event) => {
 });
 // HeyKeys' own menu, wherever it lives.
 $("machines").addEventListener("contextmenu", (event) => {
-  if (!event.target.closest(".item")) return;
+  const side = Object.values(machines).find(({ host }) => host.contains(event.target));
+  if (!side || !event.target.closest(".item")) return;
+  front = side;
   event.preventDefault();
   if (front.view in PAGES) show(front, front.name === "mac" ? "bar" : "tray");
   front.host.classList.remove("shut");
@@ -321,9 +349,12 @@ function grow() {
 /* Typing */
 
 function write({ host, text }) {
-  const paper = host.querySelector(".jot");
-  paper.firstElementChild.textContent = text;
-  paper.scrollTop = paper.scrollHeight;
+  const page = host.querySelector(".coder-page");
+  const lines = text.split("\n");
+  page.firstElementChild.replaceChildren(...lines.map((_, at) => element("span", at === lines.length - 1 ? "here" : "", at + 1)));
+  page.lastElementChild.replaceChildren(...highlight(text, "press.js"), element("i", "here"));
+  host.querySelector("[data-spot]").textContent = `Line ${lines.length}, column ${lines.at(-1).length + 1}`;
+  page.scrollTop = page.scrollHeight;
 }
 
 function restart(machine) {
@@ -347,7 +378,7 @@ function letterOf(id, machine) {
   else if (id === 32 || (id >= 65 && id <= 90)) enter(String.fromCharCode(id).toLowerCase(), machine);
 }
 
-// One letter for whatever is in front: the typing test, or the note.
+// One letter for whatever is in front: the typing test, or the code.
 function enter(letter, machine = front) {
   if (!built) return;
   if (machine.view === "practice") {
@@ -363,16 +394,11 @@ function enter(letter, machine = front) {
     return score(machine);
   }
   if (machine.view in PAGES) return;
-  // Only the end of a long note is kept.
-  machine.text = (letter === "\b" ? machine.text.slice(0, -1) : machine.text + letter).slice(-600);
+  machine.text = letter === "\b" ? machine.text.slice(0, -1) : machine.text + letter;
+  if (machine.text.length > 2000) machine.text = CODE; // Nobody reads that far back, and it stays quick.
   write(machine);
   if (machine.name === "mac") grow();
 }
-
-$("typeForMe").onclick = () => {
-  if (front.view === "practice" && built) restart(front);
-  playText(front.view === "practice" ? front.test.text.slice(0, 48) : front.view in PAGES ? "the quick brown fox jumps over" : DEMO, (letter) => enter(letter));
-};
 
 addEventListener("keydown", (event) => {
   if (!visible || event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -384,12 +410,12 @@ addEventListener("keydown", (event) => {
 });
 
 bus.addEventListener("key", ({ detail }) => {
-  if (!visible || !built || state.audition) return;
-  for (const node of all(".live,.tile[aria-pressed=true]", front.host)) node.classList.toggle("down", !detail.release);
+  if (!visible || !built) return;
+  for (const node of all(".live,.tile[aria-pressed=true]", $("machines"))) node.classList.toggle("down", !detail.release);
   if (detail.release || front.view !== "now") return;
   // The bars jump with the sound that was heard, each to its own slice of the clip.
   const clip = detail.sound?.clip;
-  all(".jumps > i", front.host).forEach((bar, at) => {
+  all(".jumps > i", machines.mac.host).forEach((bar, at) => {
     let peak = 0;
     if (clip) for (let i = at * 480; i < (at + 1) * 480; i++) peak = Math.max(peak, Math.abs(clip[i] ?? 0));
     bar.style.scale = `1 ${Math.max(0.2, Math.min(1, Math.sqrt(peak / 32768) * 1.5))}`;

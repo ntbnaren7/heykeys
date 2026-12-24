@@ -1,6 +1,8 @@
-// The timed typing test. A real text field collects the typing, so phones and input methods work too.
+// "Now make some noise": a timed typing test over a keyboard that goes along, while the time drains away behind it. The word is
+// as big as fits, and the arrows change the switch. A real text field collects the typing, so phones and input methods work too.
 import { $, best, element, save, whenVisible } from "./core.js";
 import { board } from "./keyboard.js";
+import { step } from "./switches.js";
 
 const WORDS = ("the of and to in is you that it he was for on are as with his they at be this have from or one had by word but not what all " +
   "were we when your can said there use an each which she do how their if will up other about out many then them these so some her would " +
@@ -22,12 +24,12 @@ function start() {
   test = { at: 0, began: 0, over: false, strokes: 0, wrong: 0, letters: 0, done: 0, previous: "", seconds: [] };
   test.words = Array.from({ length: length * 4 }, () => WORDS[Math.floor(Math.random() * WORDS.length)]);
   test.nodes = test.words.map((word) => {
-    const node = element("span", "word");
+    const node = element("span");
     node.append(...[...word].map((letter) => element("span", "", letter)));
     return node;
   });
   words.replaceChildren(...test.nodes.flatMap((node) => [node, " "]));
-  words.style.transform = "";
+  $("drain").style.transform = "";
   field.value = "";
   $("test").hidden = false;
   $("result").hidden = true;
@@ -56,9 +58,13 @@ function paint() {
   words.querySelector(".after")?.classList.remove("after");
   if (typed.length < word.length) node.children[typed.length].classList.add("here");
   else node.classList.add("after");
-  // Keep the current line second from the top.
+  follow();
+}
+
+// Keep the current line second from the top.
+function follow() {
   const line = parseFloat(getComputedStyle(words).lineHeight);
-  words.style.transform = `translateY(${-Math.max(0, Math.round(node.offsetTop / line) - 1) * line}px)`;
+  words.style.transform = `translateY(${-Math.max(0, Math.round(test.nodes[test.at].offsetTop / line) - 1) * line}px)`;
 }
 
 function tick() {
@@ -69,6 +75,7 @@ function tick() {
     test.done = letters;
   }
   if (elapsed >= length) return finish(letters);
+  $("drain").style.transform = `scaleY(${1 - elapsed / length})`;
   $("clock").textContent = Math.ceil(length - elapsed);
   $("wpm").textContent = speed(letters, minutes());
   $("accuracy").textContent = accuracy();
@@ -98,6 +105,7 @@ function finish(letters) {
   }));
   $("test").hidden = true;
   $("result").hidden = false;
+  $("drain").style.transform = "scaleY(0)";
 }
 
 field.oninput = () => {
@@ -120,13 +128,29 @@ field.oninput = () => {
     field.value = entry;
     paint();
     if (entry === word) test.letters += word.length + 1;
-    else test.nodes[test.at].classList.add("failed");
     test.at++;
     field.value = test.previous = "";
     if (test.at === test.words.length) return finish(test.letters);
   } else test.previous = typed;
   paint();
 };
+// The keys on the screen type too.
+board($("typingBoard"), (id) => {
+  if (id === 37 || id === 39) return step(id - 38);
+  if (test.over) return;
+  if (id === 8) field.value = field.value.slice(0, -1);
+  else if (id === 32) field.value += " ";
+  else if (id >= 65 && id <= 90) field.value += String.fromCharCode(id).toLowerCase();
+  else return;
+  field.oninput();
+}, true);
+for (const button of document.querySelectorAll("[data-step]")) button.onclick = () => step(Number(button.dataset.step));
+addEventListener("keydown", (event) => {
+  if (!visible || !/^Arrow(Left|Right)$/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  if (document.querySelector("dialog[open]") || (event.target !== field && event.target !== document.body)) return;
+  event.preventDefault();
+  step(event.key === "ArrowLeft" ? -1 : 1);
+});
 field.onfocus = field.onblur = () => $("test").classList.toggle("focus", document.activeElement === field);
 $("wordsBox").onclick = () => field.focus({ preventScroll: true });
 for (const button of $("lengths").children) button.onclick = () => { length = Number(button.dataset.length); start(); };
@@ -134,15 +158,6 @@ const again = () => { start(); setTimeout(() => field.focus({ preventScroll: tru
 for (const button of document.querySelectorAll("[data-restart]")) {
   button.onclick = again;
 }
-// Clicking or touching the keyboard types into the test too.
-board($("typingKeyboard"), (id) => {
-  if (id === 27) return again();
-  if (id === 8) field.value = field.value.slice(0, -1);
-  else if (id === 32) field.value += " ";
-  else if (id >= 65 && id <= 90) field.value += String.fromCharCode(id).toLowerCase();
-  else return;
-  field.oninput();
-});
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && visible && !document.querySelector("dialog[open]")) again();
 });
@@ -154,9 +169,9 @@ whenVisible($("typing"), (now) => {
 addEventListener("keydown", (event) => {
   if (visible && !test.over && event.target === document.body && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
     field.focus({ preventScroll: true });
-    if (event.key === " ") event.preventDefault();
+    if (event.key === " " && !field.value) event.preventDefault();
   }
 });
-addEventListener("resize", paint);
-document.fonts?.ready.then(paint);
+addEventListener("resize", follow);
+document.fonts.ready.then(follow);
 start();

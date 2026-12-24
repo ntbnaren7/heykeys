@@ -4,6 +4,9 @@ import "./nav.js";
 import "./footer.js";
 import "./count.js";
 import { glide } from "./motion.js";
+import { fill } from "./fit.js";
+
+fill([...document.querySelectorAll(".lead h1 span")]);
 
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -59,24 +62,33 @@ $("stack").append(...layers.map(({ link }) => link));
 $("stack").style.setProperty("--count", layers.length);
 layers.forEach(({ link }, index) => link.style.setProperty("--n", index));
 
-/* The stack comes apart above the version that is being read */
+/* The board that is pointed at comes out of the stack a little, and lights up */
 
-let open = -1;
+let up = -1;
+let reading = -1; // The version on the screen, or -1 at the top.
 let leading = 0; // Until this time the page is on its way to a version, so the ones it passes don't count.
 
+function pull(index) {
+  if (index === up || index < 0) return;
+  up = index;
+  layers.forEach(({ link }, other) => link.classList.toggle("up", other === index));
+}
+const board = (event) => layers.findIndex(({ link }) => link === event.target.closest("a"));
+$("stack").addEventListener("pointermove", (event) => pull(board(event)));
+$("stack").addEventListener("focusin", (event) => pull(board(event)));
+pull(0);
+
 function show(index) {
-  if (index === open) return;
-  open = index;
-  layers.forEach(({ link }, other) => {
-    link.toggleAttribute("aria-current", other === index);
-    link.classList.toggle("lifted", other < index);
-  });
+  reading = index;
+  layers.forEach(({ link }, other) => link.toggleAttribute("aria-current", other === index));
+  $("where").textContent = layers[index]?.article.dataset.name ?? "Build notes";
 }
 
 function visit(index) {
+  if (index >= 0) pull(index);
   show(index);
-  history.replaceState(null, "", layers[index].link.hash);
-  const top = layers[index].article.getBoundingClientRect().top + scrollY;
+  history.replaceState(null, "", layers[index]?.link.hash ?? location.pathname + location.search);
+  const top = index < 0 ? 0 : layers[index].article.getBoundingClientRect().top + scrollY;
   leading = performance.now() + 1400;
   if (still) scrollTo({ top, behavior: "instant" });
   else glide(top);
@@ -85,26 +97,33 @@ function visit(index) {
 function follow() {
   if (performance.now() < leading) return;
   const past = layers.findLastIndex(({ article }) => !article.hidden && article.getBoundingClientRect().top < innerHeight * 0.4);
-  show(past < 0 ? layers.findIndex(({ article }) => !article.hidden) : past);
+  if (past !== reading) show(past);
 }
 addEventListener("scroll", follow, { passive: true });
 for (const name of ["wheel", "touchmove"]) addEventListener(name, () => { leading = 0; }, { passive: true });
 follow();
 
 $("stack").addEventListener("click", (event) => {
-  const index = layers.findIndex(({ link }) => link === event.target.closest("a"));
+  const index = board(event);
   if (index < 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
   event.stopPropagation();
   if (event.detail) tap();
   visit(index);
 });
+addEventListener("keydown", (event) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (!step || document.querySelector("dialog[open]") || event.ctrlKey || event.altKey || event.metaKey) return;
+  let next = reading + step;
+  while (layers[next]?.article.hidden) next += step;
+  if (next >= -1 && next < layers.length) visit(next);
+});
 
 // The keys of the open board go down with yours, each one of yours on a key of its own.
 bus.addEventListener("key", ({ detail: { id, release } }) => {
   // A key can come up after the page has moved on to another board.
   if (release) for (const { caps } of layers) caps[id % caps.length]?.classList.remove("down");
-  else layers[open].caps[id % 3]?.classList.add("down");
+  else layers[up].caps[id % 3]?.classList.add("down");
 });
 const lift = () => layers.forEach(({ caps }) => caps.forEach((cap) => cap.classList.remove("down")));
 bus.addEventListener("textend", lift);
@@ -125,6 +144,7 @@ for (const choice of choices) {
       link.inert = article.hidden;
     }
     lift();
+    if (layers[up].article.hidden) pull(layers.findIndex(({ article }) => !article.hidden));
     leading = 0;
     follow();
     tap();
@@ -157,5 +177,5 @@ const dress = () => [...gallery.children].forEach((key) => key.setAttribute("ari
 bus.addEventListener("switch", () => { if (gallery.childElementCount) dress(); });
 
 await refresh();
-// The articles come with the page, but the stack above them on a phone doesn't, so a link to a version is followed now.
+// The switches in the oldest version arrive later than the page, so a link to a version is followed again now.
 if (location.hash) layers.find(({ link }) => link.hash === location.hash)?.article.scrollIntoView({ behavior: "instant" });

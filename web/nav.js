@@ -3,7 +3,39 @@ import { $, bus, change, player, slug, state, tap } from "./core.js";
 
 const bar = $("bar");
 const menu = $("menu");
-$("menuButton").onclick = () => menu.showModal();
+// A closing dialog gives the focus back to what had it. After a click that must not be this key, or the next space typed
+// would open the menu again.
+$("menuButton").onclick = (event) => {
+  if (event.detail > 0) $("menuButton").blur();
+  menu.classList.remove("gone");
+  menu.showModal();
+};
+
+// Closing it without going anywhere plays the opening backwards: the last band leaves first, each to the side it came from.
+let leaving = null;
+function leave() {
+  if (leaving) return;
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return menu.close();
+  const bands = [...menu.querySelectorAll("li")];
+  const last = (bands.length - 1) * 32 + 560;
+  const fade = { duration: 320, delay: last - 320, easing: "ease-in", fill: "forwards" };
+  leaving = bands.map((band, at) => band.animate(
+    // It may be closed before it has quite opened.
+    { translate: [getComputedStyle(band).translate, `${at % 2 ? 100 : -100}% 0`] },
+    { duration: 560, delay: (bands.length - 1 - at) * 32, easing: "cubic-bezier(.6,0,.8,.3)", fill: "forwards" }));
+  leaving.push(menu.animate({ opacity: [1, 0] }, fade), menu.animate({ opacity: [1, 0] }, { ...fade, pseudoElement: "::backdrop" }));
+  Promise.all(leaving.map(({ finished }) => finished)).then(() => {
+    menu.classList.add("gone");
+    menu.close();
+  }, () => {}); // A band was clicked after all.
+}
+menu.addEventListener("close", () => {
+  for (const part of leaving ?? []) part.cancel();
+  leaving = null;
+  $("menuButton").blur();
+});
+menu.addEventListener("cancel", (event) => { event.preventDefault(); leave(); });
+menu.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); leave(); });
 menu.addEventListener("click", (event) => { if (event.target.closest("a")) menu.close(); });
 
 // It leaves when the footer arrives, which has links of its own.
@@ -14,8 +46,6 @@ const along = () => bar.style.setProperty("--along", Math.min(1, scrollY / Math.
 addEventListener("scroll", along, { passive: true });
 addEventListener("resize", along);
 along();
-bus.addEventListener("key", ({ detail }) => { if (detail.id === 32) $("menuButton").classList.toggle("pressed", !detail.release); });
-bus.addEventListener("textend", () => $("menuButton").classList.remove("pressed"));
 
 function renderMute() {
   const { muted } = player.settings;

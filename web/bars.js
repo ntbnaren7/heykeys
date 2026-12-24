@@ -10,6 +10,6 @@ export function drawBars(host, clip) {
   [...host.children].forEach((bar, at) => {
     let peak = 0;
     for (let i = Math.floor(at * SPAN / BARS); i < (at + 1) * SPAN / BARS; i++) peak = Math.max(peak, Math.abs(clip[i] ?? 0));
-    bar.style.height = `${Math.max(5, 100 * Math.sqrt(peak / 32768))}%`;
+    bar.style.transform = `scaleY(${Math.max(0.05, Math.sqrt(peak / 32768)).toFixed(3)})`;
   });
 }

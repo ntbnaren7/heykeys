@@ -7,7 +7,7 @@ const root = document.documentElement;
 
 /* Scrolling. A glide has a fixed length and eases at both ends; the wheel is followed smoothly. */
 
-const ease = (t) => t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2;
+const ease = (t) => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 const limit = (y) => Math.max(0, Math.min(y, root.scrollHeight - innerHeight));
 let frame = 0;
 let set = 0; // Where the last frame put the page. Anything else moving it takes over.
@@ -77,8 +77,9 @@ function follow() {
       return settle(way);
     }
     way = Math.sign(left);
-    move(set + left * (1 - Math.exp(-(now - before) / 110)));
-    before = now;
+    // The first frame can be stamped earlier than the turn of the wheel that asked for it.
+    move(set + left * (1 - Math.exp(-Math.max(0, now - before) / 120)));
+    before = Math.max(before, now);
     frame = requestAnimationFrame(next);
   });
 }
@@ -110,26 +111,43 @@ if (!still) {
   });
 }
 
+/* When a change makes things jump to another place, they glide there instead. */
+
+export function flow(nodes, change, time = 520) {
+  if (still) return change();
+  const from = nodes.map((node) => node.getBoundingClientRect().top);
+  change();
+  for (const node of nodes) node.flowing?.cancel();
+  nodes.map((node) => node.getBoundingClientRect().top).forEach((top, at) => {
+    const by = from[at] - top;
+    if (Math.abs(by) < 0.5 || Math.abs(by) > innerHeight) return;
+    nodes[at].flowing = nodes[at].animate({ translate: [`0 ${by}px`, "0 0"] }, { duration: time, easing: "cubic-bezier(.16,1,.3,1)" });
+  });
+}
+
+// A list of questions, one open at a time.
+export function questions(list) {
+  for (const one of list) {
+    one.querySelector("summary").addEventListener("click", (event) => {
+      event.preventDefault();
+      // A question that was clicked must not stay chosen, or the next space typed would close it again.
+      if (event.detail > 0) event.currentTarget.blur();
+      flow(list, () => { for (const other of list) other.open = other === one && !one.open; });
+    });
+  }
+}
+
 /* Entrances. Each part of a section flows in just after the one before it, from the side it is scrolled in from. */
 
-const PARTS = ".pitch h1,.pitch > div,.board,.playing,header,.panel,.settings,.find,.tray,.meters,#wordsBox,#result > *,.desktop,.counts,.map,.legend,.machines,.tour,.offer > *,.printer,.banner h2,.say,.way";
+const PARTS = "[data-in]";
 
 if (!still) {
-  const sections = [...document.querySelectorAll("main > section, footer")];
+  const sections = [...document.querySelectorAll("main > section, .band, footer")];
   for (const section of sections) {
     [...section.querySelectorAll(PARTS)].forEach((part, at) => {
       part.classList.add("part");
       part.style.setProperty("--i", at);
     });
-  }
-  for (const board of document.querySelectorAll(".board")) {
-    for (const row of board.children) {
-      let column = 0;
-      for (const key of row.children) {
-        key.style.setProperty("--at", Math.round(column));
-        column += parseFloat(key.style.getPropertyValue("--w"));
-      }
-    }
   }
   root.classList.add("moves");
   const arrive = new IntersectionObserver((entries) => {
@@ -172,9 +190,9 @@ function push(key, loud) {
 
 addEventListener("pointerdown", (event) => {
   const key = event.target.closest?.(".keycap");
-  // The spelled-out keys and "Press me" make their own sound.
+  // "Press me" makes its own sound.
   if (key && event.button === 0 && !key.dataset.key) push(key, key.id !== "sheetKey" && !("quiet" in key.dataset));
-  else if (event.button === 0 && event.target.closest?.("#menu a")) push(event.target.closest("a"), true);
+  else if (event.button === 0 && event.target.closest?.("#menu a,.word")) push(event.target.closest("a,button"), !!event.target.closest("#menu"));
 });
 for (const name of ["pointerup", "pointercancel", "blur"]) addEventListener(name, lift);
 // With the keyboard, the key that was typed already makes the sound.

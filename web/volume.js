@@ -1,4 +1,4 @@
-// The volume, on every knob that turns it: one beside the switches and one on the hero keyboard.
+// The volume, on the knob of the drawn app.
 import { bus, change, player, tap } from "./core.js";
 import { knob } from "./knob.js";
 

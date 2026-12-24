@@ -1,26 +1,28 @@
 import { $, bus, refresh, state } from "./core.js";
 import "./nav.js";
-import "./keyboard.js";
+import "./hey.js";
 import "./switches.js";
-import "./build.js";
 import "./details.js";
 import "./typing.js";
 import "./watch.js";
-import "./world.js";
 import "./computers.js";
-import "./open.js";
+import "./world.js";
+import "./free.js";
+import "./source.js";
+import "./copy.js";
 import "./footer.js";
 import "./count.js";
 import "./motion.js";
 
-/* Navigation */
+/* The space bar in the row of keys says which section this is. */
 
 const links = [...document.querySelectorAll("#menu a[href^='#']")];
 const spy = new IntersectionObserver((entries) => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    for (const link of links) link.toggleAttribute("aria-current", link.hash === `#${entry.target.id}`);
-    $("where").textContent = links.find((link) => link.hasAttribute("aria-current"))?.firstChild.textContent ?? "Menu";
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    const here = links.find((link) => link.hash === `#${target.id}`);
+    for (const link of links) link.toggleAttribute("aria-current", link === here);
+    $("where").textContent = here?.querySelector("b").textContent ?? "Menu";
   }
 }, { rootMargin: "-45% 0px -50% 0px" });
 for (const section of document.querySelectorAll("main > section")) spy.observe(section);

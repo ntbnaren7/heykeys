@@ -2,34 +2,39 @@
 import { $, FEELS, bus, change, element, feelOf, player, press, refresh, select, state, tap, title } from "./core.js";
 import { drawBars } from "./bars.js";
 import { keyCategory, keyPan } from "./engine.js";
+import { copies } from "./copy.js";
 import "./nav.js";
 import "./footer.js";
 import "./count.js";
 import { knob } from "./knob.js";
-import { glide } from "./motion.js";
+import { glide, questions } from "./motion.js";
+import { fill } from "./fit.js";
 
-/* The pad stays beside the page: one key for each topic, and a knob. Both follow the scrolling, and both can lead it. */
+fill([...document.querySelectorAll(".lead h1 span")]);
+
+/* The pad has one key for each topic, and a knob. The topics follow it, each on a screen of its own. */
 
 const topics = [...document.querySelectorAll("#topics a")].map((key) => ({ key, name: key.textContent, article: $(key.hash.slice(1)) }));
-const dial = $("flip").querySelector("input");
+const dial = $("flip").querySelector("input"); // 0 is the pad itself, and the first topic is 1.
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-let open = -1;
+let open; // The topic that is chosen, or -1 at the top.
 let leading = 0; // Until this time the page is on its way to a topic, so the topics it passes don't count.
 
 function show(at) {
   if (at === open) return;
   open = at;
   topics.forEach(({ key }, other) => key.toggleAttribute("aria-current", other === at));
-  dial.value = at;
-  dial.setAttribute("aria-valuetext", topics[at].name);
-  $("flip").style.setProperty("--level", at / (topics.length - 1));
+  dial.value = at + 1;
+  dial.setAttribute("aria-valuetext", topics[at]?.name ?? "None");
+  $("flip").style.setProperty("--level", (at + 1) / topics.length);
+  $("where").textContent = topics[at]?.name ?? "Docs";
 }
 
 function visit(at) {
-  if (!topics[at]) return;
+  if (at >= topics.length || at < -1) return;
   show(at);
-  history.replaceState(null, "", topics[at].key.hash);
-  const top = topics[at].article.getBoundingClientRect().top + scrollY;
+  history.replaceState(null, "", topics[at]?.key.hash ?? location.pathname + location.search);
+  const top = at < 0 ? 0 : topics[at].article.getBoundingClientRect().top + scrollY;
   leading = performance.now() + 1400;
   if (still) scrollTo({ top, behavior: "instant" });
   else glide(top);
@@ -37,7 +42,7 @@ function visit(at) {
 
 function follow() {
   if (performance.now() < leading) return;
-  show(Math.max(0, topics.findLastIndex(({ article }) => article.getBoundingClientRect().top < innerHeight * 0.4)));
+  show(topics.findLastIndex(({ article }) => article.getBoundingClientRect().top < innerHeight * 0.4));
 }
 addEventListener("scroll", follow, { passive: true });
 for (const name of ["wheel", "touchmove"]) addEventListener(name, () => { leading = 0; }, { passive: true });
@@ -52,10 +57,11 @@ document.addEventListener("click", (event) => {
   event.stopPropagation();
   visit(find(link.hash));
 }, true);
-knob({ host: $("flip"), turn: visit, press: () => visit((open + 1) % topics.length), notch: 1, down: 1 });
-dial.oninput = () => visit(Number(dial.value));
+// Turning the knob only points at a topic. The page goes there when the hand lets go.
+knob({ host: $("flip"), turn: (at) => { show(at - 1); say(topics[at - 1]?.name ?? "Press any key"); }, settle: () => visit(open), press: () => visit(Math.max(0, open)), notch: 1, down: 1 });
+dial.oninput = () => visit(Number(dial.value) - 1);
 addEventListener("keydown", (event) => {
-  if (event.target.closest("input,summary") || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.target.closest("input,summary") || document.querySelector("dialog[open]") || event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.key === "ArrowRight") visit(open + 1);
   if (event.key === "ArrowLeft") visit(open - 1);
 });
@@ -76,8 +82,12 @@ $("topic").onkeydown = (event) => {
   if (event.key === "Enter") visit(topics.findIndex(({ key }) => !key.classList.contains("dim")));
 };
 
-/* The screen shows the last key you pressed and draws its sound */
+/* The screens show the last key you pressed and draw its sound */
 
+// The pad's own screen keeps what a search found.
+function say(words) {
+  for (const line of document.querySelectorAll("[data-readout]")) if (line.id !== "readout" || document.activeElement !== $("topic")) line.textContent = words;
+}
 const GROUPS = ["regular", "space", "enter", "backspace", "modifier", "navigation"];
 const NAMES = { 8: "back", 9: "tab", 13: "enter", 16: "shift", 17: "ctrl", 18: "alt", 20: "caps", 27: "esc", 32: "space", 33: "pgup", 34: "pgdn", 35: "end", 36: "home",
   37: "←", 38: "↑", 39: "→", 40: "↓", 45: "ins", 46: "del", 91: "win", 186: ";", 187: "=", 188: ",", 189: "-", 190: ".", 191: "/", 192: "`", 219: "[", 220: "\\", 221: "]", 222: "'" };
@@ -89,13 +99,12 @@ bus.addEventListener("key", ({ detail: { id, release, sound } }) => {
     if (Number(demo.dataset.play) === key) demo.classList.toggle("pressed", !release);
   }
   if (release) return;
-  if (sound) drawBars($("lastBars"), sound.clip);
-  if (document.activeElement === $("topic")) return;
+  if (sound) for (const bars of document.querySelectorAll("[data-bars]")) drawBars(bars, sound.clip);
   const side = !player.settings.stereo || !keyPan(key) ? "" : keyPan(key) < 0 ? ", left" : ", right";
-  $("readout").textContent = sound ? `${nameOf(key)}: ${GROUPS[keyCategory(key)]}, take ${sound.take} of ${sound.takes}${side}` : "Sound is off";
+  say(sound ? `${nameOf(key)}: ${GROUPS[keyCategory(key)]}, take ${sound.take} of ${sound.takes}${side}` : "Sound is off");
 });
 bus.addEventListener("textend", () => { for (const key of document.querySelectorAll(".demo .pressed")) key.classList.remove("pressed"); });
-drawBars($("lastBars"), []);
+for (const bars of document.querySelectorAll("[data-bars]")) drawBars(bars, []);
 // Each key in an example plays the key it stands for.
 for (const key of document.querySelectorAll("[data-play]")) {
   key.dataset.key = key.dataset.play;
@@ -145,22 +154,15 @@ bus.addEventListener("library", () => {
 });
 bus.addEventListener("switch", ({ detail: pack }) => { for (const node of document.querySelectorAll("[data-name]")) node.textContent = title(pack); });
 
+questions([...document.querySelectorAll("#trouble details")]);
+
 /* Commands can be copied */
 
-for (const block of document.querySelectorAll("article pre")) {
+for (const block of document.querySelectorAll(".text pre")) {
   const holder = element("div", "code-block");
   block.replaceWith(holder);
   const copy = element("button", "copy", "Copy");
-  copy.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(block.textContent);
-      copy.textContent = "Copied";
-    } catch {
-      getSelection().selectAllChildren(block);
-      copy.textContent = "Selected";
-    }
-    setTimeout(() => { copy.textContent = "Copy"; }, 1600);
-  };
+  copies(copy, block);
   holder.append(block, copy);
 }
 

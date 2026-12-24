@@ -1,5 +1,5 @@
-// "Watch it work": a small desktop whose apps really work. Type into them, or let the demo do it.
-import { $, bus, playText, player, state, stopText, whenVisible, zoom } from "./core.js";
+// "Watch it work": one window with a tab for each of three apps that really work. Type into them, or let the demo do it.
+import { $, bus, fetchPack, playText, state, stopText, whenVisible, zoom } from "./core.js";
 import { apps, focus, insert } from "./apps.js";
 
 const NAMES = Object.keys(apps);
@@ -10,11 +10,11 @@ let playing = false;
 let finish = null;
 
 function show(name) {
-  const forward = NAMES.indexOf(name) >= NAMES.indexOf(current);
   current = name;
-  $("apps").style.setProperty("--way", forward ? 1 : -1);
+  $("apps").dataset.on = name;
+  $("scenes").style.setProperty("--at", NAMES.indexOf(name));
   for (const tab of $("scenes").children) tab.setAttribute("aria-pressed", tab.dataset.scene === name);
-  for (const app of $("apps").children) {
+  for (const app of document.querySelectorAll("#apps .app")) {
     app.classList.toggle("on", app.dataset.app === name);
     app.inert = app.dataset.app !== name;
   }
@@ -24,7 +24,8 @@ function show(name) {
 
 function setPlaying(now) {
   playing = now;
-  $("play").firstElementChild.textContent = now ? "Stop" : "Play a demo";
+  $("play").classList.toggle("playing", now);
+  $("play").lastElementChild.textContent = now ? "Stop" : "Play a demo";
 }
 
 function stop() {
@@ -68,6 +69,7 @@ async function run() {
 bus.addEventListener("textend", ({ detail }) => {
   if (detail === true) finish?.(true);
   if (detail === false) stop();
+  $("heard").querySelector(".cap")?.classList.remove("down");
 });
 $("play").onclick = () => {
   if (!playing) return run();
@@ -128,18 +130,17 @@ function draw() {
 }
 
 bus.addEventListener("key", ({ detail }) => {
+  if (visible) $("heard").querySelector(".cap")?.classList.toggle("down", !detail.release);
   if (detail.release || !detail.sound) return;
   last = detail.sound;
   if (!visible) return;
-  const cents = Math.round(1200 * Math.log2(last.rate));
-  $("take").textContent = last.takes > 1 ? `${last.take} of ${last.takes}` : "1";
-  $("pitch").textContent = state.selected?.group === "modelled" ? `${cents > 0 ? "+" : ""}${cents} cents` : "As recorded";
-  $("lasts").textContent = `${Math.round(last.clip.length / 48)} ms`;
   draw();
 });
-bus.addEventListener("switch", async () => {
-  await 0;
-  last = player.pack ? { clip: player.pack.clips[0] } : null;
+// Until a key is pressed it shows how the new switch will sound.
+bus.addEventListener("switch", async ({ detail: pack }) => {
+  const audio = await fetchPack(pack).catch(() => null);
+  if (state.selected !== pack) return;
+  last = audio && { clip: audio.clips[0] };
   requestAnimationFrame(draw);
 });
 addEventListener("resize", draw);

@@ -44,5 +44,5 @@ export function drawLayers(host, pack) {
 }
 const hosts = () => document.querySelectorAll(".layers");
 bus.addEventListener("switch", ({ detail }) => hosts().forEach((host) => drawLayers(host, detail)));
-bus.addEventListener("key", ({ detail }) => { if (!state.audition) hosts().forEach((host) => host.classList.toggle("down", !detail.release)); });
+bus.addEventListener("key", ({ detail }) => { hosts().forEach((host) => host.classList.toggle("down", !detail.release)); });
 bus.addEventListener("textend", () => hosts().forEach((host) => host.classList.remove("down")));
