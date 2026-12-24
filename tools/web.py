@@ -15,6 +15,8 @@ import sys
 import threading
 from urllib.parse import unquote, urlsplit
 
+import notes
+
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -70,6 +72,10 @@ def catalogue(libraries):
                           **looks.get(metadata["id"], {}), "group": group,
                           "url": f"packs/{group}/{path.name}?v={path.stat().st_mtime_ns}"})
     return packs
+
+
+def build_notes():
+    return notes.page((WEB / "notes.html").read_text(encoding="utf-8")).encode()
 
 
 class World:
@@ -130,7 +136,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(body, "application/json")
         if path == "/api/world":
             return self.reply(self.server.world.read(), "application/json")
+        if path == "/notes.html":
+            return self.reply(build_notes(), "text/html; charset=utf-8")
         parts = path.strip("/").split("/")
+        if parts[0] == "pictures":
+            picture = {file.name: file for file in notes.PICTURES.glob("*.webp")}.get(parts[-1])
+            return self.reply(picture.read_bytes(), "image/webp") if picture else self.send_error(404)
         if parts[0] == "packs":
             directory = LIBRARIES.get(parts[1]) if len(parts) == 3 else None
             files = {file.name: file for file in directory.glob("*.heykeys")} if directory else {}
@@ -176,6 +187,10 @@ def export(destination):
         (destination / "packs" / group).mkdir(parents=True)
         for path in directory.glob("*.heykeys"):
             shutil.copy2(path, destination / "packs" / group)
+    (destination / "notes.html").write_bytes(build_notes())
+    (destination / "pictures").mkdir()
+    for picture in notes.PICTURES.glob("*.webp"):
+        shutil.copy2(picture, destination / "pictures")
     listing = {"packs": catalogue(LIBRARIES), "error": None}
     (destination / "packs.json").write_text(json.dumps(listing), encoding="utf-8")
     print(destination)

@@ -18,6 +18,7 @@ Python 3.10+ is needed for every build because `tools/icon.py` generates the app
 ```sh
 python tools/web.py                                      # http://127.0.0.1:4173; quickest way to hear changes, regenerates edited switches on tab focus
 python tools/web.py --export DIR                         # static copy for hosting
+python tools/notes.py                                    # checks BUILD_NOTES.md, which the website's build notes come from
 python tools/stats.py                                    # downloads from GitHub, and the website's totals
 bash app/build.sh                                        # Rust app -> dist/macos/HeyKeys.app (universal, macOS only; --quick for this Mac only)
 bash app/build.sh --test                                 # its tests
@@ -73,6 +74,7 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - `install.sh` is the same for the Mac (`curl … | bash`), and is saved as `~/.heykeys/bin/heykeys`. The app goes in `~/Applications`, or stays in `/Applications` if it is there already. Keep it ASCII and working in bash 3.2. Give both scripts the same commands and nearly the same words.
 - The network code is only in those scripts. The app never connects to anything.
 - If HeyKeys starts leaving something new on the computer, `Uninstall-App` or `Clear-Traces`, or `uninstall_app` on the Mac, has to remove it. `HeyKeys --forget` stops it opening at login on a Mac, which only the app itself can do.
+- `BUILD_NOTES.md` says what went into every version, in words for users, and is the only place to write it: `tools/notes.py` turns it into the website's build notes page. Start a section there with each release. `python tools/notes.py` checks the file, and its docstring says what the file may use. Keep the facts true and the numbers measured.
 - To release: raise `version` in `app/Cargo.toml` (and `Cargo.lock`), then push the tag `v` plus that version. `.github/workflows/release.yml` tests and builds on both systems, then publishes one release with `HeyKeys.exe`, `heykeys.ps1`, `HeyKeys-macOS.zip`, `heykeys.sh`, and `heykeys.json` (the version and SHA-256 hashes, from `tools/release.py`). `install.ps1` and `install.sh` are served from `main`.
 - To test without a release, serve the same layout (`latest/download/heykeys.json`, `download/v0.2.0/…`) locally and set `HEYKEYS_RELEASES` to its address.
 
@@ -111,6 +113,7 @@ Both apps follow the same path: `Keyboard` (global input, filters auto-repeat, p
 - The navbar has no strip at the top of a page (`.top`, from `nav.js`); it flows in with the first scroll. The docs page uses the same stylesheet and has ids of its own, so scope new styles by class.
 - The page has three drawn layouts: desktop (over 1000px wide, drawn at 1440 by 820), tablet (601 to 1000, drawn at 820 by 1100), and phone (up to 600, drawn at 390 by 780). Between them only the root font size changes, so each looks the same and breaks lines at the same word on every screen. Write sizes in `rem`, and `--vw`/`--vh` instead of `vw`/`svh`. Canvas drawing multiplies by `zoom()` from `core.js`.
 - `web/docs.html` with `docs.js` is the docs page: a macropad with one key per topic, showing one `<article>` at a time. To add a topic, add an article and a key, and raise the `max` of the `#flip` slider.
+- `web/notes.html` with `notes.js` is the build notes page. `tools/web.py` puts the articles from `BUILD_NOTES.md` into it, both locally and for the export, and serves the pictures in `.github/` as `pictures/`. `notes.js` draws one board per version from those articles, so a new version needs nothing there.
 - Motion is off for `prefers-reduced-motion`. `motion.js` drives scrolling itself, so don't add CSS scroll snap.
 - `/api/world` in `tools/web.py` stores only totals and time zones, in `.local/world.json` (`--world PATH` overrides it). A static export has no counter. Never show invented numbers.
 - The Windows download is the latest GitHub release, so that GitHub counts it. `count.js` adds up visits and clicks and sends the totals to `/api/count`; the names it may send are `COUNTED` in `tools/web.py`. `python tools/stats.py` prints both. The apps never report anything.
