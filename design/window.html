@@ -1,0 +1,59 @@
+<section id="app" class="win" aria-label="HeyKeys">
+  <aside>
+    <div class="grab">
+      <div class="lights macOnly"><button data-close aria-label="Close"></button><button data-min aria-label="Minimise"></button><button data-max aria-label="Zoom"></button></div>
+      <span class="logo winOnly" role="img" aria-label="HeyKeys"><b>hey</b></span>
+    </div>
+    <div class="title">
+      <h1 data-name></h1>
+      <button id="keep" class="round"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg></button>
+    </div>
+    <p data-blurb></p>
+    <ul id="layers"></ul>
+    <div class="actions">
+      <button id="listen" class="keycap"><span>Listen</span></button>
+      <button class="keycap dome plain" data-step="-1" aria-label="Previous switch"><span><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></span></button>
+      <button class="keycap dome plain" data-step="1" aria-label="Next switch"><span><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span></button>
+      <button id="about" class="round" aria-label="About this switch" title="About this switch"><svg viewBox="0 0 24 24"><path d="M12 11v6M12 7.2v.1"/><circle cx="12" cy="12" r="9"/></svg></button>
+    </div>
+  </aside>
+
+  <div class="body">
+    <div class="grab top">
+      <nav id="views"><button data-view="switches">Switches</button><button data-view="practice">Typing test</button><button data-view="settings">Settings</button></nav>
+      <button class="power wide" data-power><em></em><span></span></button>
+      <div class="winctl winOnly"><button data-min aria-label="Minimise to the tray" class="min"></button><button data-close aria-label="Quit HeyKeys" class="x"></button></div>
+    </div>
+
+    <div class="view" data-is="switches">
+      <div class="find">
+        <input id="search" type="search" placeholder="Search a name or a sound, like deep" aria-label="Search switches" autocomplete="off">
+        <div class="tabs" id="tabs" role="group" aria-label="Show"></div>
+      </div>
+      <div class="tray"><div id="library" class="library"></div><p id="none" hidden></p></div>
+      <div class="deck">
+        <div class="dial"><div id="knob" class="knob"><input type="range" min="0" max="100" aria-label="Volume"><i class="lamps"></i><i class="grip"></i><i class="face"></i><i class="mark"></i></div></div>
+        <p class="read"><b id="level"></b><small>Volume</small></p>
+        <div class="tone"><small id="toneName">Tone</small><div class="tabs" id="tones" role="group" aria-labelledby="toneName"><button data-tone="-1">Warm</button><button data-tone="0">Original</button><button data-tone="1">Bright</button></div></div>
+        <div class="toggles">
+          <label class="switch">Sound on release<input type="checkbox" id="release"><span></span></label>
+          <label class="switch">Left and right in stereo<input type="checkbox" id="stereo"><span></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" data-is="practice" hidden>
+      <div class="meters">
+        <p><b id="wpm">0</b> wpm</p><p><b id="accuracy">100</b>% accurate</p><p><b id="left">30</b> seconds left</p>
+        <div class="tabs" id="lengths" role="group" aria-label="Length"><button data-length="15">15 s</button><button data-length="30">30 s</button><button data-length="60">60 s</button></div>
+      </div>
+      <div id="words"><p id="text" aria-hidden="true"></p><input id="field" aria-label="Type the words shown" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div id="result" hidden><p class="huge"><b id="finalWpm"></b> wpm</p><p id="verdict"></p><button class="keycap" id="again"><span>Go again</span></button></div>
+      <div id="keyboard" class="board" role="group" aria-label="On-screen keyboard"></div>
+    </div>
+
+    <div class="view" data-is="settings" hidden><div id="settings"></div></div>
+  </div>
+
+  <div id="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
+</section>

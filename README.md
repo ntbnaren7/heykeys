@@ -1,6 +1,6 @@
 # HeyKeys
 
-HeyKeys makes your keyboard sound like a mechanical one as you type, using modelled switches that contain no recorded audio, or recordings of physical keyboards. On Windows it uses Raw Input and event-driven WASAPI shared playback, with WinMM available as a compatibility fallback. On macOS it uses Core Graphics and AVAudioEngine. Recording packs, playback, and settings are local. The app has no service dependency, telemetry, or typing history.
+HeyKeys makes your keyboard sound like a mechanical one as you type, using modelled switches that contain no recorded audio, or recordings of physical keyboards. On Windows it uses Raw Input and event-driven WASAPI shared playback, and draws its own window, with no browser engine or graphics card involved. On macOS it uses Core Graphics and AVAudioEngine. Recording packs, playback, and settings are local. The app has no service dependency, telemetry, or typing history.
 
 A recording represents a **switch installed in a specific keyboard build**. The mount, plate, case, caps, stabilizers, and modifications can change the sound of the same switch. Descriptions such as *thocky*, *clacky*, *smooth*, and *buttery* are optional sound tags. The switch model, feel, sensing mechanism, and mount each have their own metadata.
 
@@ -21,7 +21,7 @@ python tools/switch_synth.py flint cricket # selected switches
 
 The bundled library includes ten recorded switch and keycap combinations. Cherry MX Black, Blue, and Brown each come with ABS and PBT keycaps. Cherry MX Red comes with ABS. The library also includes Everglide Crystal Purple, Everglide Oreo, and Topre Purple Hybrid with PBT keycaps. Each pack contains three regular presses, three releases, and dedicated presses for Space, Enter, and Backspace.
 
-Hải Nguyễn recorded these samples for [Mechvibes DX](https://github.com/hainguyents13/mechvibes). [Klonk](https://github.com/GiantRavens/klonk#real-recorded-keyboards) extracted the key events, and HeyKeys selected nine clips per recording and resampled them to 48 kHz. **Sound details** includes the source and full [MIT license notice](library/MECHVIBES-LICENSE.txt) for every pack.
+Hải Nguyễn recorded these samples for [Mechvibes DX](https://github.com/hainguyents13/mechvibes). [Klonk](https://github.com/GiantRavens/klonk#real-recorded-keyboards) extracted the key events, and HeyKeys selected nine clips per recording and resampled them to 48 kHz. **About this switch** includes the source and full [MIT license notice](library/MECHVIBES-LICENSE.txt) for every pack.
 
 The [recording backlog](library/targets.csv) starts with Outemu Red, Blue, and Brown in the original Tecware Phantom. It tracks Outemu dustproof and low-profile variants separately.
 
@@ -45,13 +45,17 @@ The Windows download appears when `dist/windows/HeyKeys.exe` exists, so build th
 
 ### Windows
 
-Use PowerShell on Windows 10 or 11 with .NET Framework 4.x.
+Install [Rust](https://rustup.rs), then use PowerShell on Windows 10 or 11. Rust needs the Visual Studio C++ build tools, or its GNU toolchain with `rustup component add llvm-tools`.
 
 ```powershell
-.\windows\build.ps1
+.\app\build.ps1
 ```
 
-Open `dist/windows/HeyKeys.exe`. The built-in switches are embedded in the executable and work offline. Search or filter the switch library, select a recording, and use **Play demo**, **Play one key**, or the **Typing test**. Use **Volume**, **Tone**, **Key releases**, and **Stereo spread** to change playback. Turn on **Play across Windows** to use the selected recording in other Windows apps. Closing Switch Studio sends HeyKeys to the system tray. Use **Quit HeyKeys** from the tray to exit.
+Open `dist/windows/HeyKeys.exe`. It is one file, and everything in it works offline. Search or filter the switches, click one to hear it, and type anywhere to use it. **Play across Windows** turns the sound in other apps on or off. **Volume**, **Tone**, **Sound on release**, and **Left and right in stereo** change playback, and **Settings** has **Start with Windows**. The minimise button keeps HeyKeys playing from the system tray: click the icon to open it again, or right-click it to pause or quit. The close button quits it completely.
+
+The previous Windows app, written in C#, is still in `windows/` and builds with `.\windows\build.ps1`.
+
+To see the desktop designs for Mac and Windows in a browser, run `python tools/preview.py` and open http://127.0.0.1:4174.
 
 ### macOS
 
@@ -66,7 +70,7 @@ Built-in switches are included in the app bundle and ready to preview. For globa
 
 The local macOS bundle uses an ad hoc signature. Developer ID signing and notarization are needed for normal Gatekeeper acceptance of public downloads.
 
-On Windows, use **Import recording…** in Switch Studio or its tray menu. On macOS, use **Import custom recording…** from the menu bar.
+On Windows, use **Add a recording** in **Settings**. On macOS, use **Import custom recording…** from the menu bar.
 
 ## Make a recording pack
 

@@ -25,6 +25,25 @@ jobs:
           path: dist/HeyKeys-Windows.zip
           if-no-files-found: error
 
+  windows-rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Update Rust
+        run: rustup update stable --no-self-update
+      - name: Test
+        run: ./app/build.ps1 -Test
+      - name: Build
+        run: ./app/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HeyKeys-Windows-Rust
+          path: dist/windows/HeyKeys.exe
+          if-no-files-found: error
+
   macos:
     runs-on: macos-15
     steps:

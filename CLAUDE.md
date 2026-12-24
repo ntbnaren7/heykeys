@@ -2,13 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-HeyKeys plays keyboard switch sounds as the user types: synthesized ("modelled") switches by default, plus recordings of physical keyboards. It is two independent native apps, Windows (C#/WinForms) and macOS (Swift/AppKit), plus Python tooling that builds the recording packs both apps read. There are no third-party dependencies, services, or telemetry, and typing is never logged.
+HeyKeys plays keyboard switch sounds as the user types: synthesized ("modelled") switches by default, plus recordings of physical keyboards. The desktop app is being rebuilt in Rust in `app/`. Windows is done there; the Mac side comes next and has no code yet. The older apps, Windows (C#/WinForms, `windows/`) and macOS (Swift/AppKit, `macos/`), stay until the Rust app replaces them. Python tooling builds the recording packs that every app reads. There are no services or telemetry, and typing is never logged. The Rust app depends only on `serde_json` and bindings to the operating system; everything else has no third-party dependencies.
 
 ## Commands
 
 Python 3.10+ is needed for every build because `tools/icon.py` generates the app icon.
 
 ```powershell
+.\app\build.ps1                        # Rust app -> dist/windows/HeyKeys.exe (one file)
+.\app\build.ps1 -Test                  # its tests
 .\windows\build.ps1                    # -> dist/windows/HeyKeys.exe + Recordings/
 .\windows\build.ps1 -OutputDirectory X # build elsewhere, e.g. while the dist exe is running and locked
 ```
@@ -17,27 +19,58 @@ Python 3.10+ is needed for every build because `tools/icon.py` generates the app
 python tools/web.py                                      # http://127.0.0.1:4173; quickest way to hear changes, regenerates edited switches on tab focus
 python tools/web.py --export DIR                         # static copy for hosting
 bash macos/build.sh                                      # -> dist/macos/HeyKeys.app (universal, macOS only)
+python tools/preview.py                                  # http://127.0.0.1:4174; the desktop designs, Mac and Windows, in a browser
 python tools/recording_pack.py path/to/capture dist/packs # WAVs + recording.json -> .heykeys; refuses to overwrite
 python tools/switch_synth.py [id ...]                    # regenerate library/modelled packs (deterministic, stdlib only)
 ```
 
-There is no test suite or linter. The build is the check: Windows compiles with `/warnaserror`, and CI (`.github/workflows/build.yml`) builds both platforms. macOS code can't be compiled on Windows, so changes there are only verified by CI or a Mac.
+The Rust app has unit tests; keep `cargo clippy` clean there too. For everything else the build is the check: the C# app compiles with `/warnaserror`. CI (`.github/workflows/build.yml`) builds every app. Both `app/build.ps1` and `windows/build.ps1` write `dist/windows/HeyKeys.exe`, so the last one run wins. macOS code can't be compiled on Windows, so changes there are only verified by CI or a Mac.
 
 ## Build constraints
 
-- Windows uses the `csc.exe` that ships with .NET Framework 4.x, which supports **C# 5 only**: no `$""` interpolation, `?.`, `nameof`, `out var`, expression-bodied members, or auto-property initializers. There is no project file. The script compiles every `windows/*.cs`, and new assembly references go in `build.ps1`.
+- `app/build.ps1` works with either Rust toolchain. Without Visual Studio, use `x86_64-pc-windows-gnu` with `rustup component add llvm-tools`: the script links with `rust-lld`, because the bundled GNU linker writes a broken import table that crashes at startup.
+- `tools/stamp.py` adds the icon, version, and manifest after linking, so the build needs no resource compiler.
+- The C# app uses the `csc.exe` that ships with .NET Framework 4.x, which supports **C# 5 only**: no `$""` interpolation, `?.`, `nameof`, `out var`, expression-bodied members, or auto-property initializers. There is no project file. The script compiles every `windows/*.cs`, and new assembly references go in `build.ps1`.
 - macOS compiles every `macos/*.swift` with `swiftc` in Swift 5 mode, targeting macOS 12 on arm64 and x86_64. There is no Xcode project.
 
-## The pack format is implemented four times
+## The pack format is implemented five times
 
-`.heykeys` parsing, validation, and clip ordering live in `tools/recording_pack.py` (writer), `windows/Recording.cs`, `macos/Recording.swift`, and `web/engine.js`. Change the format, limits, metadata fields, modes, or allowed licenses in all four, and update "Pack format" in `README.md`.
+`.heykeys` parsing, validation, and clip ordering live in `tools/recording_pack.py` (writer), `app/src/pack.rs`, `windows/Recording.cs`, `macos/Recording.swift`, and `web/engine.js`. Change the format, limits, metadata fields, modes, or allowed licenses in all five, and update "Pack format" in `README.md`.
 
 - Clips have no names in the file, so order is the contract. The Python clip lists must match `ClipIndex` / `clipIndex` in the apps.
 - Key categories are integers shared across the platforms: 0 regular, 1 space, 2 enter, 3 backspace, 4 modifier, 5 navigation. They match `KEYS` in the Python tool, and each `Keyboard` maps native key codes to them.
 - `mode` selects the layout: absent (36 clips), `typing-demo` (3, press only), `switch-preview` (9), `modelled` (60: standard order, five takes).
 - Library discovery silently skips packs that fail validation, so a pack missing from the UI usually means it was rejected. Importing it shows an error (specific on Windows, generic on macOS).
 
-## Runtime structure
+## Rust app
+
+It has to stay tiny and fast on weak PCs: no web view, no graphics card, no animation loop while nothing moves. Measure memory and CPU before and after a change to drawing or input.
+
+- `main.rs`, `pack.rs`, `squeeze.rs`, `keys.rs`, `mixer.rs`, `store.rs`, and `src/ui/` know nothing about Windows, so the Mac app can use them. `src/win/` is Windows: `mod.rs` (controller, window, painting to the screen), `keyboard.rs` (Raw Input on its own thread), `audio.rs` (shared low-latency WASAPI), `letters.rs` (characters that `font.bin` lacks, from Windows' fonts), `access.rs` (UI Automation, for screen readers), `tray.rs`, `registry.rs`.
+- `ui/draw.rs` draws the whole window with `ui/paint.rs`, a small software painter, in design pixels scaled to the monitor. The same pass returns `hits`, the areas that the mouse, Tab, and `access.rs` use, so a control that is drawn has to be registered there too. `ui/view.rs` holds what the window shows, turns input into `Act`s, and asks the controller for things with `Do`.
+- Redraws cover only what changed: call `touch` for an area and `all` only when everything moved. Drawing a part must give the same pixels as drawing the whole, and a test checks that.
+- `View` exists only while the window is open, and pixel buffers only during a paint.
+- The window has one fixed size (`ui::SIZE`), with no maximise or resize. Minimise hides it to the tray. Close quits the whole process.
+- `build.rs` squeezes every built-in pack without loss (`squeeze.rs`) and writes the static list `PACKS`, with `color` and `blurb` from `tools/switches.json`. Only the chosen switch's sound is unpacked.
+- `app/font.bin` is Red Hat Display at two weights, written by `tools/font.py`. That script needs `fonttools brotli uharfbuzz`, but nothing else does.
+- The logo is a keycap that says "hey". `ui/draw.rs` draws it for the window and tray, and `tools/icon.py` for the exe and the older apps. Keep them alike.
+- `HEYKEYS_PICTURES=folder cargo test pictures` writes pictures of every view.
+- `--quiet` starts in the tray without a window. The audio stream stops after a minute of silence. Pausing unregisters Raw Input except while HeyKeys' own window is active.
+- `mixer.rs` runs on the audio thread: do not allocate, free, or block in `fill`.
+- Settings are in `%LOCALAPPDATA%\HeyKeys\settings.json`, imports in `Recordings` beside it. The app shares a mutex with the C# app so that only one runs.
+- `design/` with `tools/preview.py` is a browser preview of the Mac and Windows designs. It has its own copy of the window in HTML and nothing in the app uses it.
+
+### Plan for the Mac side
+
+Decided but not built. Work on it on a Mac.
+
+- `src/mac/` with `objc2` bindings, putting what `src/ui` draws in an `NSView`. `keys.rs` already has the Mac key tables.
+- The looks are in `design/`: notch as Player (the default), Keyboard, or Tester, or menu bar only. Clicking either opens the main window. Screens without a notch use the menu bar item.
+- Notch: a borderless non-activating `NSPanel` above the menu bar on all Spaces. Take its size from `safeAreaInsets` and `auxiliaryTopLeftArea`/`auxiliaryTopRightArea`, not the preview's fixed 200 by 32. Toggle `ignoresMouseEvents` with its shape.
+- Keys: a listen-only `CGEvent` tap on its own thread, with Input Monitoring permission. Ad hoc signing loses that permission on every rebuild.
+- Sound: a default output `AudioUnit` fed by `mixer.rs`. Start at login: `SMAppService` (macOS 13 or later).
+
+## Runtime structure of the older apps
 
 Both apps follow the same path: `Keyboard` (global input, filters auto-repeat, pairs releases with presses) → controller → `Audio` (16 voices, random take). The library is discovered with metadata only, and audio is loaded when a recording is selected. Packs are deduplicated by ID, first found wins, with built-in packs ahead of user imports.
 
@@ -59,13 +92,13 @@ Both apps follow the same path: `Keyboard` (global input, filters auto-repeat, p
 - Motion is off for `prefers-reduced-motion`. `motion.js` drives scrolling itself, so don't add CSS scroll snap.
 - `/api/world` in `tools/web.py` stores only totals and time zones, in `.local/world.json` (`--world PATH` overrides it). A static export has no counter. Never show invented numbers.
 - The Windows download is served from `dist/windows/HeyKeys.exe`, so rebuild the app to update it.
-- `web/engine.js` ports pack parsing, clip order, key categories, tone, pan, and pitch rules from the Windows app, so it is a fourth reader of the pack format: change it with the others. It has no build step or dependencies.
+- `web/engine.js` ports pack parsing, clip order, key categories, tone, pan, and pitch rules from the Windows app, so it is another reader of the pack format: change it with the others. It has no build step or dependencies.
 
 ## Sound library
 
-- `library/modelled/` is generated by `tools/switch_synth.py` from `tools/switches.json`; edit the JSON and regenerate, never the packs. `color` and `blurb` there are used only by the web app. Names must be original, not real products. Output is seeded, so an unchanged model reproduces identical bytes. Per-key pitch and per-press variation are added at playback, for modelled packs only, in `AudioMixer.Play` and `Audio.play`; keep the two in step.
+- `library/modelled/` is generated by `tools/switch_synth.py` from `tools/switches.json`; edit the JSON and regenerate, never the packs. `color` and `blurb` there are used by the web app and the Rust app. Names must be original, not real products. Output is seeded, so an unchanged model reproduces identical bytes. Per-key pitch and per-press variation are added at playback, for modelled packs only, in `mixer.rs`, `AudioMixer.Play`, and `Audio.play`; keep them in step.
 - `library/modelled/` and `library/recordings/` are bundled into both apps: embedded resources on Windows, the app bundle's Resources on macOS. Contributions need capture evidence and a CC0 1.0 or CC BY 4.0 license. MIT packs must carry the full `licenseNotice`.
 - `library/retired/` keeps packs that no longer ship in any app.
 - `library/targets.csv` is the backlog of switches to record.
-- `modelled-butterscotch` is the default switch in both apps.
+- `modelled-butterscotch` is the default switch in every app.
 - A recording describes a switch in a specific keyboard build. Words like "thocky" belong in `soundTags`, not in the switch model, feel, or mechanism fields.

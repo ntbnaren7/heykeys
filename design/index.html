@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeyKeys app preview</title>
+<meta name="claude:search" content="A working mock-up of the HeyKeys desktop app, which plays mechanical keyboard sounds as you type. Switch between a Mac and a Windows desktop, try three notch designs and a menu bar version, pick from a tester of coloured keycaps, take a typing test, and change the sound settings. Every key you press is heard and moves the keycaps on screen.">
+<link rel="stylesheet" href="window.css">
+<link rel="stylesheet" href="preview.css">
+</head>
+<body>
+
+<header id="tools">
+  <b>HeyKeys preview</b>
+  <div class="pick" id="osPick" role="group" aria-label="System">
+    <button data-os="mac">Mac</button><button data-os="windows">Windows</button>
+  </div>
+  <div class="pick" id="lookPick" role="group" aria-label="Where HeyKeys lives on the Mac">
+    <button data-look="now">Notch: Player</button><button data-look="keys">Notch: Keyboard</button><button data-look="tester">Notch: Tester</button><button data-look="bar">Menu bar</button>
+  </div>
+  <p id="hint"></p>
+  <button id="firstRun" class="plainTool">First run</button>
+  <div class="pick" id="themePick" role="group" aria-label="App appearance">
+    <button data-theme-to="light">Light</button><button data-theme-to="dark">Dark</button>
+  </div>
+</header>
+
+<main id="stage">
+<div id="desk" class="theme" data-os="mac" data-look="now">
+
+  <!-- The Mac's menu bar and notch -->
+  <div id="menubar" class="macOnly">
+    <b id="frontApp">HeyKeys</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span>
+    <i class="gap"></i>
+    <button id="barItem" class="live" aria-label="Open HeyKeys"><span class="dot"></span><span data-name></span></button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.5a4 4 0 0 1 5.4 0"/></svg>
+    <span data-clock></span>
+  </div>
+  <div id="notch" class="macOnly live">
+    <span class="ear left"><i class="dot"></i></span>
+    <span class="ear right"><i class="meter"><i></i><i></i><i></i><i></i><i></i></i></span>
+
+    <div class="panel now">
+      <span class="bigcap" data-cap></span>
+      <div class="who"><b data-name></b><small data-feel></small></div>
+      <button class="keycap dome plain" data-step="-1" aria-label="Previous switch"><span><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></span></button>
+      <button class="keycap dome plain" data-step="1" aria-label="Next switch"><span><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span></button>
+      <label class="slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><input type="range" min="0" max="100" data-volume aria-label="Volume"></label>
+      <button class="power" data-power><span></span></button>
+    </div>
+
+    <div class="panel keys">
+      <div class="line">
+        <button class="arrow" data-step="-1" aria-label="Previous switch"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+        <button class="arrow" data-step="1" aria-label="Next switch"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+        <div class="who"><b data-name></b> <small data-feel></small></div>
+        <button class="power" data-power><span></span></button>
+      </div>
+      <div id="notchBoard" class="board" role="group" aria-label="Small keyboard that follows your typing"></div>
+    </div>
+
+    <div class="panel tester">
+      <span class="lone" data-cap></span>
+      <div class="line">
+        <div class="tabs" id="notchTabs" role="group" aria-label="Show"></div>
+        <button class="power" data-power><span></span></button>
+      </div>
+      <div id="notchLibrary" class="library"></div>
+    </div>
+  </div>
+
+  <!-- Another app, to type in while HeyKeys is out of sight -->
+  <section id="notes" class="win" aria-label="Notes, an app to type in">
+    <div class="caption"><i class="lights macOnly"><i></i><i></i><i></i></i><span>Notes</span><i class="winctl winOnly"><i class="min"></i><i class="max"></i><i class="x"></i></i></div>
+    <textarea id="note" aria-label="Note" spellcheck="false">Saturday
+
+Pick up the film from the lab
+Call Mum about Sunday lunch
+Return the drill
+
+</textarea>
+  </section>
+
+  <!-- The main window, which the real app shows as it is. -->
+  <!-- window.html -->
+
+  <!-- Windows' taskbar and tray -->
+  <div id="taskbar" class="winOnly">
+    <div class="pins"><i class="start"><i></i><i></i><i></i><i></i></i><i class="pin note on"></i><i class="pin hey" id="taskItem"></i></div>
+    <div class="trayarea"><button id="trayItem" class="live" aria-label="Open HeyKeys" title="HeyKeys"><span class="dot"></span></button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.5a4 4 0 0 1 5.4 0"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6"/></svg>
+      <span data-clock="two"></span></div>
+  </div>
+
+  <div id="menu" role="menu" hidden><button role="menuitem" data-do="open">Open HeyKeys</button><button role="menuitem" data-do="power"></button><hr><button role="menuitem" data-do="quit">Quit HeyKeys</button></div>
+  <p id="toast" role="status" hidden></p>
+  <p id="notice" hidden></p>
+</div>
+</main>
+
+<script type="module" src="preview.js"></script>
+</body>
+</html>
