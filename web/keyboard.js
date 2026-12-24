@@ -15,6 +15,11 @@ const KEYS = [
   [[17, "ctrl", 1.25, "mod"], [91, "win", 1.25, "mod extra"], [18, "alt", 1.25, "mod"], [32, "", 6.25], [18 | RIGHT, "alt", 1.5, "mod extra"], [17 | RIGHT, "ctrl", 1.5, "mod extra"], [37, "←", 1, "accent extra"], [40, "↓", 1, "accent extra"], [39, "→", 1, "accent extra"]],
 ];
 
+// A Mac names some keys differently, and has Command beside the space bar.
+const MAC = { back: "delete", enter: "return" };
+const MAC_KEYS = [...KEYS.slice(0, 4).map((keys) => keys.map(([id, label, ...rest]) => [id, MAC[label] ?? label, ...rest])),
+  [[17, "ctrl", 1.25, "mod"], [18, "opt", 1.25, "mod"], [91, "cmd", 1.25, "mod"], [32, "", 6.25], [93, "cmd", 1.5, "mod"], [18 | RIGHT, "opt", 1.5, "mod"], ...KEYS[4].slice(-3)]];
+
 // A volume knob the size of one key, in the corner where Del would be.
 function corner() {
   const host = element("span", "knob");
@@ -25,10 +30,11 @@ function corner() {
   return host;
 }
 
-// `pressed` runs with the key code when a key on this board is clicked or touched. `withKnob` puts a volume knob in the corner.
-export function board(host, pressed, withKnob = false) {
+// `pressed` runs with the key code when a key on this board is clicked or touched. `withKnob` puts a volume knob in the corner,
+// and `mac` prints a Mac's names on the keys.
+export function board(host, pressed, withKnob = false, mac = false) {
   const caps = new Map();
-  for (const keys of KEYS) {
+  for (const keys of mac ? MAC_KEYS : KEYS) {
     const row = element("div", "row");
     for (const [id, label, width = 1, kind = ""] of keys) {
       if (withKnob && id === 46) {

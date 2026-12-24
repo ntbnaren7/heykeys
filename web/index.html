@@ -61,7 +61,7 @@
           <div class="top"><h3 data-name aria-live="polite"></h3>
             <button id="keep" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg></button></div>
           <p data-blurb></p>
-          <ol id="layers"></ol>
+          <ol class="layers"></ol>
           <div class="actions"><button id="listen" class="keycap"><span>Listen</span></button><button id="details" class="keycap plain"><span>More about it</span></button></div>
         </div>
         <div class="settings">
@@ -172,6 +172,24 @@
           <dl><div><dt>Take</dt><dd id="take">–</dd></div><div><dt>Pitch</dt><dd id="pitch">–</dd></div><div><dt>Length</dt><dd id="lasts">–</dd></div></dl>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="computers">
+  <div class="wrap">
+    <header>
+      <h2>On your Mac. On your PC.</h2>
+      <p>Here’s the app on both. Press its buttons, or just type and watch it follow.</p>
+    </header>
+    <div id="machines" class="machines" data-front="mac">
+      <div class="machine macbook"><div class="hood"><div class="glass"><div id="mac" class="desk"></div></div></div><i class="base"></i><button class="swap" data-machine="mac" aria-label="Show the Mac"></button></div>
+      <div class="machine pc"><div class="monitor"><div class="glass"><div id="windows" class="desk"></div></div></div><i class="neck"></i><i class="sole"></i><button class="swap" data-machine="windows" aria-label="Show the PC"></button></div>
+      <div id="viewSays" class="says" aria-live="polite"><h3 id="viewTitle"></h3><p id="viewText"></p><button id="typeForMe" class="keycap" data-quiet><span>Type for me</span></button></div>
+    </div>
+    <div class="tour">
+      <div id="machinePick" class="segments" role="group" aria-label="Computer"><button data-machine="mac">MacBook</button><button data-machine="windows">Windows PC</button></div>
+      <div id="viewPick"></div>
     </div>
   </div>
 </section>

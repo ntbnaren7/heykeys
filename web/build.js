@@ -1,5 +1,5 @@
-// The exploded drawing of the selected switch's build: keycap, switch, plate, and case, coloured by material.
-import { $, bus, element, known, state } from "./core.js";
+// The exploded drawing of the selected switch's build: keycap, switch, plate, and case, coloured by material. Every .layers shows it.
+import { bus, element, known, state } from "./core.js";
 
 // The first word found in a material's name decides its colour.
 const MATERIALS = { hardwood: "#a9713f", fr4: "#46a877", steel: "#a9b2bd", aluminium: "#d5dae1", copper: "#d9814f", polycarbonate: "#e3f3fa",
@@ -34,13 +34,15 @@ function layer(shape, label, value, note, material) {
   return item;
 }
 
-bus.addEventListener("switch", ({ detail: pack }) => {
+export function drawLayers(host, pack) {
   const layers = [];
   if (known(pack.keycaps)) layers.push(layer("cap", "Keycaps", pack.keycaps, "", colour(pack.keycaps)));
   layers.push(layer("switch", "Switch", known(pack.switchFeel) ? pack.switchFeel : pack.switchModel, known(pack.mods) ? pack.mods : ""));
   if (known(pack.plate)) layers.push(layer("plate", "Plate", pack.plate, "", colour(pack.plate)));
   if (known(pack.caseMaterial)) layers.push(layer("case", "Case", pack.caseMaterial, "", colour(pack.caseMaterial)));
-  $("layers").replaceChildren(...layers);
-});
-bus.addEventListener("key", ({ detail }) => { if (!state.audition) $("layers").classList.toggle("down", !detail.release); });
-bus.addEventListener("textend", () => $("layers").classList.remove("down"));
+  host.replaceChildren(...layers);
+}
+const hosts = () => document.querySelectorAll(".layers");
+bus.addEventListener("switch", ({ detail }) => hosts().forEach((host) => drawLayers(host, detail)));
+bus.addEventListener("key", ({ detail }) => { if (!state.audition) hosts().forEach((host) => host.classList.toggle("down", !detail.release)); });
+bus.addEventListener("textend", () => hosts().forEach((host) => host.classList.remove("down")));

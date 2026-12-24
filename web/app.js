@@ -7,6 +7,7 @@ import "./details.js";
 import "./typing.js";
 import "./watch.js";
 import "./world.js";
+import "./computers.js";
 import "./open.js";
 import "./footer.js";
 import "./count.js";

@@ -10,7 +10,7 @@ const FILTERS = ["All", ...Object.keys(FEELS), "Recorded", "Favourites"];
 let filter = "All";
 
 // Every switch in the order of the tester: linear, tactile, clicky, then recordings.
-const ordered = () => [
+export const ordered = () => [
   ...Object.keys(FEELS).flatMap((feel) => state.packs.filter((pack) => pack.group === "modelled" && feelOf(pack) === feel)),
   ...state.packs.filter((pack) => pack.group === "recorded"),
 ];
@@ -43,7 +43,7 @@ function renderFilter() {
     "No favourites yet. Press the heart on a switch you like to keep it here." : "No switches match. Try a word like deep, bright, or quiet.";
 }
 
-function tile(pack) {
+export function tile(pack) {
   const button = element("button", "tile");
   button.dataset.id = pack.id;
   button.title = title(pack);
@@ -73,7 +73,7 @@ const selectedTile = () => $("library").querySelector("[aria-pressed=true]");
 bus.addEventListener("key", ({ detail }) => { if (!state.audition) selectedTile()?.classList.toggle("down", !detail.release); });
 bus.addEventListener("textend", () => selectedTile()?.classList.remove("down"));
 
-async function step(by) {
+export async function step(by) {
   const visible = ordered().filter(matches);
   const list = visible.length ? visible : ordered();
   const at = list.indexOf(state.selected);

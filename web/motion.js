@@ -112,7 +112,7 @@ if (!still) {
 
 /* Entrances. Each part of a section flows in just after the one before it, from the side it is scrolled in from. */
 
-const PARTS = ".pitch h1,.pitch > div,.board,.playing,header,.panel,.settings,.find,.tray,.meters,#wordsBox,#result > *,.desktop,.counts,.map,.legend,.offer > *,.printer,.banner h2,.say,.way";
+const PARTS = ".pitch h1,.pitch > div,.board,.playing,header,.panel,.settings,.find,.tray,.meters,#wordsBox,#result > *,.desktop,.counts,.map,.legend,.machines,.tour,.offer > *,.printer,.banner h2,.say,.way";
 
 if (!still) {
   const sections = [...document.querySelectorAll("main > section, footer")];
