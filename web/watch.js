@@ -1,66 +1,101 @@
-// "Watch it work": the page types into three pretend apps and draws the sound of each key.
-import { $, bus, element, playText, player, state, stopText } from "./core.js";
+// "Watch it work": a small desktop whose apps really work. Type into them, or let the demo do it.
+import { $, bus, playText, player, state, stopText, whenVisible } from "./core.js";
+import { apps, focus, insert } from "./apps.js";
 
-const SCENES = {
-  mail: { app: "Mail", text: "Hi Sam,\n\nThe desk move went well. Someone asked if I bought a new keyboard. I did not. It just sounds like I did.\n\nSee you Monday" },
-  chat: { app: "Chat", text: "nope, same old laptop\nit just sounds expensive now\nfree. go get it" },
-  code: { app: "Editor", text: "function press(key) {\n  const take = pickTake(key);\n  return play(take);\n}" },
-};
-const REPLIES = ["did you get a new keyboard??", "wait what. how much", "ok downloading"];
-let scene = "mail";
-let running = false;
+const NAMES = Object.keys(apps);
+let current = NAMES[0];
+let visible = false;
+let demo = 0; // Counts up with every start and stop, so an old demo knows it is over.
+let playing = false;
+let finish = null;
 
 function show(name) {
-  scene = name;
+  const forward = NAMES.indexOf(name) >= NAMES.indexOf(current);
+  current = name;
+  $("apps").style.setProperty("--way", forward ? 1 : -1);
   for (const tab of $("scenes").children) tab.setAttribute("aria-pressed", tab.dataset.scene === name);
-  $("windowTitle").textContent = SCENES[name].app;
-  $("screen").className = name;
-  $("screen").replaceChildren();
-  if (name === "mail") $("screen").append(element("p", "field", "To: Sam"), element("p", "field", "Subject: New desk"));
-  if (name === "chat") $("screen").append(element("p", "them", REPLIES[0]));
-  $("screen").append(element(name === "code" ? "pre" : "p", "typed caret"));
+  for (const app of $("apps").children) {
+    app.classList.toggle("on", app.dataset.app === name);
+    app.inert = app.dataset.app !== name;
+  }
 }
 
-function write(letter) {
-  const lines = $("screen").querySelectorAll(".typed");
-  const line = lines[lines.length - 1];
-  if (scene === "chat" && letter === "\n") {
-    line.classList.remove("caret");
-    $("screen").append(element("p", "them", REPLIES[lines.length]), element("p", "typed caret"));
-  } else line.textContent += letter;
+/* The demo */
+
+function setPlaying(now) {
+  playing = now;
+  $("play").firstElementChild.textContent = now ? "Stop" : "Play a demo";
 }
 
-function run() {
-  show(scene);
-  running = true;
-  $("play").textContent = "Stop";
-  playText(SCENES[scene].text, write, () => {
-    // Roll on to the next app, and stop after the last one.
-    const names = Object.keys(SCENES);
-    const next = names[names.indexOf(scene) + 1];
-    if (next) setTimeout(() => { if (!running) { scene = next; run(); } }, 900);
+function stop() {
+  if (!playing) return;
+  demo++;
+  setPlaying(false);
+  finish?.(false);
+}
+
+// Both resolve to whether the demo should carry on.
+const type = (text) => new Promise((resolve) => {
+  finish = resolve;
+  playText(text, (letter) => {
+    insert(apps[current].editor(), letter);
+    apps[current].typed?.();
   });
-  running = true;
+});
+const pause = (time) => new Promise((resolve) => {
+  finish = resolve;
+  setTimeout(resolve, time, true);
+});
+
+async function run() {
+  const turn = ++demo;
+  setPlaying(true);
+  for (const name of NAMES.slice(NAMES.indexOf(current))) {
+    show(name);
+    apps[name].begin();
+    if (!await pause(700) || turn !== demo) return;
+    for (const line of apps[name].script) {
+      if (!await type(line) || turn !== demo) return;
+      if (!await pause(350) || turn !== demo) return;
+      apps[name].send();
+      if (!await pause(name === "chat" ? 2300 : 1100) || turn !== demo) return;
+    }
+  }
+  setPlaying(false);
 }
 
-let advancing = 0;
-bus.addEventListener("textend", () => {
-  running = false;
-  $("play").textContent = "Play";
+// "textend" says true when the text was typed to its end, false when something cut it short.
+bus.addEventListener("textend", ({ detail }) => {
+  if (detail === true) finish?.(true);
+  if (detail === false) stop();
 });
 $("play").onclick = () => {
-  clearTimeout(advancing);
-  if (running) stopText();
-  else run();
+  if (!playing) return run();
+  stopText();
+  stop();
 };
 for (const tab of $("scenes").children) {
   tab.onclick = () => {
-    const resume = running;
     stopText();
+    stop();
     show(tab.dataset.scene);
-    if (resume) run();
+    focus(apps[current].editor());
   };
 }
+
+/* Typing anywhere while this section is on screen goes to the open app */
+
+whenVisible($("watch"), (now) => {
+  visible = now;
+  if (now) return;
+  if (playing) { stopText(); stop(); }
+  if ($("apps").contains(document.activeElement)) document.activeElement.blur();
+}, 0.5);
+addEventListener("keydown", (event) => {
+  if (playing && !["Shift", "Control", "Alt", "Meta"].includes(event.key)) stop();
+  if (!visible || event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key.length === 1 || event.key === "Backspace") apps[current].editor().focus({ preventScroll: true });
+});
 
 /* The last sound, drawn from the samples that were played */
 
@@ -71,27 +106,30 @@ function draw() {
   const box = canvas.getBoundingClientRect();
   if (!box.width) return;
   const scale = Math.min(devicePixelRatio, 2);
-  canvas.width = box.width * scale;
-  canvas.height = box.height * scale;
+  canvas.width = canvas.offsetWidth * scale;
+  canvas.height = canvas.offsetHeight * scale;
+  const [width, height] = [canvas.offsetWidth, canvas.offsetHeight];
   const paint = canvas.getContext("2d");
   paint.scale(scale, scale);
   paint.fillStyle = getComputedStyle(canvas).color;
-  const middle = box.height / 2;
-  const bars = Math.floor(box.width / 4);
+  const bars = Math.floor(width / 5);
   const span = 0.08 * 48000; // 80 ms across
   for (let bar = 0; bar < bars; bar++) {
     let peak = 0;
     const from = Math.floor(bar * span / bars);
     for (let at = from; at < from + span / bars; at++) peak = Math.max(peak, Math.abs(last?.clip[at] ?? 0) / 32768);
-    const height = Math.max(2, Math.sqrt(peak) * box.height * 0.95);
-    paint.globalAlpha = peak > 0.001 ? 1 : 0.3;
-    paint.fillRect(bar * 4, middle - height / 2, 2.5, height);
+    const tall = Math.max(3, Math.sqrt(peak) * height * 0.95);
+    paint.globalAlpha = peak > 0.001 ? 1 : 0.35;
+    paint.beginPath();
+    paint.roundRect(bar * 5, (height - tall) / 2, 3, tall, 1.5);
+    paint.fill();
   }
 }
 
 bus.addEventListener("key", ({ detail }) => {
   if (detail.release || !detail.sound) return;
   last = detail.sound;
+  if (!visible) return;
   const cents = Math.round(1200 * Math.log2(last.rate));
   $("take").textContent = last.takes > 1 ? `${last.take} of ${last.takes}` : "1";
   $("pitch").textContent = state.selected?.group === "modelled" ? `${cents > 0 ? "+" : ""}${cents} cents` : "As recorded";
@@ -104,5 +142,5 @@ bus.addEventListener("switch", async () => {
   requestAnimationFrame(draw);
 });
 addEventListener("resize", draw);
-show(scene);
+show(current);
 draw();

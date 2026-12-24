@@ -89,9 +89,6 @@ bus.addEventListener("switch", ({ detail: pack }) => {
     node.setAttribute("aria-pressed", node.dataset.id === pack.id);
     node.classList.remove("down");
   }
-  const build = [["Feel", "switchFeel"], ["Keycaps", "keycaps"], ["Plate", "plate"], ["Case", "caseMaterial"], ["Mods", "mods"]]
-    .filter(([, field]) => known(pack[field]));
-  $("build").replaceChildren(...build.flatMap(([label, field]) => [element("dt", "", label), element("dd", "", pack[field])]));
   renderKeep();
 });
 
@@ -130,6 +127,7 @@ function renderSettings() {
   const { settings } = player;
   $("volume").value = Math.round(settings.volume * 100);
   $("volume").style.setProperty("--fill", `${$("volume").value}%`);
+  $("level").textContent = $("volume").value;
   $("release").checked = settings.release;
   $("stereo").checked = settings.stereo;
   for (const button of $("tone").children) button.setAttribute("aria-pressed", Number(button.dataset.tone) === settings.tone);

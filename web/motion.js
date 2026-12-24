@@ -1,0 +1,159 @@
+// Movement: gliding scroll, sections that flow in as they arrive, and buttons that act like keys.
+// People who ask their system for less motion get none of the scrolling or entrances.
+import { $, tap } from "./core.js";
+
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const root = document.documentElement;
+
+/* Scrolling. A glide has a fixed length and eases at both ends; the wheel is followed smoothly. */
+
+const ease = (t) => t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2;
+const limit = (y) => Math.max(0, Math.min(y, root.scrollHeight - innerHeight));
+let frame = 0;
+let set = 0; // Where the last frame put the page. Anything else moving it takes over.
+let goal = null;
+let settling = 0;
+
+function halt() {
+  cancelAnimationFrame(frame);
+  clearTimeout(settling);
+  goal = null;
+}
+
+function move(y) {
+  set = y;
+  scrollTo({ top: y, behavior: "instant" });
+}
+const taken = () => Math.abs(scrollY - set) > 2;
+
+export function glide(to) {
+  halt();
+  const from = set = scrollY;
+  const distance = limit(to) - from;
+  if (Math.abs(distance) < 1) return;
+  const time = Math.min(1300, 520 + Math.abs(distance) * 0.28);
+  let began;
+  frame = requestAnimationFrame(function next(now) {
+    began ??= now;
+    if (taken()) return halt();
+    const t = Math.min(1, (now - began) / time);
+    move(from + distance * ease(t));
+    if (t < 1) frame = requestAnimationFrame(next);
+  });
+}
+
+// Come to rest on a section when the page stops close to one.
+function settle() {
+  clearTimeout(settling);
+  if (innerWidth < 1081 || innerHeight < 640) return;
+  settling = setTimeout(() => {
+    const near = [...document.querySelectorAll("main > section")].map((section) => section.getBoundingClientRect().top)
+      .find((top) => Math.abs(top) > 1 && Math.abs(top) < innerHeight * 0.22);
+    if (near !== undefined) glide(scrollY + near);
+  }, 160);
+}
+
+// Something under the pointer that can still scroll by itself, such as a list, keeps the wheel.
+function inner(node, by) {
+  for (; node && node !== document.body; node = node.parentElement) {
+    if (node.scrollHeight <= node.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(node).overflowY)) continue;
+    if (by > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 0) return true;
+  }
+  return false;
+}
+
+function follow() {
+  let before = performance.now();
+  set = scrollY;
+  frame = requestAnimationFrame(function next(now) {
+    if (goal === null || taken()) return halt();
+    const left = goal - set;
+    if (Math.abs(left) < 0.6) {
+      move(goal);
+      goal = null;
+      return settle();
+    }
+    move(set + left * (1 - Math.exp(-(now - before) / 110)));
+    before = now;
+    frame = requestAnimationFrame(next);
+  });
+}
+
+if (!still) {
+  addEventListener("wheel", (event) => {
+    if (event.ctrlKey || event.shiftKey || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+    // Trackpads send many small steps and are smooth already. Wheels send notches.
+    const notch = event.deltaMode !== 0 || (event.deltaX === 0 && Math.abs(event.deltaY) >= 50);
+    if (!notch || inner(event.target, event.deltaY)) return halt();
+    event.preventDefault();
+    const by = event.deltaMode === 1 ? event.deltaY * 34 : event.deltaMode === 2 ? event.deltaY * innerHeight : event.deltaY;
+    const next = limit((goal ?? scrollY) + by * 1.15);
+    const moving = goal !== null;
+    if (!moving) halt();
+    goal = next;
+    if (!moving) follow();
+  }, { passive: false });
+  for (const name of ["pointerdown", "touchstart"]) addEventListener(name, halt, { passive: true });
+  addEventListener("keydown", (event) => { if (/^(Page|Arrow|Home|End)/.test(event.key)) halt(); });
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a[href^='#']");
+    // Links opened with the keyboard keep the browser's own jump, which also moves the focus.
+    if (!link || event.detail === 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    glide($(link.hash.slice(1)).getBoundingClientRect().top + scrollY);
+  });
+}
+
+/* Entrances. Each part of a section flows in just after the one before it, from the side it is scrolled in from. */
+
+const PARTS = ".pitch h1,.pitch > div,.board,.playing,header,.panel,.settings,.find,.tray,.meters,#wordsBox,#result > *,.desktop,.counts,#map,.legend,article,.promise,.split h2,.split > div > p,.split li,.split .actions,figure";
+
+if (!still) {
+  const sections = [...document.querySelectorAll("main > section")];
+  for (const section of sections) {
+    [...section.querySelectorAll(PARTS)].forEach((part, at) => {
+      part.classList.add("part");
+      part.style.setProperty("--i", at);
+    });
+  }
+  for (const board of document.querySelectorAll(".board")) {
+    for (const row of board.children) {
+      let column = 0;
+      for (const key of row.children) {
+        key.style.setProperty("--at", Math.round(column));
+        column += parseFloat(key.style.getPropertyValue("--w"));
+      }
+    }
+  }
+  root.classList.add("moves");
+  const arrive = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting, boundingClientRect } of entries) {
+      if (!isIntersecting || target.classList.contains("seen")) continue;
+      target.style.setProperty("--from", boundingClientRect.top < -1 ? -1 : 1);
+      target.classList.add("seen");
+    }
+  }, { rootMargin: "-14% 0px -14% 0px" });
+  const leave = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) if (!isIntersecting) target.classList.remove("seen");
+  });
+  for (const section of sections) {
+    arrive.observe(section);
+    leave.observe(section);
+  }
+}
+
+/* The highlight in the navbar slides between links */
+
+const marker = $("marker");
+export function mark(link) {
+  marker.classList.toggle("on", !!link?.offsetWidth);
+  if (!link?.offsetWidth) return;
+  marker.style.width = `${link.offsetWidth}px`;
+  marker.style.translate = `${link.offsetLeft}px`;
+}
+
+/* Buttons shaped like keys sound like keys */
+
+for (const key of document.querySelectorAll("a.keycap")) key.addEventListener("pointerdown", (event) => { if (event.button === 0) tap(13); });

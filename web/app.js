@@ -1,16 +1,20 @@
 import { $, bus, refresh, state } from "./core.js";
 import "./keyboard.js";
 import "./switches.js";
+import "./build.js";
 import "./typing.js";
 import "./watch.js";
 import "./world.js";
+import { mark } from "./motion.js";
 
 /* Navigation */
 
 const links = [...document.querySelectorAll("#menu a[href^='#']")];
 const spy = new IntersectionObserver((entries) => {
   for (const entry of entries) {
-    if (entry.isIntersecting) for (const link of links) link.toggleAttribute("aria-current", link.hash === `#${entry.target.id}`);
+    if (!entry.isIntersecting) continue;
+    for (const link of links) link.toggleAttribute("aria-current", link.hash === `#${entry.target.id}`);
+    mark(links.find((link) => link.hasAttribute("aria-current")));
   }
 }, { rootMargin: "-45% 0px -50% 0px" });
 for (const section of document.querySelectorAll("main > section")) spy.observe(section);
@@ -22,7 +26,10 @@ function dressNav() {
   nav.classList.toggle("contrast", !under || under.matches(".hero, #world"));
 }
 addEventListener("scroll", dressNav, { passive: true });
-addEventListener("resize", dressNav);
+addEventListener("resize", () => {
+  dressNav();
+  mark(links.find((link) => link.hasAttribute("aria-current")));
+});
 dressNav();
 
 function toggleMenu(open) {

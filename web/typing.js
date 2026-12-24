@@ -147,7 +147,10 @@ addEventListener("keydown", (event) => {
   if (event.key === "Escape" && visible && !document.querySelector("dialog[open]")) again();
 });
 // Start typing anywhere while the test is on screen.
-whenVisible($("typing"), (now) => { visible = now; }, 0.5);
+whenVisible($("typing"), (now) => {
+  visible = now;
+  if (!now) field.blur();
+}, 0.5);
 addEventListener("keydown", (event) => {
   if (visible && !test.over && event.target === document.body && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
     field.focus({ preventScroll: true });

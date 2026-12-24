@@ -21,6 +21,7 @@ const CODES = { " ": 32, "\n": 13, "\b": 8, ";": 186, "=": 187, "+": 187, ",": 1
 const loaded = new Map();
 const held = new Map();
 let timers = [];
+let pointer = null; // The last place that was pressed, where a new switch's colour spreads from.
 
 const emit = (name, detail) => bus.dispatchEvent(new CustomEvent(name, { detail }));
 
@@ -91,9 +92,8 @@ export function fetchPack(pack) {
   return loaded.get(pack.url);
 }
 
-export async function select(pack) {
-  stopText();
-  state.selected = pack;
+// Dress the page in the switch's colour.
+function wear(pack) {
   const root = document.documentElement.style;
   root.setProperty("--sw", colorOf(pack));
   const text = textOn(colorOf(pack));
@@ -104,6 +104,28 @@ export async function select(pack) {
   root.setProperty("--on-flip", text === LIGHT ? "#fff" : DARK);
   root.setProperty("--turn", isCool(colorOf(pack)) ? 0 : 170);
   emit("switch", pack);
+}
+
+// The new colour spreads over the page from where it was picked, where the browser can do that.
+function spread(pack) {
+  if (!document.startViewTransition || document.hidden || matchMedia("(prefers-reduced-motion:reduce)").matches) return wear(pack);
+  const [x, y] = pointer ?? [innerWidth / 2, innerHeight / 2];
+  const root = document.documentElement.style;
+  root.setProperty("--x", `${x}px`);
+  root.setProperty("--y", `${y}px`);
+  root.setProperty("--reach", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+  // Picking another switch before this one has spread skips ahead, which is not an error.
+  const change = document.startViewTransition(() => { if (state.selected === pack) wear(pack); });
+  change.ready.catch(() => {});
+}
+
+export async function select(pack) {
+  stopText();
+  const first = !state.selected;
+  const same = state.selected === pack;
+  state.selected = pack;
+  if (first || same) wear(pack);
+  else spread(pack);
   save();
   try {
     const audio = await fetchPack(pack);
@@ -158,11 +180,12 @@ export function tap(id = 70, hold = 75) {
   setTimeout(press, hold, id, true);
 }
 
-export function stopText() {
+// "textend" carries true when the text reached its end, false when it was cut short, and nothing when only the keys lift.
+export function stopText(ended = false) {
   if (!timers.length) return;
   timers.forEach(clearTimeout);
   timers = [];
-  emit("textend");
+  emit("textend", ended);
 }
 
 // Type `text` with uneven, human timing. `typed` runs with each character as it lands.
@@ -176,7 +199,7 @@ export function playText(text, typed, done) {
     timers.push(setTimeout(() => { press(id, false, true); typed?.(letter); }, at), setTimeout(press, at + hold, id, true, true));
     at += 75 + Math.random() * 65 + (letter === " " ? 25 : letter === "\n" ? 260 : 0);
   }
-  timers.push(setTimeout(() => { stopText(); done?.(); }, at + 80));
+  timers.push(setTimeout(() => { stopText(true); done?.(); }, at + 80));
 }
 
 // Holding a key makes one sound, and every release is matched to its own press.
@@ -196,6 +219,7 @@ addEventListener("blur", () => {
   held.clear();
   emit("textend");
 });
+addEventListener("pointerdown", (event) => { pointer = [event.clientX, event.clientY]; }, true);
 // After a mouse click, give the keyboard back to typing instead of leaving a button focused.
 addEventListener("click", (event) => {
   if (event.detail > 0) event.target.closest("button, input[type=checkbox], input[type=range]")?.blur();
