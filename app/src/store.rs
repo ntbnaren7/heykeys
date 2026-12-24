@@ -112,4 +112,30 @@ mod tests {
         assert_eq!(Store::open(path.clone()).text("look"), "now");
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
+    #[test]
+    fn any_settings_file_opens() {
+        let folder = std::env::temp_dir().join(format!("heykeys-any-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("settings.json");
+        let odd = ["null", "1e999", "\"x\"", "[]", "{}", "-1", "[[[[]]]]", "{\"volume\":1e300,\"tone\":-1e300,\"release\":0}", "{\"volume\":null}", "true", "\"\\ud800\"", "[1e300,-1e300]", "[null]", "{\"30\":-5}", "{\"15\":99999999999}"];
+        for name in ["settings", "favourites", "best", "switch", "look", "on", "grow", "place", "welcomed", "unknown"] {
+            for value in odd {
+                fs::write(&path, format!("{{\"{name}\":{value}}}")).unwrap();
+                let store = Store::open(path.clone());
+                let sound = store.sound();
+                assert!((0.0..=1.0).contains(&sound.volume) && (-1.0..=1.0).contains(&sound.tone), "{name}: {value}");
+                store.save();
+                assert_eq!(Store::open(path.clone()).data, store.data, "{name}: {value}");
+            }
+        }
+        for bytes in [&b""[..], b"\0\0\0", b"{\"on\":false", b"\xff\xfe", &[b'['; 100_000]] {
+            fs::write(&path, bytes).unwrap();
+            assert!(Store::open(path.clone()).flag("on"));
+        }
+        // A folder where the file should be can be neither read nor replaced, and that is no reason to stop.
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        Store::open(path).save();
+        fs::remove_dir_all(folder).unwrap();
+    }
 }

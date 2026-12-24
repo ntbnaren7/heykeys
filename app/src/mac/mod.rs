@@ -144,6 +144,13 @@ define_class!(
             });
         }
 
+        #[unsafe(method(applicationDidHide:))]
+        fn hidden(&self, _: &NSNotification) {
+            // Closing the window hides HeyKeys only to hand the keyboard back. VoiceOver finds nothing in a hidden app,
+            // and the notch is still there.
+            with(|app| if app.window.borrow().is_none() { app.application().unhideWithoutActivation(); });
+        }
+
         #[unsafe(method(applicationDidChangeScreenParameters:))]
         fn screens(&self, _: &NSNotification) {
             with(App::settle);
@@ -604,6 +611,8 @@ impl App {
             Do::Tick => self.audio.tick(),
             Do::Choose(pack) => {
                 if let Err(problem) = self.choose(pack) {
+                    // Whoever asked shows the switch that still plays.
+                    self.follow(!window, self.pack.get(), settings());
                     self.open();
                     self.with(|view| view.problem(problem));
                 }

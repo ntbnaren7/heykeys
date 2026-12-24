@@ -189,7 +189,7 @@ impl Elements {
     }
 
     pub fn list(&self, parent: &NSView, view: Option<&View>) -> Retained<NSArray> {
-        let list: Vec<Retained<AnyObject>> = view.into_iter().flat_map(|view| &view.hits).map(|hit| self.of(parent, hit.act).into()).collect();
+        let list: Vec<Retained<AnyObject>> = view.into_iter().filter(|view| !view.asleep).flat_map(|view| &view.hits).map(|hit| self.of(parent, hit.act).into()).collect();
         NSArray::from_retained_slice(&list)
     }
 

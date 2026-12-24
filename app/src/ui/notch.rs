@@ -78,12 +78,18 @@ fn soon(at: Instant) -> Duration {
     at.saturating_duration_since(Instant::now())
 }
 
+/// `word` with a capital, whatever letter it starts with.
+fn capital(word: &str) -> String {
+    let mut letters = word.chars();
+    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
 /// What a switch feels and sounds like, in as many words as fit.
 fn words(pack: &Pack, room: f32) -> String {
     let feel = if known(&pack.feel) { &*pack.feel } else { "" };
     let mut text = String::new();
     for word in std::iter::once(feel).chain(pack.tags.split(' ')).filter(|word| !word.is_empty()) {
-        let longer = if text.is_empty() { word[..1].to_uppercase() + &word[1..] } else { format!("{text}, {}", word.to_lowercase()) };
+        let longer = if text.is_empty() { capital(word) } else { format!("{text}, {}", word.to_lowercase()) };
         if width(&longer, &style(13.0, 500.0)) > room {
             break;
         }
@@ -171,6 +177,9 @@ impl Notch {
                 self.go(State::Typing);
             }
         }
+        if self.moves() {
+            self.all(); // Two pictures of the key are fading into each other.
+        }
     }
 
     /// Lets the bars jump, each to its own part of the sound.
@@ -178,13 +187,21 @@ impl Notch {
         if self.view.look != PLAYER {
             return;
         }
-        let dot = self.ear(-1.0);
-        self.view.dirty.push(dot);
+        self.caps();
         if !release && self.view.grow {
             let now = Instant::now();
             for (at, (goal, peak)) in self.goals.iter_mut().zip(bars).enumerate() {
                 *goal = ((peak.sqrt() * 1.5).clamp(QUIET, 1.0), Some(now + Duration::from_millis(110 + 25 * at as u64)));
             }
+        }
+    }
+
+    /// Has the player's keycaps drawn again.
+    fn caps(&mut self) {
+        let dot = self.ear(-1.0);
+        self.view.dirty.push(dot);
+        if self.pose.open > 0.0 {
+            self.view.dirty.push(large(self.hole.1).grow(6.0)); // With its shadow.
         }
     }
 
@@ -305,7 +322,11 @@ impl Notch {
             let ear = self.ear(1.0);
             self.view.dirty.push(ear);
         }
+        let down = self.view.down;
         self.view.tick();
+        if self.view.down != down && self.view.look == PLAYER {
+            self.caps(); // Caps Lock comes up by itself.
+        }
         self.dress();
     }
 
@@ -372,7 +393,7 @@ impl Notch {
             }
             _ if shown > 0.0 => {
                 if open < 1.0 {
-                    lone(pen.c, &self.view, self.hole.1);
+                    lone(&mut pen, self.hole.1);
                     pen.c.fill(shape, radius, BLACK.fade(1.0 - shown * (1.0 - open)));
                 }
                 if open > 0.0 {
@@ -388,8 +409,9 @@ impl Notch {
             }
             _ => {}
         }
-        let hits = if self.open() { pen.hits } else { Vec::new() };
-        self.view.hits = hits;
+        // Until it is open, these only say which part to draw again when a key moves.
+        let hits = pen.hits;
+        (self.view.hits, self.view.asleep) = (hits, !self.open());
     }
 
     /// The player's tiny keycap on the left, and the bars on the right.
@@ -427,11 +449,16 @@ fn name(p: &mut Pen, x: f32, y: f32, height: f32, room: f32) -> f32 {
     p.c.text(x, top(y, height, &look), &p.v.pack.title, &look, WHITE)
 }
 
+/// Where the player's large keycap is.
+fn large(from: f32) -> Rect {
+    rect(-193.0, from + 23.5, 62.0, 58.0)
+}
+
 fn player(p: &mut Pen, from: f32) {
     let (v, soft) = (p.v, p.v.theme.soft);
     let half = 193.0;
     let y = from + 23.5;
-    cap(p.c, v, rect(-half, y, 62.0, 58.0), 20.0);
+    cap(p.c, v, large(from), 20.0);
     let room = 194.0;
     name(p, -half + 74.0, y + 8.6, 25.2, room);
     let small = style(13.0, 500.0);
@@ -493,8 +520,12 @@ fn keyboard(p: &mut Pen, from: f32, open: f32) {
 }
 
 /// The tester's one keycap, which drops down while typing.
-fn lone(c: &mut Canvas, v: &View, from: f32) {
-    cap(c, v, rect(-25.0, from + 5.0, 50.0, 44.0), 18.0);
+fn lone(p: &mut Pen, from: f32) {
+    let area = rect(-25.0, from + 5.0, 50.0, 44.0);
+    cap(p.c, p.v, area, 18.0);
+    if let Some(at) = p.v.packs.iter().position(|pack| pack.id == p.v.pack.id) {
+        p.hit(Act::Tile(at), area, Role::Choice, "", true);
+    }
 }
 
 fn tester(p: &mut Pen, from: f32, bottom: f32, list: &[usize], open: f32) {
@@ -531,6 +562,7 @@ fn tester(p: &mut Pen, from: f32, bottom: f32, list: &[usize], open: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::draw::tests::{alike, monkeys, strange};
     use crate::ui::view::Do;
 
     fn notch(look: usize) -> Notch {
@@ -620,6 +652,93 @@ mod tests {
         notch.press_down(next.0, next.1);
         assert!(!notch.let_go(next.0, next.1));
         assert!(notch.view.pack.id != before && notch.view.theme.page == BLACK);
+    }
+
+    /// Does anything at all to the notch, in any order, and lets time jump. Whatever happens, what was redrawn has to leave
+    /// the same picture as drawing all of it.
+    #[test]
+    fn monkeys_leave_no_stale_pixels() {
+        monkeys(6, monkey);
+    }
+
+    fn monkey(seed: u64) {
+        let mut now = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
+        let mut any = |below: usize| {
+            now ^= now << 13;
+            now ^= now >> 7;
+            now ^= now << 17;
+            (now >> 24) as usize % below
+        };
+        let look = seed as usize % 3;
+        let mut n = notch(look);
+        n.still = seed.is_multiple_of(2);
+        let packs = n.view.packs.clone();
+        let mut shown = picture(&mut n, 1.0);
+        n.view.dirty.clear();
+        let mut room = n.room();
+        let mut story = Vec::new();
+        for step in 0..150 {
+            let (x, y) = (any(700) as f32 - 350.0, any(340) as f32);
+            let near = if n.view.hits.is_empty() { (x, y) } else { n.view.hits[any(n.view.hits.len())].area.middle() };
+            let id = [65, 13, 32, 0x14, 0x110, 0xe8, 8, 0x25][any(8)];
+            let what = any(22);
+            story.push((what, near, (x, y), id));
+            match what {
+                0..=2 => { n.press_down(near.0, near.1); n.let_go(near.0, near.1); }
+                3 => n.press_down(near.0, near.1),
+                4 => { n.let_go(x, y); }
+                5 => n.moved(x, y),
+                6 => n.moved(near.0, near.1),
+                7 => n.wheel(near.0, near.1, any(9) as f32 - 4.0),
+                8 | 9 => n.entered(),
+                10 => n.left(),
+                11 | 12 => n.heard(id, false, [any(100) as f32 / 100.0; 5], true),
+                13 => n.heard(id, true, [0.0; 5], true),
+                14 => { let on = any(2) == 0; n.view.turned(on); n.all(); }
+                15 => { let pack = packs[any(packs.len())]; let settings = n.view.settings; n.follow(pack, settings); }
+                16 => { let pack = strange(any(18)); if n.view.packs.iter().all(|other| other.id != pack.id) { n.added(pack); } let settings = n.view.settings; n.follow(pack, settings); }
+                _ => {
+                    let jump = Duration::from_millis([5, 40, 400, 2000][any(4)]);
+                    for at in n.goals.iter_mut().filter_map(|goal| goal.1.as_mut()).chain(&mut n.rest).chain(&mut n.start).chain(n.turn.as_mut().map(|turn| &mut turn.0)) {
+                        *at = at.checked_sub(jump).unwrap();
+                    }
+                    n.tick();
+                }
+            }
+            for wish in std::mem::take(&mut n.view.out) {
+                if let Do::Play(_, release) = wish {
+                    n.sounds(release, [0.4; 5]); // As the app does.
+                }
+            }
+            let wide = n.room();
+            if wide != room {
+                room = wide;
+                n.all();
+                let (half, tall) = room;
+                shown = Canvas::new(1.0, Canvas::cells(1.0, rect(-half, 0.0, half * 2.0, tall)));
+            }
+            let areas = std::mem::take(&mut n.view.dirty);
+            let _ = n.wait();
+            for area in areas {
+                let cells = Canvas::cells(1.0, area);
+                let cells = [cells[0].max(shown.left), cells[1].max(shown.top), cells[2].min(shown.left + shown.width), cells[3].min(shown.top + shown.height)];
+                if cells[0] >= cells[2] || cells[1] >= cells[3] {
+                    continue;
+                }
+                let mut part = Canvas::new(1.0, cells);
+                n.draw(&mut part);
+                for (row, line) in part.pixels.chunks_exact(part.width as usize).enumerate() {
+                    let at = (part.top as usize + row) * shown.width as usize + (part.left - shown.left) as usize;
+                    shown.pixels[at..at + line.len()].copy_from_slice(line);
+                }
+            }
+            let full = picture(&mut n, 1.0);
+            let wrong: Vec<usize> = (0..full.pixels.len()).filter(|at| !alike(shown.pixels[*at], full.pixels[*at])).collect();
+            if let (Some(first), Some(last)) = (wrong.first(), wrong.last()) {
+                let place = |at: &usize| (*at as i32 % shown.width + shown.left, *at as i32 / shown.width);
+                panic!("look {look}, seed {seed}, step {step}: {} stale pixels from {:?} ({:08x} for {:08x}) to {:?} after {:?}", wrong.len(), place(first), shown.pixels[*first], full.pixels[*first], place(last), &story[story.len().saturating_sub(3)..]);
+            }
+        }
     }
 
     /// Writes pictures of the notch: HEYKEYS_PICTURES=folder cargo test pictures

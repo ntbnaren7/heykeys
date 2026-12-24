@@ -267,6 +267,8 @@ pub struct View {
     /// How far the open sheet can scroll. Drawing it finds out.
     pub sheet_room: std::cell::Cell<f32>,
     pub hits: Vec<Hit>,
+    /// Whether what is drawn is only a picture, where nothing can be pressed: the notch until it opens.
+    pub asleep: bool,
     pub hover: Option<Act>,
     pub pressed: Option<Act>,
     pub focus: Option<Act>,
@@ -315,7 +317,7 @@ impl View {
             packs, pack, theme: Theme::new(pack.color, night), page: Page::Switches, filter: Filter::All, query: String::new(), searching: false, scroll: 0.0,
             settings, favourites: Vec::new(), best: [0; 3], on: true, login: false, look: 0, grow: true, allowed: true,
             test: Test { length: 1, words: Vec::new(), typed: Vec::new(), start: None, hits: 0, keys: 0, done: 0, result: None },
-            sheet: None, sheet_scroll: 0.0, keyed: false, sheet_room: Default::default(), hits: Vec::new(), hover: None, pressed: None, focus: None, held: Vec::new(), down: false, sunk: 0.0, speed: 0.0,
+            sheet: None, sheet_scroll: 0.0, keyed: false, sheet_room: Default::default(), hits: Vec::new(), asleep: false, hover: None, pressed: None, focus: None, held: Vec::new(), down: false, sunk: 0.0, speed: 0.0,
             slides: [0.0; 5], out: Vec::new(), spread: None, dirty: Vec::new(), script: VecDeque::new(), settle: None, lift: None, turn: None, rolled: None, pointer: (0.0, 0.0), seed,
         };
         view.reset();
@@ -343,8 +345,11 @@ impl View {
     }
 
     fn touch_act(&mut self, act: Option<Act>) {
-        if let Some(area) = act.and_then(|act| self.area(act)) {
-            self.touch(area.grow(6.0));
+        match act.map(|act| self.area(act)) {
+            Some(Some(area)) => self.touch(area.grow(6.0)),
+            // Nobody knows where the things under a sheet are.
+            Some(None) if self.sheet.is_some() => self.touch(draw::whole()),
+            _ => {}
         }
     }
 
@@ -353,7 +358,7 @@ impl View {
     }
 
     pub fn at(&self, x: f32, y: f32) -> Option<Act> {
-        self.hits.iter().rev().find(|hit| hit.area.holds(x, y)).map(|hit| hit.act)
+        self.hits.iter().rev().find(|hit| !self.asleep && hit.area.holds(x, y)).map(|hit| hit.act)
     }
 
     /// Whether this part of the window moves it.
@@ -443,7 +448,8 @@ impl View {
         let ask = sheet.is_none() && self.new_here() && self.on && !self.allowed;
         self.sheet = if ask { Some(Sheet::Ask) } else { sheet };
         self.sheet_scroll = 0.0;
-        self.focus = None;
+        // Whatever was under the pointer is covered now, or uncovered.
+        (self.focus, self.hover) = (None, None);
         self.all();
     }
 
@@ -460,7 +466,6 @@ impl View {
     }
 
     /// Takes on what was changed somewhere else.
-    #[cfg_attr(windows, allow(dead_code))]
     pub fn follow(&mut self, pack: &'static Pack, settings: Settings) {
         if self.pack.id != pack.id {
             self.pack = pack;
@@ -508,11 +513,15 @@ impl View {
         if !release {
             self.held.push(id);
         }
-        if self.page == Page::Switches {
+        if self.sheet.is_some() {
+            if self.page != Page::Settings {
+                self.touch(draw::whole());
+            }
+        } else if self.page == Page::Switches {
             let tile = self.packs.iter().position(|pack| pack.id == self.pack.id).and_then(|at| self.area(Act::Tile(at)));
-            self.dirty.extend(tile.map(|area| area.grow(1.0)));
+            self.dirty.extend(tile.map(|area| area.grow(6.0))); // With its shadow.
         } else if self.page == Page::Typing {
-            self.dirty.extend(self.area(Act::Key(id)).map(|area| area.grow(2.0)));
+            self.dirty.extend(self.area(Act::Key(id)).map(|area| area.grow(6.0)));
         }
     }
 
@@ -754,7 +763,14 @@ impl View {
         self.focus_on(None);
         let act = self.at(x, y);
         self.search(act == Some(Act::Search));
-        self.pressed = act;
+        // The button may have come up where nobody heard it, such as over a dialog.
+        let before = std::mem::replace(&mut self.pressed, act);
+        self.touch_act(before);
+        self.touch_act(self.hover);
+        if let Some(Act::Key(id)) = before {
+            self.play(id, true);
+        }
+        self.turn = None;
         match act {
             Some(Act::Volume) => {
                 let area = self.area(Act::Volume).unwrap_or_default();
@@ -776,6 +792,7 @@ impl View {
             return;
         };
         self.touch_act(Some(pressed));
+        self.touch_act(self.hover); // Only what is pressed is lit during a press.
         if let Act::Key(id) = pressed {
             return self.play(id, true);
         }

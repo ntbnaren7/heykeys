@@ -50,9 +50,11 @@ impl Mixer {
         }
     }
 
-    /// Returns the sound it replaces, so that the caller frees it after letting go of the mixer.
-    pub fn load(&mut self, sound: Option<Arc<Sound>>) -> Option<Arc<Sound>> {
-        std::mem::replace(&mut self.sound, sound)
+    /// Returns the sound it replaces, and what still held on to older ones, so that the caller frees them after letting go
+    /// of the mixer.
+    pub fn load(&mut self, sound: Option<Arc<Sound>>) -> impl Sized + use<> {
+        let ended: [Option<Voice>; VOICES] = std::array::from_fn(|slot| if self.done(slot) { self.voices[slot].take() } else { None });
+        (std::mem::replace(&mut self.sound, sound), ended)
     }
 
     /// Plays one key, and returns whether there is anything to hear.
@@ -183,6 +185,19 @@ mod tests {
     }
 
     #[test]
+    fn old_sounds_are_let_go() {
+        let mut mixer = mixer(Mode::Full, LOUD);
+        let old = Arc::downgrade(mixer.sound.as_ref().unwrap());
+        mixer.play(0x20, false);
+        mixer.fill(&mut [0.0; 100], RATE);
+        drop(mixer.load(None));
+        assert!(old.upgrade().is_some() && !mixer.silent(), "a key that still sounds was cut off");
+        mixer.fill(&mut [0.0; 300], RATE);
+        drop(mixer.load(None));
+        assert!(old.upgrade().is_none());
+    }
+
+    #[test]
     fn bars_follow_the_newest_sound() {
         let mut mixer = mixer(Mode::Full, LOUD);
         assert_eq!(mixer.bars(), [0.0; 5]);
@@ -236,5 +251,26 @@ mod tests {
         let mut output = [0.0; 512];
         mixer.fill(&mut output, 44_100.0);
         assert!(output.iter().all(|sample| sample.is_finite()));
+    }
+    /// Every built-in switch, every key, at the rates that devices have: always something to hear, and never a broken sample.
+    #[test]
+    fn every_switch_sounds_at_every_rate() {
+        for (at, pack) in crate::assets::PACKS.iter().enumerate() {
+            let mut mixer = Mixer::new(Settings { stereo: at.is_multiple_of(2), tone: (at % 3) as f32 - 1.0, ..LOUD });
+            mixer.load(Some(Arc::new(crate::pack::load(pack).unwrap())));
+            let rate = [8_000.0, 16_000.0, 24_000.0, 44_100.0, 48_000.0, 96_000.0, 192_000.0][at % 7];
+            for key in [0x41, 0x20, 0x0d, 0x08, 0x10, 0x25] {
+                for release in [false, true] {
+                    mixer.hush();
+                    assert!(mixer.play(key, release));
+                    let (mut most, mut output) = (0.0f32, [0.0; 256]);
+                    while !mixer.silent() {
+                        mixer.fill(&mut output, rate);
+                        most = output.iter().fold(most, |most, sample| { assert!(sample.is_finite()); most.max(sample.abs()) });
+                    }
+                    assert!((0.001..2.0).contains(&most), "{} plays key {key} at {most}", pack.id);
+                }
+            }
+        }
     }
 }

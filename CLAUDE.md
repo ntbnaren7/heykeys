@@ -61,6 +61,7 @@ It has to stay tiny and fast on weak PCs: no web view, no graphics card, no anim
 - The README's pictures are in `.github/`: `hero.svg` and the buttons have their letters as outlines, and the `.webp` ones are the website's `#computers` section.
 - The first window ever opened shows `Sheet::Welcome`, remembered as `welcomed` in the settings.
 - `HEYKEYS_PICTURES=folder cargo test pictures` writes pictures of every view.
+- `HEYKEYS_MONKEYS=300 cargo test --release monkeys` does random things to the window and the notch, and checks that what was redrawn matches a full drawing. Run it after changing what is drawn or touched.
 - `--quiet` starts in the tray without a window. The audio stream stops after a minute of silence. Pausing unregisters Raw Input except while HeyKeys' own window is active; on a Mac it ends the event tap.
 - `mixer.rs` runs on the audio thread: do not allocate, free, or block in `fill`.
 - Settings are in `%LOCALAPPDATA%\HeyKeys\settings.json` (`~/Library/Application Support/HeyKeys` on a Mac), imports in `Recordings` beside it. On Windows the app shares a mutex with the C# app so that only one runs.

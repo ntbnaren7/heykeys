@@ -331,7 +331,11 @@ impl App {
             Do::Tick => self.audio.tick(),
             Do::Choose(pack) => {
                 if let Err(problem) = self.choose(pack) {
-                    self.with(|view| view.problem(problem));
+                    let (still, settings) = (self.pack.get(), self.store.borrow().sound());
+                    self.with(|view| {
+                        view.follow(still, settings);
+                        view.problem(problem);
+                    });
                 }
                 self.dress();
             }

@@ -185,7 +185,11 @@ pub fn parse(data: &[u8]) -> Result<Parsed, String> {
 fn read(path: &Path) -> Result<Vec<u8>, String> {
     let failed = |error: std::io::Error| format!("The recording could not be read: {error}.");
     let limit = 12 + MAX_METADATA + MAX_CLIPS * (4 + MAX_FRAMES * 2);
-    if fs::metadata(path).map_err(failed)?.len() > limit as u64 {
+    let file = fs::metadata(path).map_err(failed)?;
+    if !file.is_file() {
+        return Err("This isn’t a file.".into()); // Reading a pipe would wait forever.
+    }
+    if file.len() > limit as u64 {
         return Err("The recording is too large.".into());
     }
     fs::read(path).map_err(failed)
@@ -298,6 +302,52 @@ mod tests {
         let mut other = good.clone();
         other[12] = b'[';
         assert!(parse(&other).is_err());
+    }
+
+    /// A recording with any one byte changed, or cut short anywhere, is refused or still makes sense.
+    #[test]
+    fn no_file_can_break_the_reader() {
+        let good = read(&library("recordings/mechvibes-eg-oreo.heykeys")).unwrap();
+        let size = u32::from_le_bytes(*good[8..].first_chunk().unwrap()) as usize;
+        let mut seed = 1u64;
+        for round in 0..1500 {
+            let mut any = |below: usize| {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                (seed >> 24) as usize % below
+            };
+            let mut bad = good.clone();
+            match round % 3 {
+                0 => bad.truncate(any(good.len())),
+                1 => bad[any(12 + size + 8)] = any(256) as u8,
+                _ => { let at = any(good.len() - 4); bad[at..at + 4].copy_from_slice(&[u32::MAX, 0, 24_001, 1][any(4)].to_le_bytes()); }
+            }
+            if let Ok((mode, metadata, clips)) = parse(&bad) {
+                assert_eq!(clips.len(), mode.clips());
+                assert!(clips.iter().all(|clip| (1..=MAX_FRAMES).contains(&clip.len())) && valid_id(metadata["id"].as_str().unwrap()));
+            }
+        }
+    }
+
+    #[test]
+    fn odd_things_in_the_folder_are_skipped() {
+        let folder = std::env::temp_dir().join(format!("heykeys-odd-{}", std::process::id()));
+        fs::create_dir_all(folder.join("folder.heykeys")).unwrap();
+        fs::write(folder.join("empty.heykeys"), "").unwrap();
+        fs::write(folder.join("large.heykeys"), vec![0; 4_000_000]).unwrap();
+        fs::copy(library("recordings/mechvibes-eg-oreo.heykeys"), folder.join("ünïcode 名.HEYKEYS")).unwrap();
+        fs::copy(library("recordings/mechvibes-eg-oreo.heykeys"), folder.join("again.heykeys")).unwrap();
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(folder.join("nowhere"), folder.join("lost.heykeys")).unwrap();
+            assert!(std::process::Command::new("mkfifo").arg(folder.join("pipe.heykeys")).status().unwrap().success());
+        }
+        let mut packs = Vec::new();
+        discover(&mut packs, &folder);
+        assert_eq!(packs.iter().map(|pack| &*pack.id).collect::<Vec<_>>(), ["mechvibes-eg-oreo"]);
+        assert!(import(&folder.join("folder.heykeys"), &folder, &[]).is_err() && import(&folder.join("empty.heykeys"), &folder, &[]).is_err());
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

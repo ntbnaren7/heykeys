@@ -364,7 +364,7 @@ fn layers(v: &View) -> Vec<(Shape, f32)> {
 
 /// The parts of the drawing that move with a key.
 pub fn moving(v: &View) -> Vec<Rect> {
-    layers(v).into_iter().filter(|(shape, _)| matches!(shape, Shape::Cap | Shape::Switch)).map(|(_, middle)| rect(48.0, middle - 32.0, 70.0, 66.0)).collect()
+    layers(v).into_iter().filter(|(shape, _)| matches!(shape, Shape::Cap | Shape::Switch)).map(|(_, middle)| rect(48.0, middle - 32.0, 70.0, 75.0)).collect()
 }
 
 /// The first word found in a material's name decides its colour.
@@ -986,7 +986,9 @@ fn sheet(p: &mut Pen, sheet: &Sheet) {
     let card = rect((SIZE.0 - 500.0) / 2.0, ((SIZE.1 - shown) / 2.0).round(), 500.0, shown);
     p.c.shadow(card.moved(0.0, 30.0), 20.0, 60.0, BLACK.fade(0.45));
     p.c.fill(card, 20.0, if matches!(sheet, Sheet::Welcome) { p.v.theme.pane } else { p.v.theme.card });
-    p.hits.push(Hit { act: Act::Card, area: card, role: Role::Text, name: title(p.v, sheet).into(), on: false });
+    let heading = title(p.v, sheet);
+    let spoken = if let Sheet::Problem(why) = sheet { format!("{heading}. {why}") } else { heading };
+    p.hits.push(Hit { act: Act::Card, area: card, role: Role::Text, name: spoken.into(), on: false });
     p.v.sheet_room.set(tall - shown);
     let scroll = p.v.sheet_scroll.clamp(0.0, tall - shown);
     p.hits.extend(hits.into_iter().map(|hit| Hit { area: hit.area.moved(0.0, card.y - scroll).overlap(card), ..hit }).filter(|hit| hit.area.h > 0.0));
@@ -1188,7 +1190,7 @@ pub fn window(v: &View, c: &mut Canvas, before: Vec<Hit>) -> Vec<Hit> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use super::super::{Press, View};
     use crate::mixer::Settings;
@@ -1269,6 +1271,116 @@ mod tests {
         picture(&mut v, 1.5, rect(900.0, 120.0, 60.0, 40.0));
         v.let_go(540.0, 514.0);
         assert!(v.sheet.is_none());
+    }
+
+    /// A recording somebody else made, with whatever they wrote in it.
+    pub fn strange(at: usize) -> &'static crate::pack::Pack {
+        use crate::pack::{Mode, Pack, Source};
+        const WORDS: [&str; 9] = ["é", "柔らかい", "\u{1f3b9}\u{200d}\u{1f9d1}", "\u{200b}", "ß", "Unknown", "\u{202e}desrever", "a\nb\tc", "\u{301}"];
+        let word = |by: usize| WORDS[(at + by) % WORDS.len()];
+        let long = "wide ".repeat(60);
+        Box::leak(Box::new(Pack {
+            id: format!("strange-{at}").into(), title: if at.is_multiple_of(3) { "W".repeat(300).into() } else { word(0).into() }, label: word(0).into(), model: word(1).into(), feel: word(2).into(),
+            mechanism: word(3).into(), keycaps: word(4).into(), mount: long.clone().into(), plate: word(5).into(), case: word(6).into(), mods: word(7).into(), author: long.into(), license: "MIT".into(),
+            notice: format!("{}\n\n{}", "x".repeat(900), word(1).repeat(400)).into(), origin: "https://\nhttps://example.com/é\nnothing".into(), edits: word(8).into(), blurb: word(1).into(),
+            tags: format!("{} {}  {}", word(0), word(1), word(8)).into(), color: 0x5fdb9a, mode: [Mode::Full, Mode::TypingDemo, Mode::SwitchPreview][at % 3], source: Source::BuiltIn(&[]),
+        }))
+    }
+
+    /// Does anything at all to the window, in any order. Whatever happens, what was redrawn has to leave the same picture as
+    /// drawing all of it.
+    #[test]
+    fn monkeys_leave_no_stale_pixels() {
+        monkeys(2, monkey);
+    }
+
+    /// Lets each seed have a go, on a few threads. HEYKEYS_MONKEYS=1000 cargo test --release monkeys tries far more.
+    pub fn monkeys(few: u64, monkey: fn(u64)) {
+        let rounds = std::env::var("HEYKEYS_MONKEYS").ok().and_then(|count| count.parse().ok()).unwrap_or(few);
+        let next = std::sync::atomic::AtomicU64::new(1);
+        std::thread::scope(|scope| for _ in 0..rounds.min(4) {
+            scope.spawn(|| loop {
+                let seed = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if seed > rounds {
+                    return;
+                }
+                monkey(seed);
+            });
+        });
+    }
+
+    /// Whether two pixels look the same. Fading can round one of them the other way.
+    pub fn alike(a: u32, b: u32) -> bool {
+        (0..4).all(|channel| (a >> (channel * 8) & 255).abs_diff(b >> (channel * 8) & 255) <= 2)
+    }
+
+    fn monkey(seed: u64) {
+        let mut now = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
+        let mut any = |below: usize| {
+            now ^= now << 13;
+            now ^= now >> 7;
+            now ^= now << 17;
+            (now >> 24) as usize % below
+        };
+        let mut v = view(seed.is_multiple_of(2), if seed.is_multiple_of(3) { "mx-blue-abs" } else { "butterscotch" });
+        let packs: Vec<_> = v.packs.clone();
+        let mut shown = picture(&mut v, 1.0, whole());
+        v.dirty.clear();
+        let mut story = Vec::new();
+        for step in 0..60 {
+            let (x, y) = (any(1100) as f32 - 10.0, any(726) as f32 - 10.0);
+            let near = if v.hits.is_empty() { (x, y) } else { v.hits[any(v.hits.len())].area.middle() };
+            let id = [65, 13, 32, 0x14, 0x110, 0xe8, 8, 0x25][any(8)];
+            let what = any(24);
+            story.push((what, near, (x, y), id));
+            match what {
+                0..=5 => { v.press_down(near.0, near.1); v.let_go(near.0, near.1); }
+                6 => v.press_down(near.0, near.1),
+                7 => v.let_go(x, y),
+                8 => v.moved(x, y),
+                9 => v.moved(near.0, near.1),
+                10 => v.wheel(x, y, any(9) as f32 - 4.0),
+                11 => v.wheel(near.0, near.1, any(9) as f32 - 4.0),
+                12 | 13 => { v.press([Press::Next, Press::Back, Press::Go, Press::Escape, Press::Less, Press::More][any(6)]); }
+                14 => ['a', ' ', '\u{8}', '\u{7f}', 'é', '\r', '漢', '\u{1f600}', '\u{301}'].into_iter().for_each(|letter| v.character(letter)),
+                15 => v.heard(id, false),
+                16 => v.heard(id, true),
+                17 => { let on = any(2) == 0; v.turned(on); }
+                18 => { let on = any(2) == 0; v.allow(on); }
+                19 => { let pack = packs[any(packs.len())]; let settings = v.settings; v.follow(pack, settings); }
+                20 if v.packs.len() < packs.len() + 4 => { let pack = strange(any(18)); if v.packs.iter().all(|other| other.id != pack.id) { v.added(pack); } }
+                21 => { let night = any(2) == 0; v.night(night); }
+                22 => match any(5) { 0 => v.cancel(), 1 => v.wake(), 2 => v.left(), 3 => v.welcome(), _ => v.problem("Something went wrong. ".repeat(any(90) + 1)) },
+                _ => (0..any(30)).for_each(|_| { std::thread::sleep(std::time::Duration::from_micros(300)); v.tick(); }),
+            }
+            v.out.clear();
+            v.spread = None;
+            for area in std::mem::take(&mut v.dirty) {
+                let cells = Canvas::cells(1.0, area);
+                let cells = [cells[0].max(0), cells[1].max(0), cells[2].min(shown.width), cells[3].min(shown.height)];
+                if cells[0] >= cells[2] || cells[1] >= cells[3] {
+                    continue;
+                }
+                let mut part = Canvas::new(1.0, cells);
+                v.draw(&mut part);
+                for (row, line) in part.pixels.chunks_exact(part.width as usize).enumerate() {
+                    let at = (part.top as usize + row) * shown.width as usize + part.left as usize;
+                    shown.pixels[at..at + line.len()].copy_from_slice(line);
+                }
+            }
+            let mut full = Canvas::new(1.0, Canvas::cells(1.0, whole()));
+            window(&v, &mut full, Vec::new());
+            let stale = |at: &usize| {
+                let (x, y) = ((at % shown.width as usize) as f32, (at / shown.width as usize) as f32);
+                // The clock of the typing test goes on between the two.
+                shown.pixels[*at] != full.pixels[*at] && !METERS.grow(1.0).holds(x, y)
+            };
+            let wrong: Vec<usize> = (0..full.pixels.len()).filter(stale).collect();
+            if let (Some(first), Some(last)) = (wrong.first(), wrong.last()) {
+                let place = |at: &usize| (at % shown.width as usize, at / shown.width as usize);
+                panic!("seed {seed}, step {step}: {} stale pixels from {:?} to {:?} on {:?} after {:?}", wrong.len(), place(first), place(last), v.page, &story[story.len().saturating_sub(3)..]);
+            }
+        }
     }
 
     /// Writes pictures of the window: HEYKEYS_PICTURES=folder cargo test pictures
