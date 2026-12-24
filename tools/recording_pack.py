@@ -1,4 +1,4 @@
-"""Package edited keyboard recordings or modelled switches for native HeyClicks playback."""
+"""Package edited keyboard recordings or modelled switches for native HeyKeys playback."""
 
 import argparse
 import datetime
@@ -101,18 +101,18 @@ def make_pack(directory):
     # Detect copied takes so every event has independently recorded variations.
     if len(set(clips)) != len(clips):
         raise ValueError("Each event and take needs its own recording")
-    return manifest["id"], b"HEYCLK01" + struct.pack("<I", len(metadata)) + metadata + b"".join(clips)
+    return manifest["id"], b"HEYKEY01" + struct.pack("<I", len(metadata)) + metadata + b"".join(clips)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="folder containing recording.json and edited WAVs")
-    parser.add_argument("output_directory", type=Path, help="directory for the resulting .heyclicks file")
+    parser.add_argument("output_directory", type=Path, help="directory for the resulting .heykeys file")
     args = parser.parse_args()
     try:
         pack_id, data = make_pack(args.directory)
         args.output_directory.mkdir(parents=True, exist_ok=True)
-        path = args.output_directory / f"{pack_id}.heyclicks"
+        path = args.output_directory / f"{pack_id}.heykeys"
         with path.open("xb") as file:
             file.write(data)
     except (OSError, ValueError, TypeError, wave.Error, EOFError) as error:

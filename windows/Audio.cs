@@ -16,7 +16,7 @@ internal sealed class Audio : IDisposable
     {
         worker = new Thread(Render)
         {
-            IsBackground = true, Name = "HeyClicks audio", Priority = ThreadPriority.AboveNormal
+            IsBackground = true, Name = "HeyKeys audio", Priority = ThreadPriority.AboveNormal
         };
         worker.SetApartmentState(ApartmentState.MTA);
         worker.Start();

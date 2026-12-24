@@ -14,7 +14,7 @@ let frame = 0;
 let visible = false;
 
 function counted() {
-  try { return localStorage.getItem("heyclicks-counted") === "yes"; } catch { return true; }
+  try { return localStorage.getItem("heykeys-counted") === "yes"; } catch { return true; }
 }
 
 function show(data) {
@@ -54,7 +54,7 @@ async function send() {
       body: JSON.stringify({ keys, zone, new: first }),
     });
     if (!response.ok) throw new Error();
-    if (first) localStorage.setItem("heyclicks-counted", "yes");
+    if (first) localStorage.setItem("heykeys-counted", "yes");
     show(await response.json());
   } catch {
     pending = Math.min(pending + keys, 4000);

@@ -21,7 +21,7 @@ function facts(pack) {
     return row;
   }));
   $("originTitle").textContent = made ? "Built from numbers" : `Recorded by ${pack.recordedBy}`;
-  $("originText").textContent = made ? "HeyClicks works this sound out from a model of the build. There’s no recording behind it." : known(pack.edits) ? pack.edits : "";
+  $("originText").textContent = made ? "HeyKeys works this sound out from a model of the build. There’s no recording behind it." : known(pack.edits) ? pack.edits : "";
   // Recordings credit where they came from, one link per line of the source field.
   const links = (pack.source ?? "").split("\n").filter((line) => /^https:\/\//.test(line));
   $("originLinks").replaceChildren(...links.map((url) => {

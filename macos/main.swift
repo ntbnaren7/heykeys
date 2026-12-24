@@ -1,7 +1,7 @@
 import AppKit
 import CoreGraphics
 
-final class HeyClicks: NSObject, NSApplicationDelegate {
+final class HeyKeys: NSObject, NSApplicationDelegate {
     private let defaults = UserDefaults.standard
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
@@ -56,13 +56,13 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
         let content = NSView(frame: NSRect(x: 0, y: 0, width: 488, height: 399))
         content.wantsLayer = true
         content.layer?.backgroundColor = background.cgColor
-        window.title = "HeyClicks"
+        window.title = "HeyKeys"
         window.appearance = NSAppearance(named: .darkAqua)
         window.isReleasedWhenClosed = false
         window.contentView = content
         window.center()
 
-        let title = NSTextField(labelWithString: "HeyClicks")
+        let title = NSTextField(labelWithString: "HeyKeys")
         title.font = .systemFont(ofSize: 32, weight: .bold)
         place(title, in: content, 24, 20, 384, 40)
         let subtitle = NSTextField(labelWithString: "Modelled and recorded keyboard switches")
@@ -124,17 +124,17 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
     }
 
     private func configureMenu() {
-        item.button?.image = NSImage(systemSymbolName: "keyboard", accessibilityDescription: "HeyClicks")
+        item.button?.image = NSImage(systemSymbolName: "keyboard", accessibilityDescription: "HeyKeys")
         menu.autoenablesItems = false
         item.menu = menu
-        menu.addItem(withTitle: "Open HeyClicks", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Open HeyKeys", action: #selector(showSettings), keyEquivalent: ",").target = self
         menuToggle.target = self
         menuToggle.action = #selector(toggleSounds)
         menu.addItem(menuToggle)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Import custom recording…", action: #selector(importRecording), keyEquivalent: "")
             .target = self
-        menu.addItem(withTitle: "Quit HeyClicks", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit HeyKeys", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             .target = NSApp
     }
 
@@ -182,7 +182,7 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
     @objc private func importRecording() {
         showSettings()
         let picker = NSOpenPanel()
-        picker.allowedFileTypes = ["heyclicks"]
+        picker.allowedFileTypes = ["heykeys"]
         picker.allowsMultipleSelection = false
         picker.canChooseDirectories = false
         picker.beginSheetModal(for: window) { [weak self] response in
@@ -201,7 +201,7 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
                 guard try Recording.read(staging, loadAudio: false).id == imported.id else {
                     throw Recording.PackError.invalidFormat
                 }
-                let target = directory.appendingPathComponent("pack-" + imported.id + ".heyclicks")
+                let target = directory.appendingPathComponent("pack-" + imported.id + ".heykeys")
                 try manager.moveItem(at: staging, to: target)
                 self.refreshRecordings(selecting: imported.id)
             } catch {
@@ -268,7 +268,7 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
     private func updateState(_ message: String? = nil, needsPermission: Bool = false) {
         toggle.state = enabled || needsPermission ? .on : .off
         menuToggle.title = needsPermission ? "Cancel enabling sounds" : (enabled ? "Pause sounds" : "Enable sounds")
-        item.button?.toolTip = enabled ? "HeyClicks is active" : "HeyClicks is paused"
+        item.button?.toolTip = enabled ? "HeyKeys is active" : "HeyKeys is paused"
         status.stringValue = message ?? (recording == nil ? "No playable recordings are available." :
             (enabled ? "Active in the background" : "Preview this sound or enable playback while typing."))
         pack.isEnabled = !entries.isEmpty
@@ -321,7 +321,7 @@ final class HeyClicks: NSObject, NSApplicationDelegate {
 }
 
 let app = NSApplication.shared
-let delegate = HeyClicks()
+let delegate = HeyKeys()
 app.setActivationPolicy(.accessory)
 app.delegate = delegate
 app.run()

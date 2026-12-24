@@ -1,4 +1,4 @@
-"""Build the HeyClicks app icon for Windows and macOS."""
+"""Build the HeyKeys app icon for Windows and macOS."""
 
 import argparse
 from pathlib import Path

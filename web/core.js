@@ -26,14 +26,14 @@ let pointer = null; // The last place that was pressed, where a new switch's col
 const emit = (name, detail) => bus.dispatchEvent(new CustomEvent(name, { detail }));
 
 let saved = {};
-try { saved = JSON.parse(localStorage.getItem("heyclicks")) ?? {}; } catch { /* start fresh */ }
+try { saved = JSON.parse(localStorage.getItem("heykeys")) ?? {}; } catch { /* start fresh */ }
 Object.assign(player.settings, saved.settings);
 export const favourites = new Set(saved.favourites);
 export const best = saved.best ?? {};
 
 export function save() {
   try {
-    localStorage.setItem("heyclicks", JSON.stringify({ settings: player.settings, favourites: [...favourites], best }));
+    localStorage.setItem("heykeys", JSON.stringify({ settings: player.settings, favourites: [...favourites], best }));
   } catch { /* private browsing can refuse storage */ }
 }
 

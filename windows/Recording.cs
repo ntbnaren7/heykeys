@@ -13,7 +13,7 @@ internal sealed class Recording
     private const int ModelledTakes = 5;
     private const int ModelledClipCount = 60;
     private const int MaxFrames = 24000;
-    private const string ResourcePrefix = "HeyClicks.Recordings.";
+    private const string ResourcePrefix = "HeyKeys.Recordings.";
     private static readonly string[] Fields = {
         "id", "switchBrand", "switchModel", "switchFeel", "switchMechanism", "board", "mount",
         "caseMaterial", "plate", "keycaps", "stabilizers", "mods", "microphone", "setup",
@@ -59,7 +59,7 @@ internal sealed class Recording
     public string Label { get { return ToString() + " / " + Id; } }
 
     public static readonly string UserDirectory = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HeyClicks", "Recordings");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HeyKeys", "Recordings");
 
     private Recording(Func<Stream> open, Dictionary<string, object> metadata, short[][] clips,
         string mode, bool isBuiltIn)
@@ -159,8 +159,8 @@ internal sealed class Recording
         {
             if (stream.Length > 12 + 32768 + ModelledClipCount * (4 + MaxFrames * 2))
                 throw new InvalidDataException("The recording pack is too large.");
-            if (Encoding.ASCII.GetString(reader.ReadBytes(8)) != "HEYCLK01")
-                throw new InvalidDataException("This file is not a HeyClicks recording pack.");
+            if (Encoding.ASCII.GetString(reader.ReadBytes(8)) != "HEYKEY01")
+                throw new InvalidDataException("This file is not a HeyKeys recording pack.");
             int length = reader.ReadInt32();
             if (length < 1 || length > 32768 || length > stream.Length - stream.Position)
                 throw new InvalidDataException("The recording metadata is invalid.");
@@ -262,7 +262,7 @@ internal sealed class Recording
         foreach (string directory in new[] { adjacent, UserDirectory })
         {
             string[] files;
-            try { files = Directory.GetFiles(directory, "*.heyclicks"); }
+            try { files = Directory.GetFiles(directory, "*.heykeys"); }
             catch (IOException) { continue; }
             catch (UnauthorizedAccessException) { continue; }
             catch (SecurityException) { continue; }

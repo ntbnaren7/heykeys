@@ -194,16 +194,16 @@ def build(switch, output):
 
     manifest = {
         "id": f"modelled-{switch['id']}", "mode": "modelled",
-        "switchBrand": "HeyClicks", "switchModel": switch["name"], "switchFeel": switch["feel"],
+        "switchBrand": "HeyKeys", "switchModel": switch["name"], "switchFeel": switch["feel"],
         "switchMechanism": switch["mechanism"], "board": "Modelled keyboard", "mount": switch["mount"],
         "caseMaterial": switch["case"], "plate": switch["plate"], "keycaps": switch["caps"],
         "stabilizers": "Modelled", "mods": switch["mods"], "microphone": "None",
         "setup": "Synthesized from a model of the collisions inside a switch. Not a recording.",
-        "recordedBy": "HeyClicks", "recordedOn": "Unknown", "license": "MIT",
+        "recordedBy": "HeyKeys", "recordedOn": "Unknown", "license": "MIT",
         "source": "tools/switch_synth.py", "edits": "None. Every sample is generated.",
         "licenseNotice": (ROOT / "LICENSE").read_text(encoding="utf-8"), "soundTags": switch["tags"],
     }
-    with TemporaryDirectory(prefix="heyclicks-") as directory:
+    with TemporaryDirectory(prefix="heykeys-") as directory:
         scratch = Path(directory)
         (scratch / "recording.json").write_text(json.dumps(manifest), encoding="utf-8")
         for (key, event, take), clip in clips.items():
@@ -217,7 +217,7 @@ def build(switch, output):
                 wav.writeframes(struct.pack(f"<{end}h", *pcm[:end]))
         assert all((scratch / name).exists() for name in MODELLED_CLIPS)
         pack_id, data = make_pack(scratch)
-    path = output / f"{pack_id}.heyclicks"
+    path = output / f"{pack_id}.heykeys"
     path.write_bytes(data)
     return f"{path.name}  {len(data) // 1024} KB"
 

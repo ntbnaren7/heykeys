@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>HeyClicks</string>
+    <string>HeyKeys</string>
     <key>CFBundleExecutable</key>
-    <string>HeyClicks</string>
+    <string>HeyKeys</string>
     <key>CFBundleIconFile</key>
-    <string>HeyClicks.icns</string>
+    <string>HeyKeys.icns</string>
     <key>CFBundleIdentifier</key>
-    <string>app.heyclicks.desktop</string>
+    <string>app.heykeys.desktop</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>HeyClicks</string>
+    <string>HeyKeys</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

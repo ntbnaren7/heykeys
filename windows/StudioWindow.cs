@@ -51,7 +51,7 @@ internal sealed class StudioWindow : Form
     public StudioWindow()
     {
         SuspendLayout();
-        Text = "HeyClicks · Switch Studio";
+        Text = "HeyKeys · Switch Studio";
         AutoScaleDimensions = new SizeF(96f, 96f);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = BodyFont;
@@ -74,7 +74,7 @@ internal sealed class StudioWindow : Form
         Controls.Add(layout);
 
         var header = new Panel { Dock = DockStyle.Fill, Size = new Size(932, 100), Margin = Padding.Empty };
-        header.Controls.Add(TextLabel("HEYCLICKS", 1, 1, 160, 20, SmallFont, Muted));
+        header.Controls.Add(TextLabel("HEYKEYS", 1, 1, 160, 20, SmallFont, Muted));
         header.Controls.Add(TextLabel("Switch Studio", -2, 23, 380, 60, TitleFont, Ink));
         Import = ActionButton("Import recording…", 755, 35, 176, 38, Paper, Ink, Line);
         Import.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -176,7 +176,7 @@ internal sealed class StudioWindow : Form
         Release = Check("Key releases", 0, 44, 140);
         Stereo = Check("Stereo spread", 167, 44, 152);
         Global = Check("Play across Windows", 0, 79, 260);
-        var globalHint = TextLabel("Applies while HeyClicks is in the tray.", 225, 79, 315, 26, SmallFont, Muted);
+        var globalHint = TextLabel("Applies while HeyKeys is in the tray.", 225, 79, 315, 26, SmallFont, Muted);
         audioSettings.Controls.AddRange(new Control[] { Volume, volumeText, Tone, Release, Stereo, Global, globalHint });
         Volume.ValueChanged += delegate { volumeText.Text = Volume.Value + "%"; };
         bench.SizeChanged += delegate

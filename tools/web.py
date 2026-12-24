@@ -1,4 +1,4 @@
-"""Run the HeyClicks website locally, or export it as a static site.
+"""Run the HeyKeys website locally, or export it as a static site.
 
     python tools/web.py                  serve http://127.0.0.1:4173 and regenerate edited switches
     python tools/web.py --export DIR     write a static copy for hosting
@@ -21,7 +21,7 @@ WEB = ROOT / "web"
 MODELLED = ROOT / "library" / "modelled"
 SYNTH = (ROOT / "tools" / "switch_synth.py", ROOT / "tools" / "recording_pack.py")
 SWITCHES = ROOT / "tools" / "switches.json"
-WINDOWS_APP = ROOT / "dist" / "windows" / "HeyClicks.exe"
+WINDOWS_APP = ROOT / "dist" / "windows" / "HeyKeys.exe"
 ZONES = json.loads((WEB / "map.json").read_text(encoding="utf-8"))["zones"]
 LIBRARIES = {"modelled": MODELLED, "recorded": ROOT / "library" / "recordings"}
 FIELDS = ("id", "mode", "switchBrand", "switchModel", "switchFeel", "switchMechanism", "board", "mount",
@@ -42,7 +42,7 @@ def regenerate():
         code = max(path.stat().st_mtime for path in SYNTH)
         stale = []
         for name, switch in switches.items():
-            pack = MODELLED / f"modelled-{name}.heyclicks"
+            pack = MODELLED / f"modelled-{name}.heykeys"
             made = pack.stat().st_mtime if pack.exists() else 0
             edited = built[name] != switch if name in built else made < SWITCHES.stat().st_mtime
             if edited or made < code:
@@ -62,7 +62,7 @@ def catalogue(libraries):
     looks = {f"modelled-{switch['id']}": {"color": switch["color"], "blurb": switch["blurb"], "model": switch}
              for switch in built.values()}
     for group, directory in libraries.items():
-        for path in sorted(directory.glob("*.heyclicks")):
+        for path in sorted(directory.glob("*.heykeys")):
             with path.open("rb") as file:
                 size = struct.unpack("<I", file.read(12)[8:])[0]
                 metadata = json.loads(file.read(size))
@@ -76,7 +76,7 @@ def downloads():
     """The Windows app is offered only when it has been built. The Mac app needs a Mac to build."""
     if not WINDOWS_APP.exists():
         return {}
-    return {"windows": {"url": "download/HeyClicks.exe", "bytes": WINDOWS_APP.stat().st_size}}
+    return {"windows": {"url": "download/HeyKeys.exe", "bytes": WINDOWS_APP.stat().st_size}}
 
 
 class World:
@@ -123,12 +123,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(body, "application/json")
         if path == "/api/world":
             return self.reply(self.server.world.read(), "application/json")
-        if path == "/download/HeyClicks.exe" and WINDOWS_APP.exists():
+        if path == "/download/HeyKeys.exe" and WINDOWS_APP.exists():
             return self.reply(WINDOWS_APP.read_bytes(), "application/octet-stream")
         parts = path.strip("/").split("/")
         if parts[0] == "packs":
             directory = LIBRARIES.get(parts[1]) if len(parts) == 3 else None
-            files = {file.name: file for file in directory.glob("*.heyclicks")} if directory else {}
+            files = {file.name: file for file in directory.glob("*.heykeys")} if directory else {}
             if parts[-1] not in files:
                 return self.send_error(404)
             return self.reply(files[parts[-1]].read_bytes(), "application/octet-stream")
@@ -168,7 +168,7 @@ def export(destination):
     shutil.copytree(WEB, destination, dirs_exist_ok=True)
     for group, directory in LIBRARIES.items():
         (destination / "packs" / group).mkdir(parents=True)
-        for path in directory.glob("*.heyclicks"):
+        for path in directory.glob("*.heykeys"):
             shutil.copy2(path, destination / "packs" / group)
     if WINDOWS_APP.exists():
         (destination / "download").mkdir()
@@ -189,7 +189,7 @@ def main():
     ThreadingHTTPServer.request_queue_size = 64  # The default of 5 refuses connections when several pages load at once.
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     server.world = World(args.world)
-    print(f"HeyClicks: http://127.0.0.1:{args.port}", flush=True)
+    print(f"HeyKeys: http://127.0.0.1:{args.port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

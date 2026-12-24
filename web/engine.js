@@ -7,7 +7,7 @@ const CLIPS = { "typing-demo": 3, "switch-preview": 9, modelled: 60 };
 export function parsePack(data) {
   const view = new DataView(data);
   const text = new TextDecoder();
-  if (text.decode(new Uint8Array(data, 0, 8)) !== "HEYCLK01") throw new Error("Not a HeyClicks pack");
+  if (text.decode(new Uint8Array(data, 0, 8)) !== "HEYKEY01") throw new Error("Not a HeyKeys pack");
   const size = view.getUint32(8, true);
   const metadata = JSON.parse(text.decode(new Uint8Array(data, 12, size)));
   const clips = [];

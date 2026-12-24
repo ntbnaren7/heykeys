@@ -16,7 +16,7 @@ struct Recording {
         case duplicate
         var errorDescription: String? {
             switch self {
-            case .invalidFormat: return "This is not a valid HeyClicks recording pack."
+            case .invalidFormat: return "This is not a valid HeyKeys recording pack."
             case .duplicate: return "A recording with this ID is already in the library."
             }
         }
@@ -80,7 +80,7 @@ struct Recording {
 
     static var userDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("HeyClicks", isDirectory: true)
+            .appendingPathComponent("HeyKeys", isDirectory: true)
             .appendingPathComponent("Recordings", isDirectory: true)
     }
 
@@ -89,7 +89,7 @@ struct Recording {
         guard size <= 12 + metadataLimit + modelledClipCount * (4 + maxFrames * 2)
         else { throw PackError.invalidFormat }
         let data = try Data(contentsOf: url, options: .mappedIfSafe)
-        guard data.starts(with: "HEYCLK01".utf8) else { throw PackError.invalidFormat }
+        guard data.starts(with: "HEYKEY01".utf8) else { throw PackError.invalidFormat }
         var cursor = 8
         func readLength() throws -> Int {
             guard cursor <= data.count - 4 else { throw PackError.invalidFormat }
@@ -153,7 +153,7 @@ struct Recording {
             let files = (try? FileManager.default.contentsOfDirectory(at: path, includingPropertiesForKeys: nil,
                                                                      options: .skipsHiddenFiles)) ?? []
             let recordings: [Recording] = files.sorted { $0.lastPathComponent < $1.lastPathComponent }.compactMap { url in
-                guard url.pathExtension.lowercased() == "heyclicks", let entry = try? read(url, loadAudio: false),
+                guard url.pathExtension.lowercased() == "heykeys", let entry = try? read(url, loadAudio: false),
                       seen.insert(entry.id).inserted else { return nil }
                 return entry
             }

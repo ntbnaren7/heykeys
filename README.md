@@ -1,6 +1,6 @@
-# HeyClicks
+# HeyKeys
 
-HeyClicks makes your keyboard sound like a mechanical one as you type, using modelled switches that contain no recorded audio, or recordings of physical keyboards. On Windows it uses Raw Input and event-driven WASAPI shared playback, with WinMM available as a compatibility fallback. On macOS it uses Core Graphics and AVAudioEngine. Recording packs, playback, and settings are local. The app has no service dependency, telemetry, or typing history.
+HeyKeys makes your keyboard sound like a mechanical one as you type, using modelled switches that contain no recorded audio, or recordings of physical keyboards. On Windows it uses Raw Input and event-driven WASAPI shared playback, with WinMM available as a compatibility fallback. On macOS it uses Core Graphics and AVAudioEngine. Recording packs, playback, and settings are local. The app has no service dependency, telemetry, or typing history.
 
 A recording represents a **switch installed in a specific keyboard build**. The mount, plate, case, caps, stabilizers, and modifications can change the sound of the same switch. Descriptions such as *thocky*, *clacky*, *smooth*, and *buttery* are optional sound tags. The switch model, feel, sensing mechanism, and mount each have their own metadata.
 
@@ -21,7 +21,7 @@ python tools/switch_synth.py flint cricket # selected switches
 
 The bundled library includes ten recorded switch and keycap combinations. Cherry MX Black, Blue, and Brown each come with ABS and PBT keycaps. Cherry MX Red comes with ABS. The library also includes Everglide Crystal Purple, Everglide Oreo, and Topre Purple Hybrid with PBT keycaps. Each pack contains three regular presses, three releases, and dedicated presses for Space, Enter, and Backspace.
 
-Hải Nguyễn recorded these samples for [Mechvibes DX](https://github.com/hainguyents13/mechvibes). [Klonk](https://github.com/GiantRavens/klonk#real-recorded-keyboards) extracted the key events, and HeyClicks selected nine clips per recording and resampled them to 48 kHz. **Sound details** includes the source and full [MIT license notice](library/MECHVIBES-LICENSE.txt) for every pack.
+Hải Nguyễn recorded these samples for [Mechvibes DX](https://github.com/hainguyents13/mechvibes). [Klonk](https://github.com/GiantRavens/klonk#real-recorded-keyboards) extracted the key events, and HeyKeys selected nine clips per recording and resampled them to 48 kHz. **Sound details** includes the source and full [MIT license notice](library/MECHVIBES-LICENSE.txt) for every pack.
 
 The [recording backlog](library/targets.csv) starts with Outemu Red, Blue, and Brown in the original Tecware Phantom. It tracks Outemu dustproof and low-profile variants separately.
 
@@ -41,7 +41,7 @@ python tools/web.py
 
 Open `http://127.0.0.1:4173`. After you edit `tools/switches.json`, return to the browser tab and the edited switches regenerate. The page plays sounds only while it has focus, so global playback still needs a desktop app. `python tools/web.py --export DIR` writes a static copy for hosting.
 
-The Windows download appears when `dist/windows/HeyClicks.exe` exists, so build the app first. The world section counts visitors, key presses, and time zones through `/api/world`, and never records which keys were pressed. The local server keeps the totals in `.local/world.json`. A static copy needs a host that provides the same endpoint; without one, the section says that the count is unavailable.
+The Windows download appears when `dist/windows/HeyKeys.exe` exists, so build the app first. The world section counts visitors, key presses, and time zones through `/api/world`, and never records which keys were pressed. The local server keeps the totals in `.local/world.json`. A static copy needs a host that provides the same endpoint; without one, the section says that the count is unavailable.
 
 ### Windows
 
@@ -51,7 +51,7 @@ Use PowerShell on Windows 10 or 11 with .NET Framework 4.x.
 .\windows\build.ps1
 ```
 
-Open `dist/windows/HeyClicks.exe`. The built-in switches are embedded in the executable and work offline. Search or filter the switch library, select a recording, and use **Play demo**, **Play one key**, or the **Typing test**. Use **Volume**, **Tone**, **Key releases**, and **Stereo spread** to change playback. Turn on **Play across Windows** to use the selected recording in other Windows apps. Closing Switch Studio sends HeyClicks to the system tray. Use **Quit HeyClicks** from the tray to exit.
+Open `dist/windows/HeyKeys.exe`. The built-in switches are embedded in the executable and work offline. Search or filter the switch library, select a recording, and use **Play demo**, **Play one key**, or the **Typing test**. Use **Volume**, **Tone**, **Key releases**, and **Stereo spread** to change playback. Turn on **Play across Windows** to use the selected recording in other Windows apps. Closing Switch Studio sends HeyKeys to the system tray. Use **Quit HeyKeys** from the tray to exit.
 
 ### macOS
 
@@ -59,10 +59,10 @@ Install the Xcode Command Line Tools. The universal app targets macOS 12 or late
 
 ```sh
 bash macos/build.sh
-open "dist/macos/HeyClicks.app"
+open "dist/macos/HeyKeys.app"
 ```
 
-Built-in switches are included in the app bundle and ready to preview. For global playback, turn on **Play sounds while typing**. In **System Settings → Privacy & Security → Input Monitoring**, allow HeyClicks and reopen it if macOS asks. On macOS 12, use **System Preferences → Security & Privacy → Privacy**.
+Built-in switches are included in the app bundle and ready to preview. For global playback, turn on **Play sounds while typing**. In **System Settings → Privacy & Security → Input Monitoring**, allow HeyKeys and reopen it if macOS asks. On macOS 12, use **System Preferences → Security & Privacy → Privacy**.
 
 The local macOS bundle uses an ad hoc signature. Developer ID signing and notarization are needed for normal Gatekeeper acceptance of public downloads.
 
@@ -114,11 +114,11 @@ On Windows, use **Import recording…** in Switch Studio or its tray menu. On ma
    python tools/recording_pack.py path/to/capture dist/packs
    ```
 
-For a contribution to the bundled library, include evidence of the capture and grant CC0 1.0 or CC BY 4.0. Add `source` and `edits` to credit CC BY 4.0 or MIT audio. MIT packs also carry the full copyright and permission text in `licenseNotice`. Use `"Unknown"` for `recordedOn` when the recording date is undocumented. Both desktop build scripts bundle `.heyclicks` files from `library/recordings/`.
+For a contribution to the bundled library, include evidence of the capture and grant CC0 1.0 or CC BY 4.0. Add `source` and `edits` to credit CC BY 4.0 or MIT audio. MIT packs also carry the full copyright and permission text in `licenseNotice`. Use `"Unknown"` for `recordedOn` when the recording date is undocumented. Both desktop build scripts bundle `.heykeys` files from `library/recordings/`.
 
 ## Pack format
 
-The `.heyclicks` container starts with ASCII `HEYCLK01`, a 32-bit little-endian metadata byte count, and the UTF-8 JSON metadata. It then contains 36 clips ordered by event (press, release), key group (table order), and take (1, 2, 3). Each clip has a 32-bit little-endian frame count followed by signed 16-bit little-endian mono PCM at 48 kHz. Both apps choose among the three recorded takes. Playback applies the user's volume and can overlap clips during fast typing.
+The `.heykeys` container starts with ASCII `HEYKEY01`, a 32-bit little-endian metadata byte count, and the UTF-8 JSON metadata. It then contains 36 clips ordered by event (press, release), key group (table order), and take (1, 2, 3). Each clip has a 32-bit little-endian frame count followed by signed 16-bit little-endian mono PCM at 48 kHz. Both apps choose among the three recorded takes. Playback applies the user's volume and can overlap clips during fast typing.
 
 A pack with `"mode": "typing-demo"` contains three excerpts in take order. The pack builder expects `typing-1.wav` through `typing-3.wav` for this mode. The apps play those clips only on key press, with the same pool for every key. For this mode, use genuine excerpts even when the source cannot identify specific keys and phases.
 
@@ -132,4 +132,4 @@ A pack with `"mode": "modelled"` uses the standard order with five takes instead
 
 ## License
 
-HeyClicks source code is available under the [MIT License](LICENSE). A recording's license and credits are shown in **Sound details**.
+HeyKeys source code is available under the [MIT License](LICENSE). A recording's license and credits are shown in **Sound details**.

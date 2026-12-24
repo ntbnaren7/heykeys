@@ -305,7 +305,7 @@ let started = false;
 export const apps = {
   mail: {
     editor: () => $("mailBody"),
-    script: ["Hi Sam,\n\nSame old laptop, I promise. It just sounds like a better one now. It’s called HeyClicks, and it’s free.\n\nTry Butterscotch first."],
+    script: ["Hi Sam,\n\nSame old laptop, I promise. It just sounds like a better one now. It’s called HeyKeys, and it’s free.\n\nTry Butterscotch first."],
     begin() { folder = "inbox"; openThread(threads.find((entry) => entry.name === "Sam Okafor")); },
     send() { $("mailForm").requestSubmit(); },
   },

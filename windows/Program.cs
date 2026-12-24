@@ -14,23 +14,23 @@ internal static class Program
     private static void Main()
     {
         bool firstInstance;
-        using (var instance = new Mutex(true, "Local\\HeyClicks.Desktop", out firstInstance))
+        using (var instance = new Mutex(true, "Local\\HeyKeys.Desktop", out firstInstance))
         {
             if (!firstInstance)
             {
-                MessageBox.Show("HeyClicks is already running. Open it from the system tray.",
-                    "HeyClicks", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("HeyKeys is already running. Open it from the system tray.",
+                    "HeyKeys", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            using (var context = new Clicks())
+            using (var context = new HeyKeys())
                 Application.Run(context);
         }
     }
 }
 
-internal sealed class Clicks : ApplicationContext
+internal sealed class HeyKeys : ApplicationContext
 {
     private const string DefaultRecordingId = "modelled-butterscotch";
     private static readonly int[] DemoKeys = {
@@ -54,14 +54,14 @@ internal sealed class Clicks : ApplicationContext
     private bool changing;
     private bool quitting;
 
-    public Clicks()
+    public HeyKeys()
     {
-        try { preferences = Registry.CurrentUser.CreateSubKey(@"Software\HeyClicks"); }
+        try { preferences = Registry.CurrentUser.CreateSubKey(@"Software\HeyKeys"); }
         catch (UnauthorizedAccessException) { }
         catch (System.Security.SecurityException) { }
         catch (IOException) { }
 
-        using (var stream = typeof(Clicks).Assembly.GetManifestResourceStream("HeyClicks.Icon"))
+        using (var stream = typeof(HeyKeys).Assembly.GetManifestResourceStream("HeyKeys.Icon"))
         using (var icon = new Icon(stream))
             window.Icon = (Icon)icon.Clone();
 
@@ -88,9 +88,9 @@ internal sealed class Clicks : ApplicationContext
             new ToolStripMenuItem("Open Switch Studio", null, delegate { ShowSettings(); }),
             trayToggle, new ToolStripSeparator(),
             new ToolStripMenuItem("Import recording…", null, delegate { ShowSettings(); ImportRecording(); }),
-            new ToolStripMenuItem("Quit HeyClicks", null, delegate { ExitThread(); })
+            new ToolStripMenuItem("Quit HeyKeys", null, delegate { ExitThread(); })
         });
-        tray = new NotifyIcon { Icon = window.Icon, Text = "HeyClicks", ContextMenuStrip = menu, Visible = true };
+        tray = new NotifyIcon { Icon = window.Icon, Text = "HeyKeys", ContextMenuStrip = menu, Visible = true };
         tray.DoubleClick += delegate { ShowSettings(); };
 
         window.Activated += delegate
@@ -203,7 +203,7 @@ internal sealed class Clicks : ApplicationContext
 
     private void ImportRecording()
     {
-        using (var picker = new OpenFileDialog { Filter = "HeyClicks recordings (*.heyclicks)|*.heyclicks" })
+        using (var picker = new OpenFileDialog { Filter = "HeyKeys recordings (*.heykeys)|*.heykeys" })
         {
             if (picker.ShowDialog(window) != DialogResult.OK)
                 return;
@@ -213,7 +213,7 @@ internal sealed class Clicks : ApplicationContext
                 if (library.Exists(entry => entry.Id == imported.Id))
                     throw new InvalidDataException("A recording with this ID is already in the library.");
                 Directory.CreateDirectory(Recording.UserDirectory);
-                var destination = Path.Combine(Recording.UserDirectory, "pack-" + imported.Id + ".heyclicks");
+                var destination = Path.Combine(Recording.UserDirectory, "pack-" + imported.Id + ".heykeys");
                 var staging = Path.Combine(Recording.UserDirectory, Guid.NewGuid() + ".tmp");
                 try
                 {
@@ -291,7 +291,7 @@ internal sealed class Clicks : ApplicationContext
         window.Volume.Enabled = window.Demo.Enabled = window.Details.Enabled =
             window.Stereo.Enabled = window.Tone.Enabled = recording != null;
         trayToggle.Text = enabled ? "Pause playback across Windows" : "Enable playback across Windows";
-        tray.Text = enabled ? "HeyClicks · Windows playback active" : "HeyClicks · Typing test";
+        tray.Text = enabled ? "HeyKeys · Windows playback active" : "HeyKeys · Typing test";
     }
 
     private bool EnsureAudio()
