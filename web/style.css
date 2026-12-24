@@ -89,10 +89,6 @@ nav.contrast { --fg:var(--ink); --bg:oklch(from var(--sw) max(.91,l + .09) .055 
 .pale .contrast .keycap:hover { --cap:var(--sw); --leg:var(--on-sw); }
 .now .round { width:34px; height:34px; border-radius:10px; background:none; }
 .now .round:hover { background:var(--faint); }
-.chip { display:flex; align-items:center; gap:8px; height:36px; font-weight:700; font-size:14.5px; text-decoration:none; border-radius:10px; padding:0 10px 0 6px; white-space:nowrap; }
-.chip:hover { background:var(--faint); }
-.chip .cap { width:27px; height:27px; border-radius:8px; padding:1px 3px 5px; }
-.chip .cap i { border-radius:6px; font-size:11px; }
 #mute .off,#mute[aria-pressed=true] .on { display:none; }
 #mute[aria-pressed=true] .off { display:inline; }
 #menuButton { display:none; }
@@ -551,7 +547,6 @@ dialog { overscroll-behavior:contain; }
 @media (max-width:760px) {
   .wrap { padding:0 16px; }
   nav { padding:0 10px 0 16px; gap:8px; }
-  .chip span:last-child { display:none; }
   .pitch,#result { grid-template-columns:1fr; }
   .keycap.big { padding-inline:9px; border-radius:24px; }
   .keycap.big span { padding-inline:14px; }
@@ -600,7 +595,7 @@ dialog { overscroll-behavior:contain; }
   .cap { transition:padding .05s,filter .3s; }
   .tile .cap { transition:filter .3s,opacity .26s,translate .5s var(--flow),scale .5s var(--flow); }
   .tile .cap i { transition:inset .06s; }
-  .logo,.round,.chip,#menu a,.segments button,.filters button,.scope button,.tile,.fill,.entry,#folders button,#files button { transition:background-color .32s var(--soften),color .32s var(--soften),box-shadow .32s var(--soften),border-color .32s; }
+  .logo,.round,#menu a,.segments button,.filters button,.scope button,.tile,.fill,.entry,#folders button,#files button { transition:background-color .32s var(--soften),color .32s var(--soften),box-shadow .32s var(--soften),border-color .32s; }
   #marker { transition:translate .6s var(--flow),width .6s var(--flow),opacity .3s,background-color .45s; }
   .moves-down { transition:translate .3s cubic-bezier(.3,1.7,.5,1); }
   .down .moves-down { transition-duration:.05s; }
