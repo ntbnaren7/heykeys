@@ -65,10 +65,10 @@
           <div class="actions"><button id="listen" class="keycap"><span>Listen</span></button><button id="details" class="keycap plain"><span>More about it</span></button></div>
         </div>
         <div class="settings">
-          <label class="volume">Volume <input id="volume" type="range" min="0" max="100"><output id="level" for="volume"></output></label>
-          <div id="tone" class="segments" role="group" aria-label="Tone"><button data-tone="-1">Warm</button><button data-tone="0">Original</button><button data-tone="1">Bright</button></div>
+          <div class="dial"><span id="knob" title="Turn for volume, press to mute"><input id="volume" type="range" min="0" max="100" aria-label="Volume"><i class="lights"></i><i class="grip"></i><i class="face"></i><i class="mark"></i></span><p>Volume <output id="level" for="volume"></output></p></div>
           <label class="switch">Key release <input id="release" type="checkbox"><span></span></label>
           <label class="switch">Stereo <input id="stereo" type="checkbox"><span></span></label>
+          <div id="tone" class="segments" role="group" aria-label="Tone"><button data-tone="-1">Warm</button><button data-tone="0">Original</button><button data-tone="1">Bright</button></div>
         </div>
       </aside>
       <div>

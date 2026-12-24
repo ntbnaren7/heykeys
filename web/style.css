@@ -153,21 +153,36 @@ nav.contrast { --fg:var(--ink); --bg:oklch(from var(--sw) max(.91,l + .09) .055 
 #layers b { font-size:16px; font-weight:780; }
 #layers small { font-size:13px; }
 .down .moves-down { translate:0 7px; }
-.settings { --bg:#fff; --fg:var(--ink); --faint:oklch(from var(--sw) .945 .025 h); display:grid; grid-template-columns:1fr 1fr; gap:12px 18px; padding:16px 20px; border-radius:20px; background:#fff; color:var(--ink); box-shadow:0 0 0 1px oklch(from var(--sw) .91 .03 h); font-weight:650; font-size:14.5px; }
+.settings { --bg:#fff; --fg:var(--ink); --faint:oklch(from var(--sw) .945 .025 h); display:grid; grid-template-columns:auto 1fr; align-items:center; gap:3px 20px; padding:16px 20px; border-radius:20px; background:#fff; color:var(--ink); box-shadow:0 0 0 1px oklch(from var(--sw) .91 .03 h); font-weight:650; font-size:14.5px; }
 .settings label { display:flex; align-items:center; gap:10px; cursor:pointer; white-space:nowrap; }
-.settings .volume,.settings .segments { grid-column:1/-1; }
+.settings .segments { grid-column:1/-1; margin-top:9px; }
+.dial { grid-row:span 2; width:100px; display:grid; justify-items:center; }
+.dial p { margin-top:1px; font-size:13px; line-height:18px; white-space:nowrap; }
 .settings .switch { justify-content:space-between; }
-.settings .switch:last-child { padding-left:14px; }
-#level { min-width:2em; text-align:right; font-variant-numeric:tabular-nums; }
+#level { font-weight:850; font-variant-numeric:tabular-nums; }
+/* A machined volume knob. The light stays still while the grip and the mark turn under it. */
+#knob { --size:94px; --level:.8; --lit:oklch(from var(--sw) min(l,.66) max(c,.13) h); position:relative; width:var(--size); height:var(--size); border-radius:50%; cursor:grab; touch-action:none; user-select:none; }
+#knob.held { cursor:grabbing; }
+#knob i { position:absolute; border-radius:50%; pointer-events:none; }
+#knob input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; pointer-events:none; }
+#knob:has(:focus-visible) { outline:3px solid var(--ink); outline-offset:2px; }
+/* 31 lights around the knob, lit up to the volume. */
+.lights { inset:0; background:conic-gradient(from 223deg,var(--lit) calc(var(--level)*270deg + 3deg),color-mix(in srgb,var(--ink) 17%,transparent) 0 275deg,#0000 0); mask:repeating-conic-gradient(from 223.6deg,#000 0 2.8deg,#0000 0 9deg) intersect,radial-gradient(closest-side,#0000 87%,#000 88%); }
+.off .lights { background:conic-gradient(from 223deg,color-mix(in srgb,var(--ink) 17%,transparent) 275deg,#0000 0); }
+.grip { inset:13%; rotate:calc(var(--level)*270deg - 135deg); background:repeating-conic-gradient(#5d636c 0 2deg,#c9ced6 3deg,#8b919b 5deg,#5d636c 6deg); }
+.grip::after { content:""; position:absolute; inset:0; border-radius:50%; box-shadow:inset 0 0 0 1px rgb(0 0 0/.35); }
+.face { inset:19%; background:
+  radial-gradient(circle,#0000 61%,rgb(255 255 255/.75) 63% 65%,#0000 68%),
+  repeating-radial-gradient(circle,rgb(255 255 255/.09) 0 .6px,rgb(0 0 0/.05) 1.2px 1.8px),
+  conic-gradient(from 20deg,#eef1f5,#a9afb9 38deg,#dfe3e9 74deg,#8f96a1 118deg,#e9ecf1 164deg,#fbfcfd 188deg,#a4abb5 232deg,#dde1e7 272deg,#9299a4 316deg,#eef1f5); box-shadow:0 0 0 1px rgb(0 0 0/.3),inset 0 1px 1px #fff,inset 0 -2px 3px rgb(0 0 0/.28); }
+#knob::before { content:""; position:absolute; inset:13%; border-radius:50%; background:#4b5059; box-shadow:0 5px 0 #4b5059,0 9px 10px 1px rgb(0 0 0/.42); }
+.mark { inset:19%; rotate:calc(var(--level)*270deg - 135deg); }
+.mark::after { content:""; position:absolute; left:50%; top:7%; width:5px; height:24%; margin-left:-2.5px; border-radius:3px; background:var(--lit); box-shadow:inset 0 1px 1px rgb(0 0 0/.45),0 1px 0 rgb(255 255 255/.8); }
+.off .mark::after { background:#5a606a; }
+#knob.held :is(.grip,.face,.mark) { translate:0 2px; }
 .segments { display:flex; background:var(--faint); border-radius:11px; padding:3px; font-weight:650; font-size:15px; }
 .segments button { flex:1; padding:7px 13px; border-radius:9px; white-space:nowrap; }
 .segments [aria-pressed=true] { background:var(--fg); color:var(--bg); }
-input[type=range] { appearance:none; flex:1; width:0; min-width:60px; height:22px; background:none; margin:0; cursor:pointer; }
-input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:linear-gradient(currentColor,currentColor) 0/var(--fill,80%) 100% no-repeat,var(--faint); }
-input[type=range]::-webkit-slider-thumb { appearance:none; width:20px; height:20px; border-radius:50%; background:var(--fg); margin-top:-7px; }
-input[type=range]::-moz-range-track { height:6px; border-radius:3px; background:var(--faint); }
-input[type=range]::-moz-range-progress { height:6px; border-radius:3px; background:currentColor; }
-input[type=range]::-moz-range-thumb { width:20px; height:20px; border:0; border-radius:50%; background:var(--fg); }
 .settings .switch { position:relative; }
 .switch input { position:absolute; opacity:0; }
 .settings .switch span { width:38px; height:22px; border-radius:11px; background:var(--faint); position:relative; }
@@ -508,7 +523,9 @@ dialog { overscroll-behavior:contain; }
   .tile.down .cap i { inset:6px 5px 5px; }
   .tile::before { width:36px; height:36px; }
   .panel h3 { font-size:28px; }
-  .settings { gap:9px 18px; padding:12px 18px; }
+  .settings { gap:0 18px; padding:9px 18px 11px; }
+  #knob { --size:68px; }
+  .settings .segments { margin-top:7px; }
 }
 /* No room for the drawing here, so the build is a small table. */
 @media (min-width:1081px) and (max-height:760px) {
@@ -606,6 +623,8 @@ dialog { overscroll-behavior:contain; }
   #menu a { transition:background-color .32s var(--soften),color .32s var(--soften),translate .3s var(--flow); }
   .keycap.pressed,.keycap.pressed span,#scenes button:active span { transition-duration:.05s; }
   #words { transition:transform .3s var(--flow); }
+  .grip,.mark { transition:rotate .16s ease-out,translate .12s; }
+  .face { transition:translate .12s; }
   .bars i { transition:height .22s var(--flow); }
   #tones polygon { transition:scale .5s cubic-bezier(.3,1.7,.5,1); }
   #tones.ringing polygon { transition-duration:.05s; }
