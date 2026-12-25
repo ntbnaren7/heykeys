@@ -76,6 +76,21 @@ thread_local! {
     static APP: Cell<Option<&'static App>> = const { Cell::new(None) };
 }
 
+/// Before 0.3.2 the heykeys command found PowerShell by its name alone, so it could run one that somebody had put in the
+/// current folder. An update is done by the old script, which writes the old command again, so the new app corrects it.
+fn mend() {
+    let Some(command) = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("bin").join("heykeys.cmd"))) else { return };
+    let Ok(before) = std::fs::read_to_string(&command) else { return };
+    let after = mended(&before);
+    if after != before {
+        let _ = std::fs::write(command, after);
+    }
+}
+
+fn mended(command: &str) -> String {
+    command.replace("2>nul & powershell -NoProfile", r#"2>nul & "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile"#)
+}
+
 pub fn run() {
     unsafe {
         // Libraries come only from Windows itself, never from the folder that HeyKeys was downloaded to.
@@ -105,6 +120,7 @@ pub fn run() {
             }
             return;
         }
+        mend();
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
         font::look_elsewhere(letters::find);
 
@@ -664,6 +680,14 @@ unsafe extern "system" fn proc(window: HWND, message: u32, wparam: WPARAM, lpara
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_old_command_becomes_the_new_one() {
+        let old = "@(goto) 2>nul & powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0..\\heykeys.ps1\" %*";
+        let new = mended(old);
+        assert!(include_str!("../../../install.ps1").replace("`\"", "\"").contains(&new), "install.ps1 writes something else");
+        assert_eq!(mended(&new), new);
+    }
 
     #[test]
     fn changes_that_overlap_are_drawn_once() {
