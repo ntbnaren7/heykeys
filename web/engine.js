@@ -51,7 +51,10 @@ export function keyPan(key) {
   return 0;
 }
 
-const keyPitch = (key) => 1 + ((key * 31) % 61 - 30) / 1000;
+// Each key keeps its own slight pitch. They are dealt out anew each time, so that nobody who hears them can look up the key.
+const pitches = [...crypto.getRandomValues(new Uint32Array(61))]
+  .map((order, at) => ({ order, step: at - 30 })).sort((a, b) => a.order - b.order).map(({ step }) => step);
+const keyPitch = (key) => 1 + pitches[key % 61] / 1000;
 
 export class Player {
   constructor() {

@@ -36,6 +36,7 @@ pub struct Mixer {
     next: usize,
     last: [usize; 12],
     seed: u64,
+    pitches: [f64; 61],
     tick: Arc<Sound>,
 }
 
@@ -45,7 +46,7 @@ impl Mixer {
         // The faint click of the volume knob's detents.
         let grain = (0..TICK).map(|at| ((random(&mut seed) * 2.0 - 1.0) * (-(at as f32) / 28.0).exp() * 32_767.0) as i16).collect();
         Mixer {
-            settings, sound: None, voices: Default::default(), next: 0, last: [0; 12], seed,
+            settings, sound: None, voices: Default::default(), next: 0, last: [0; 12], seed, pitches: keys::pitches(),
             tick: Arc::new(Sound { mode: Mode::TypingDemo, clips: vec![grain] }),
         }
     }
@@ -77,7 +78,7 @@ impl Mixer {
         let (mut rate, mut gain) = (1.0, volume);
         if sound.mode == Mode::Modelled {
             // Each physical key keeps its own slight pitch, and each press varies a little.
-            rate = keys::pitch(key) + (f64::from(random(&mut self.seed)) - 0.5) * 0.04;
+            rate = self.pitches[usize::from(key & 0xff) % 61] + (f64::from(random(&mut self.seed)) - 0.5) * 0.04;
             gain *= 1.0 - 0.12 * random(&mut self.seed);
         }
         let pan = if stereo { keys::pan(key) } else { 0.0 };
@@ -218,6 +219,22 @@ mod tests {
             let now = output[0];
             assert_ne!(now, before);
             before = now;
+        }
+    }
+
+    #[test]
+    fn keys_keep_a_pitch_until_the_next_start() {
+        let steps = |mixer: &Mixer| mixer.pitches.map(|pitch| (pitch * 1000.0).round() as i32);
+        let (mut one, other) = (mixer(Mode::Modelled, LOUD), mixer(Mode::Modelled, LOUD));
+        let (dealt, mut sorted) = (steps(&one), steps(&one));
+        sorted.sort();
+        assert!(sorted.into_iter().eq(970..=1030), "a pitch is missing or there twice");
+        assert_ne!(dealt, steps(&other));
+        for key in (0..=0x1ff).cycle().take(5000) {
+            one.hush();
+            one.play(key, false);
+            let rate = one.voices.iter().flatten().next().unwrap().rate;
+            assert!((rate - f64::from(dealt[usize::from(key & 0xff) % 61]) / 1000.0).abs() <= 0.02);
         }
     }
 

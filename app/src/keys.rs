@@ -1,6 +1,7 @@
 //! Key rules shared with the Windows app and web/engine.js. Every key has a Windows virtual-key code, so a key keeps
-//! the same pitch and side on every system. `RIGHT` marks the right Shift, Control, and Option.
+//! the same category and side on every system. `RIGHT` marks the right Shift, Control, and Option.
 
+use std::hash::{BuildHasher, RandomState};
 use std::time::Instant;
 #[cfg(any(windows, test))]
 use std::time::Duration;
@@ -32,8 +33,13 @@ pub fn pan(id: u16) -> f32 {
     }
 }
 
-pub fn pitch(id: u16) -> f64 {
-    1.0 + (f64::from(u32::from(id & 0xff) * 31 % 61) - 30.0) / 1000.0
+/// The slight pitches, up to 3% either way, that keys keep while HeyKeys runs: key `id` has the one at `id % 61`. They are
+/// dealt out anew at each start, so that nobody who hears them, in a call for instance, can look up which key it was.
+pub fn pitches() -> [f64; 61] {
+    let deal = RandomState::new();
+    let mut steps: [i8; 61] = std::array::from_fn(|at| at as i8 - 30);
+    steps.sort_by_cached_key(|step| deal.hash_one(step));
+    steps.map(|step| 1.0 + f64::from(step) / 1000.0)
 }
 
 /// The Mac's key codes name positions on the keyboard, in this order.

@@ -5,6 +5,8 @@ final class Audio {
     private let engine = AVAudioEngine()
     private let nodes = (0..<16).map { _ in AVAudioPlayerNode() }
     private var lastTakes = [Int](repeating: 0, count: 12)
+    // Dealt out anew at each start, so that nobody who hears the keys can look up which one it was.
+    private let pitches = (-30...30).shuffled()
     private var samples: [AVAudioPCMBuffer] = []
     private var mode: String?
     private var nextVoice = 0
@@ -62,7 +64,7 @@ final class Audio {
         node.volume = volume
         if mode == "modelled" {
             // Each physical key keeps its own slight pitch, and each press varies a little.
-            let rate = 1 + Float(key * 31 % 61 - 30) / 1000 + Float.random(in: -0.02...0.02)
+            let rate = 1 + Float(pitches[key % 61]) / 1000 + Float.random(in: -0.02...0.02)
             buffer = repitched(buffer, rate: rate) ?? buffer
             node.volume = volume * Float.random(in: 0.88...1)
         }

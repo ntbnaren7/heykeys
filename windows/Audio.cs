@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -109,6 +110,8 @@ internal sealed class AudioMixer
     private readonly object gate = new object();
     private readonly Random random = new Random();
     private readonly int[] lastTakes = new int[12];
+    // Dealt out anew at each start, so that nobody who hears the keys can look up which one it was.
+    private readonly int[] pitches = Enumerable.Range(-30, 61).OrderBy(step => Guid.NewGuid()).ToArray();
     private int nextVoice;
     private bool ready;
 
@@ -130,7 +133,7 @@ internal sealed class AudioMixer
             if (recording.IsModelled)
             {
                 // Each physical key keeps its own slight pitch, and each press varies a little.
-                rate = 1 + (key * 31 % 61 - 30) / 1000.0 + (random.NextDouble() - 0.5) * 0.04;
+                rate = 1 + pitches[key % 61] / 1000.0 + (random.NextDouble() - 0.5) * 0.04;
                 volume *= 1 - 0.12f * (float)random.NextDouble();
             }
             int slot = nextVoice;
