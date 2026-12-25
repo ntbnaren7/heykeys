@@ -49,7 +49,7 @@ jobs:
           path: dist/macos/HeyKeys-macOS.zip
           if-no-files-found: error
 
-  # One release for both, so that its heykeys.json always lists both.
+  # One release for both, so that its heykeys.json always lists both. tools/release.py says what a release for Windows alone holds.
   publish:
     needs: [windows, macos]
     runs-on: ubuntu-latest
