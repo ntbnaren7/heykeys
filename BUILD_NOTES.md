@@ -4,7 +4,7 @@ Every version of HeyKeys and what went into it, newest first. The [website](http
 
 ## 0.3.2: Harder to break
 
-25 December 2026, 7:45 am IST · Windows
+25 December 2026, 7:21 am IST · Windows
 
 We attacked our own app the way a stranger would: with bad files, planted programs, and an ear on a call. This version closes what we found. The Mac version follows once it has been tried on a real Mac.
 
