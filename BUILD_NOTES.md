@@ -2,6 +2,43 @@
 
 Every version of HeyKeys and what went into it, newest first. The [website](https://heykeys.vercel.app/notes.html) shows these same notes.
 
+## 0.3.2: Harder to break
+
+25 December 2026, 7:45 am IST · Windows
+
+We attacked our own app the way a stranger would: with bad files, planted programs, and an ear on a call. This version closes what we found. The Mac version follows once it has been tried on a real Mac.
+
+### Fixed
+
+- **A swapped recording can’t crash it.** If a recording’s file was replaced by another kind while HeyKeys was open, playing it stopped the app. Now it plays the new one.
+- **No key goes quiet.** When Windows lost track of a key coming up, the next press of that key made no sound. Now it always does.
+- **Your typing is harder to overhear.** Each key has its own slight pitch, and it used to be the same on every computer. Somebody listening in on a call could use that to guess letters. The pitches are now shared out among the keys anew each time HeyKeys starts. It sounds the same to you.
+- **It loads only Windows’ own files.** A bad file in the same folder, such as Downloads, could run inside HeyKeys. Now it is ignored.
+- **The heykeys command can’t be fooled.** It could start a fake PowerShell from the folder you were in. Updating corrects the command by itself.
+- **Never two at once.** If HeyKeys is already running as an administrator, a second one says so instead of starting too.
+
+### New
+
+- **Links say where they go.** A recording’s links show the name of the website they open, and the ones that try to hide it aren’t links at all.
+- **Credit for added models.** A modelled switch that you add shows who made it, and its license.
+
+### Checked
+
+- **40 automatic tests**, on every build
+- **300 rounds of random clicks and keys** on the window
+- **6000 random messages** thrown at the running app, which kept going
+- **47 planted libraries** beside the finished app, and it loaded none
+
+### On the website
+
+- **The counts are harder to fake.** One visitor can’t run them up with a script any more.
+- **Only our own code runs.** The browser now refuses scripts from anywhere else.
+
+### Files
+
+- [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/download/v0.3.2/HeyKeys.exe), 7.3 MB (Windows)
+- [Every change to the code](https://github.com/ntbnaren7/heykeys/compare/v0.3.1...v0.3.2)
+
 ## 0.3.1: Keys that never freeze
 
 24 December 2026, 9:16 pm IST · Windows and Mac
