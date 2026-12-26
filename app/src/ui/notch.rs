@@ -277,7 +277,7 @@ impl Notch {
     }
 
     pub fn holds(&self, x: f32, y: f32) -> bool {
-        x.abs() <= self.pose.w / 2.0 && y <= self.pose.h
+        x.abs() < self.pose.w / 2.0 && y < self.pose.h
     }
 
     pub fn wheel(&mut self, x: f32, y: f32, by: f32) {
@@ -653,6 +653,19 @@ mod tests {
         notch.press_down(next.0, next.1);
         assert!(!notch.let_go(next.0, next.1));
         assert!(notch.view.pack.id != before && notch.view.theme.page == BLACK);
+    }
+
+    #[test]
+    fn the_edge_is_outside() {
+        for look in 0..3 {
+            let mut notch = notch(look);
+            notch.go(State::Open);
+            picture(&mut notch, 2.0);
+            let (half, tall) = (notch.pose.w / 2.0, notch.pose.h);
+            assert!(notch.holds(half - 0.5, tall - 0.5));
+            // macOS says that the pointer left when it is exactly here, and says it only once.
+            assert!(!notch.holds(0.0, tall) && !notch.holds(half, 50.0) && !notch.holds(-half, 50.0));
+        }
     }
 
     /// Does anything at all to the notch, in any order, and lets time jump. Whatever happens, what was redrawn has to leave
