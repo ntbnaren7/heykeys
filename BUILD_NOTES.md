@@ -4,7 +4,7 @@ Every version of HeyKeys and what went into it, newest first. The [website](http
 
 ## 0.3.3: The Mac catches up
 
-26 December 2026, 9:36 pm IST · Windows and Mac
+26 December 2026, 9:45 pm IST · Windows and Mac
 
 Everything that made 0.3.2 harder to break is now on the Mac too, after two days of trying it on a real MacBook. One more bug turned up there, and it is fixed. On Windows, this version does the same as 0.3.2.
 
