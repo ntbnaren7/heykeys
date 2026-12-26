@@ -2,6 +2,45 @@
 
 Every version of HeyKeys and what went into it, newest first. The [website](https://heykeys.vercel.app/notes.html) shows these same notes.
 
+## 0.3.3: The Mac catches up
+
+26 December 2026, 9:36 pm IST · Windows and Mac
+
+Everything that made 0.3.2 harder to break is now on the Mac too, after two days of trying it on a real MacBook. One more bug turned up there, and it is fixed. On Windows, this version does the same as 0.3.2.
+
+### Fixed
+
+- **The notch closes every time.** If the pointer left exactly across its bottom edge, the open notch stayed open. (Mac)
+- **A swapped recording can’t crash it.** If a recording’s file was replaced by another kind while HeyKeys was open, playing it stopped the app. Now it plays the new one. (Mac)
+- **Your typing is harder to overhear.** Each key has its own slight pitch, and it used to be the same on every computer. The pitches are now shared out among the keys anew each time HeyKeys starts, so a call gives away less. (Mac)
+- **No other program can get inside.** One could load its own code into HeyKeys, and use its permission to hear your keys. macOS now stops that. (Mac)
+- **An update can’t be cut in half.** Pressing Control-C at the wrong moment could leave you without the app. Now the update finishes first. (Mac)
+- **Long names fit the menu bar.** A very long recording name is cut short there. (Mac)
+
+### New
+
+- **Links say where they go.** A recording’s links show the name of the website they open, and the ones that try to hide it aren’t links at all. (Mac)
+- **Credit for added models.** A modelled switch that you add shows who made it, and its license. (Mac)
+
+### Checked
+
+- **41 automatic tests**, on every build
+- **300 rounds of random clicks and keys** on the window and the notch
+- **240 fast key presses**, about 30 a second, without a gap or a crackle (Mac)
+- **5 presses of Control-C** in the middle of an update, which finished anyway (Mac)
+
+### Good to know
+
+- **Allow Input Monitoring again after updating.** HeyKeys has no paid Apple certificate, so macOS sees each version as a new app and asks again. (Mac)
+- **Fn can be silent.** An app that uses the Fn key can keep it for itself, and then HeyKeys can’t hear it. (Mac)
+- **Not tried yet.** We haven’t had a Mac with an Intel chip or one without a notch to test on. (Mac)
+
+### Files
+
+- [HeyKeys.exe](https://github.com/ntbnaren7/heykeys/releases/download/v0.3.3/HeyKeys.exe), 7.3 MB (Windows)
+- [HeyKeys-macOS.zip](https://github.com/ntbnaren7/heykeys/releases/download/v0.3.3/HeyKeys-macOS.zip), 13.6 MB (Mac)
+- [Every change to the code](https://github.com/ntbnaren7/heykeys/compare/v0.3.2...v0.3.3)
+
 ## 0.3.2: Harder to break
 
 25 December 2026, 7:21 am IST · Windows
